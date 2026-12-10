@@ -310,5 +310,29 @@
     "forgery": "hang",
     "boss": 7140010001,
     "weeklyBoss": 7150010004
+  },
+  "nites": {
+    "game_id": 7840400027,
+    "display_name": "Nites",
+    "rarity": 6,
+    "element": "psyche",
+    "weapon_type": "solid",
+    "icon": "https://img.game8.co/qfdvty0ut5po1zt7qj9ouxkqsiyl",
+    "common": "delusions",
+    "forgery": "heart",
+    "boss": 7140010005,
+    "weeklyBoss": 7150010004
+  },
+  "ellie": {
+    "game_id": 7850100028,
+    "display_name": "Ellie",
+    "rarity": 6,
+    "element": "incantation",
+    "weapon_type": "plasma",
+    "icon": "https://img.game8.co/rd1hh2now6qa5eoq3y1c7d1bspaw",
+    "common": "numeral",
+    "forgery": "magic",
+    "boss": 7140010006,
+    "weeklyBoss": 7150010005
   }
 }

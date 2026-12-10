@@ -255,6 +255,14 @@
       "SubCategory": "weeklyBoss",
       "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Item/weeklycloneboss_a04_01.webp",
       "tier": 4
+    },
+    "smoldering_branches": {
+      "game_id": 7150010005,
+      "label": "Smoldering Branches",
+      "Category": "weeklyBoss",
+      "SubCategory": "weeklyBoss",
+      "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Item/weeklycloneboss_a04_01.webp",
+      "tier": 4
     }
   },
   "forgery": {

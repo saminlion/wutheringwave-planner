@@ -475,5 +475,23 @@
     "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Fork/fork_exe_256.webp",
     "common": "delusions",
     "forgery": "dream"
+  },
+  "e8=q#": {
+    "game_id": 7364000054,
+    "display_name": "E8=Q#",
+    "rarity": 6,
+    "type": "solid",
+    "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Fork/fork_exe_256.webp",
+    "common": "delusions",
+    "forgery": "can"
+  },
+  "the_flower_theater": {
+    "game_id": 7365000055,
+    "display_name": "The Flower Theater",
+    "rarity": 6,
+    "type": "plasma",
+    "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Fork/fork_exe_256.webp",
+    "common": "numeral",
+    "forgery": "dream"
   }
 }
