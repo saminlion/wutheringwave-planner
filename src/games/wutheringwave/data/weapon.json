@@ -1007,21 +1007,21 @@
     "common": "pendant",
     "forgery": "combustor"
   },
-  "annaweapon": {
+  "nightmares_desire": {
     "game_id": 4350500113,
-    "display_name": "AnnaWeapon",
+    "display_name": "Nightmare's Desire",
     "rarity": 5,
     "type": "rectifier",
-    "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/T_IconWeapon21030076_UI.webp",
+    "icon": "https://img.game8.co/got56xookuaz638vtby53jmyvj3l",
     "common": "unknown",
     "forgery": "unknown"
   },
-  "lucilaweapon": {
+  "meow": {
     "game_id": 4350000114,
-    "display_name": "LucilaWeapon",
+    "display_name": "Meow",
     "rarity": 5,
     "type": "pistol",
-    "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/T_IconWeapon21030076_UI.webp",
+    "icon": "https://img.game8.co/070gq5m8yh6m157feb4sovfzdfnh",
     "common": "unknown",
     "forgery": "unknown"
   },
