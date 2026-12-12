@@ -1688,11 +1688,11 @@
     "icon": "https://img.game8.co/wtq4gkihguzwueeki6e5tfja4h5f",
     "bolete": 5110010007,
     "odendra": 5110020013,
-    "special": 5130010035,
-    "mastery_basic_attack": 5130010037,
-    "mastery_battle_skill": 5130010036,
-    "mastery_combo_skill": 5130010037,
-    "mastery_ultimate": 5130010036,
+    "special": 5130010039,
+    "mastery_basic_attack": 5130010036,
+    "mastery_battle_skill": 5130010037,
+    "mastery_combo_skill": 5130010036,
+    "mastery_ultimate": 5130010037,
     "talent_costs": {
       "talent1": {
         "1": {
