@@ -10,7 +10,7 @@
     "drops": 0,
     "stamina": 30
   },
-  "boss": {
+  "gathering": {
     "unobtainable": true
   },
   "weeklyBoss": {
