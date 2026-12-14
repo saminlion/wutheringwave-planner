@@ -1,0 +1,580 @@
+{
+  "the_coin_mystery": {
+    "game_id": 3303010001,
+    "display_name": "The Coin Mystery",
+    "rarity": 3,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12031001.webp",
+    "forgery": "hero"
+  },
+  "the_bellowing_mystery": {
+    "game_id": 3303010002,
+    "display_name": "The Bellowing Mystery",
+    "rarity": 3,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12031002.webp",
+    "forgery": "hero"
+  },
+  "the_unsung_merit_mystery": {
+    "game_id": 3303010003,
+    "display_name": "The Unsung Merit Mystery",
+    "rarity": 3,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12031003.webp",
+    "forgery": "hero"
+  },
+  "the_richness_mystery": {
+    "game_id": 3303020004,
+    "display_name": "The Richness Mystery",
+    "rarity": 3,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12032001.webp",
+    "forgery": "guardian"
+  },
+  "the_pincers_mystery": {
+    "game_id": 3303020005,
+    "display_name": "The Pincers Mystery",
+    "rarity": 3,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12032002.webp",
+    "forgery": "guardian"
+  },
+  "the_sealed_fortune_mystery": {
+    "game_id": 3303020006,
+    "display_name": "The Sealed Fortune Mystery",
+    "rarity": 3,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12032003.webp",
+    "forgery": "guardian"
+  },
+  "the_aberrant_mystery": {
+    "game_id": 3303030007,
+    "display_name": "The Aberrant Mystery",
+    "rarity": 3,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12033001.webp",
+    "forgery": "outlaw"
+  },
+  "the_furious_speed_mystery": {
+    "game_id": 3303030008,
+    "display_name": "The Furious Speed Mystery",
+    "rarity": 3,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12033002.webp",
+    "forgery": "outlaw"
+  },
+  "the_tailbreak_mystery": {
+    "game_id": 3303030009,
+    "display_name": "The Tailbreak Mystery",
+    "rarity": 3,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12033003.webp",
+    "forgery": "outlaw"
+  },
+  "the_protection_mystery": {
+    "game_id": 3303040010,
+    "display_name": "The Protection Mystery",
+    "rarity": 3,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12034001.webp",
+    "forgery": "victim"
+  },
+  "the_soft_songs_mystery": {
+    "game_id": 3303040011,
+    "display_name": "The Soft Songs Mystery",
+    "rarity": 3,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12034002.webp",
+    "forgery": "victim"
+  },
+  "the_shadowed_cult_mystery": {
+    "game_id": 3303040012,
+    "display_name": "The Shadowed Cult Mystery",
+    "rarity": 3,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12034003.webp",
+    "forgery": "victim"
+  },
+  "the_bullet_mystery": {
+    "game_id": 3303050013,
+    "display_name": "The Bullet Mystery",
+    "rarity": 3,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12035001.webp",
+    "forgery": "saviour"
+  },
+  "the_blade_wind_mystery": {
+    "game_id": 3303050014,
+    "display_name": "The Blade Wind Mystery",
+    "rarity": 3,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12035002.webp",
+    "forgery": "saviour"
+  },
+  "the_cannon_fire_mystery": {
+    "game_id": 3303050015,
+    "display_name": "The Cannon Fire Mystery",
+    "rarity": 3,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12035003.webp",
+    "forgery": "saviour"
+  },
+  "the_fatuity_mystery": {
+    "game_id": 3303060016,
+    "display_name": "The Fatuity Mystery",
+    "rarity": 3,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12036001.webp",
+    "forgery": "witness"
+  },
+  "the_rich_fragrance_mystery": {
+    "game_id": 3303060017,
+    "display_name": "The Rich Fragrance Mystery",
+    "rarity": 3,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12036002.webp",
+    "forgery": "witness"
+  },
+  "the_treasure_casket_mystery": {
+    "game_id": 3303060018,
+    "display_name": "The Treasure Casket Mystery",
+    "rarity": 3,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12036003.webp",
+    "forgery": "witness"
+  },
+  "the_curiosity_mystery": {
+    "game_id": 3304010019,
+    "display_name": "The Curiosity Mystery",
+    "rarity": 4,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12041001.webp",
+    "forgery": "hero"
+  },
+  "the_lucidity_mystery": {
+    "game_id": 3304010020,
+    "display_name": "The Lucidity Mystery",
+    "rarity": 4,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12041002.webp",
+    "forgery": "hero"
+  },
+  "the_bitter_tea_mystery": {
+    "game_id": 3304010021,
+    "display_name": "The Bitter Tea Mystery",
+    "rarity": 4,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12041003.webp",
+    "forgery": "hero"
+  },
+  "the_stolen_silver_mystery": {
+    "game_id": 3304010022,
+    "display_name": "The Stolen Silver Mystery",
+    "rarity": 4,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12041005.webp",
+    "forgery": "hero"
+  },
+  "the_hatching_fledgling_mystery": {
+    "game_id": 3304010023,
+    "display_name": "The Hatching Fledgling Mystery",
+    "rarity": 4,
+    "type": "hero",
+    "icon": "https://www.silverpalacebuild.com/images/db/motives/the-hatching-fledgling-mystery-art.webp",
+    "forgery": "hero"
+  },
+  "the_withering_violets_mystery": {
+    "game_id": 3304010024,
+    "display_name": "The Withering Violets Mystery",
+    "rarity": 4,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12041008.webp",
+    "forgery": "hero"
+  },
+  "the_hunted_hunter_mystery": {
+    "game_id": 3304010025,
+    "display_name": "The Hunted Hunter Mystery",
+    "rarity": 4,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12041009.webp",
+    "forgery": "hero"
+  },
+  "the_heart_rate_mystery": {
+    "game_id": 3304020026,
+    "display_name": "The Heart Rate Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042001.webp",
+    "forgery": "guardian"
+  },
+  "the_formalism_mystery": {
+    "game_id": 3304020027,
+    "display_name": "The Formalism Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042002.webp",
+    "forgery": "guardian"
+  },
+  "the_wild_ones_mystery": {
+    "game_id": 3304020028,
+    "display_name": "The Wild Ones Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042003.webp",
+    "forgery": "guardian"
+  },
+  "the_resurrection_mystery": {
+    "game_id": 3304020029,
+    "display_name": "The Resurrection Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042004.webp",
+    "forgery": "guardian",
+    "no_break7": true
+  },
+  "the_silent_rain_mystery": {
+    "game_id": 3304020030,
+    "display_name": "The Silent Rain Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042005.webp",
+    "forgery": "guardian"
+  },
+  "the_entwined_fates_mystery": {
+    "game_id": 3304020031,
+    "display_name": "The Entwined Fates Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042006.webp",
+    "forgery": "guardian"
+  },
+  "the_remembered_figure_mystery": {
+    "game_id": 3304020032,
+    "display_name": "The Remembered Figure Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042008.webp",
+    "forgery": "guardian"
+  },
+  "the_conjuring_mystery": {
+    "game_id": 3304020033,
+    "display_name": "The Conjuring Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042009.webp",
+    "forgery": "guardian"
+  },
+  "the_office_mystery": {
+    "game_id": 3304030034,
+    "display_name": "The Office Mystery",
+    "rarity": 4,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12043001.webp",
+    "forgery": "outlaw"
+  },
+  "the_mechanical_creations_mystery": {
+    "game_id": 3304030035,
+    "display_name": "The Mechanical Creations Mystery",
+    "rarity": 4,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12043002.webp",
+    "forgery": "outlaw"
+  },
+  "the_undying_flesh_mystery": {
+    "game_id": 3304030036,
+    "display_name": "The Undying Flesh Mystery",
+    "rarity": 4,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12043003.webp",
+    "forgery": "outlaw"
+  },
+  "the_toiling_bees_mystery": {
+    "game_id": 3304030037,
+    "display_name": "The Toiling Bees Mystery",
+    "rarity": 4,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12043004.webp",
+    "forgery": "outlaw"
+  },
+  "the_scaled_sojourner_mystery": {
+    "game_id": 3304030038,
+    "display_name": "The Scaled Sojourner Mystery",
+    "rarity": 4,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12043005.webp",
+    "forgery": "outlaw"
+  },
+  "the_buried_coffin_mystery": {
+    "game_id": 3304030039,
+    "display_name": "The Buried Coffin Mystery",
+    "rarity": 4,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12043007.webp",
+    "forgery": "outlaw"
+  },
+  "the_prosperity_mystery": {
+    "game_id": 3304040040,
+    "display_name": "The Prosperity Mystery",
+    "rarity": 4,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12044001.webp",
+    "forgery": "victim"
+  },
+  "the_adolescence_mystery": {
+    "game_id": 3304040041,
+    "display_name": "The Adolescence Mystery",
+    "rarity": 4,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12044002.webp",
+    "forgery": "victim"
+  },
+  "the_bygone_saint_mystery": {
+    "game_id": 3304040042,
+    "display_name": "The Bygone Saint Mystery",
+    "rarity": 4,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12044003.webp",
+    "forgery": "victim"
+  },
+  "the_wingbeats_among_towers_mystery": {
+    "game_id": 3304040043,
+    "display_name": "The Wingbeats Among Towers Mystery",
+    "rarity": 4,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12044005.webp",
+    "forgery": "victim"
+  },
+  "the_rite_of_awakening_mystery": {
+    "game_id": 3304040044,
+    "display_name": "The Rite of Awakening Mystery",
+    "rarity": 4,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12044006.webp",
+    "forgery": "victim"
+  },
+  "the_burned_to_cinders_mystery": {
+    "game_id": 3304030045,
+    "display_name": "The Burned to Cinders Mystery",
+    "rarity": 4,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12044008.webp",
+    "forgery": "outlaw",
+    "no_break7": true
+  },
+  "the_ivory_tower_mystery": {
+    "game_id": 3304050046,
+    "display_name": "The Ivory Tower Mystery",
+    "rarity": 4,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12045001.webp",
+    "forgery": "saviour"
+  },
+  "the_would_be_adult_mystery": {
+    "game_id": 3304050047,
+    "display_name": "The Would-Be Adult Mystery",
+    "rarity": 4,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12045002.webp",
+    "forgery": "saviour"
+  },
+  "the_fine_stitches_mystery": {
+    "game_id": 3304050048,
+    "display_name": "The Fine Stitches Mystery",
+    "rarity": 4,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12045003.webp",
+    "forgery": "saviour"
+  },
+  "the_empty_armour_mystery": {
+    "game_id": 3304050049,
+    "display_name": "The Empty Armour Mystery",
+    "rarity": 4,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12045004.webp",
+    "forgery": "saviour"
+  },
+  "the_mind_palace_mystery": {
+    "game_id": 3304050050,
+    "display_name": "The Mind Palace Mystery",
+    "rarity": 4,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12045005.webp",
+    "forgery": "saviour"
+  },
+  "the_primordial_mother_mystery": {
+    "game_id": 3304050051,
+    "display_name": "The Primordial Mother Mystery",
+    "rarity": 4,
+    "type": "saviour",
+    "icon": "https://www.silverpalacebuild.com/images/db/motives/the-primordial-mother-mystery-art.webp",
+    "forgery": "saviour"
+  },
+  "the_evermore_mystery": {
+    "game_id": 3304050052,
+    "display_name": "The Evermore Mystery",
+    "rarity": 4,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12045007.webp",
+    "forgery": "saviour"
+  },
+  "the_duplicity_mystery": {
+    "game_id": 3304060053,
+    "display_name": "The Duplicity Mystery",
+    "rarity": 4,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12046001.webp",
+    "forgery": "witness"
+  },
+  "the_flashbulb_mystery": {
+    "game_id": 3304060054,
+    "display_name": "The Flashbulb Mystery",
+    "rarity": 4,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12046002.webp",
+    "forgery": "witness"
+  },
+  "the_festival_drinks_mystery": {
+    "game_id": 3304060055,
+    "display_name": "The Festival Drinks Mystery",
+    "rarity": 4,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12046003.webp",
+    "forgery": "witness"
+  },
+  "the_clever_tricks_mystery": {
+    "game_id": 3304020056,
+    "display_name": "The Clever Tricks Mystery",
+    "rarity": 4,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12046004.webp",
+    "forgery": "guardian"
+  },
+  "the_soulless_mystery": {
+    "game_id": 3304060057,
+    "display_name": "The Soulless Mystery",
+    "rarity": 4,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12046005.webp",
+    "forgery": "witness"
+  },
+  "the_hunting_eye_mystery": {
+    "game_id": 3304060058,
+    "display_name": "The Hunting Eye Mystery",
+    "rarity": 4,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12046008.webp",
+    "forgery": "witness"
+  },
+  "the_doppelganger_mystery": {
+    "game_id": 3305010059,
+    "display_name": "The Doppelganger Mystery",
+    "rarity": 5,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12051001.webp",
+    "forgery": "hero"
+  },
+  "the_ordinance_mystery": {
+    "game_id": 3305010060,
+    "display_name": "The Ordinance Mystery",
+    "rarity": 5,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12051002.webp",
+    "forgery": "hero"
+  },
+  "the_peter_pan_mystery": {
+    "game_id": 3305010061,
+    "display_name": "The Peter Pan Mystery",
+    "rarity": 5,
+    "type": "hero",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12051003.webp",
+    "forgery": "hero"
+  },
+  "the_chivalry_mystery": {
+    "game_id": 3305020062,
+    "display_name": "The Chivalry Mystery",
+    "rarity": 5,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12052001.webp",
+    "forgery": "guardian"
+  },
+  "the_cinderella_mystery": {
+    "game_id": 3305020063,
+    "display_name": "The Cinderella Mystery",
+    "rarity": 5,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12052002_back.webp",
+    "forgery": "guardian"
+  },
+  "the_burning_stone_mystery": {
+    "game_id": 3305030064,
+    "display_name": "The Burning Stone Mystery",
+    "rarity": 5,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12053001.webp",
+    "forgery": "outlaw"
+  },
+  "the_little_red_riding_hood_mystery": {
+    "game_id": 3305030065,
+    "display_name": "The Little Red Riding Hood Mystery",
+    "rarity": 5,
+    "type": "outlaw",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12053002.webp",
+    "forgery": "outlaw"
+  },
+  "the_unrecognised_gear_mystery": {
+    "game_id": 3305020066,
+    "display_name": "The Unrecognised Gear Mystery",
+    "rarity": 5,
+    "type": "guardian",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12053003.webp",
+    "forgery": "guardian"
+  },
+  "the_little_mermaid_mystery": {
+    "game_id": 3305040067,
+    "display_name": "The Little Mermaid Mystery",
+    "rarity": 5,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12054001.webp",
+    "forgery": "victim"
+  },
+  "the_bloodbath_mystery": {
+    "game_id": 3305050068,
+    "display_name": "The Bloodbath Mystery",
+    "rarity": 5,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12055001.webp",
+    "forgery": "saviour"
+  },
+  "the_love_and_death_mystery": {
+    "game_id": 3305040069,
+    "display_name": "The Love and Death Mystery",
+    "rarity": 5,
+    "type": "victim",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12055002.webp",
+    "forgery": "victim"
+  },
+  "the_snow_white_mystery": {
+    "game_id": 3305050070,
+    "display_name": "The Snow White Mystery",
+    "rarity": 5,
+    "type": "saviour",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12055003.webp",
+    "forgery": "saviour"
+  },
+  "the_daydream_mystery": {
+    "game_id": 3305060071,
+    "display_name": "The Daydream Mystery",
+    "rarity": 5,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12056001.webp",
+    "forgery": "witness"
+  },
+  "the_sleeping_beauty_mystery": {
+    "game_id": 3305060072,
+    "display_name": "The Sleeping Beauty Mystery",
+    "rarity": 5,
+    "type": "witness",
+    "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12056002.webp",
+    "forgery": "witness"
+  }
+}

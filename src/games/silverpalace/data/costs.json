@@ -1,0 +1,487 @@
+{
+  "character": {
+    "level": {
+      "20": {
+        "player_exp": 93650,
+        "credit": 22480
+      },
+      "20A": {
+        "ascension": 1,
+        "boss": 3,
+        "common": [
+          3,
+          1
+        ],
+        "credit": 6000
+      },
+      "30": {
+        "player_exp": 140500,
+        "credit": 33720
+      },
+      "30A": {
+        "ascension": 2,
+        "boss": 5,
+        "common": [
+          3,
+          2
+        ],
+        "credit": 18000
+      },
+      "40": {
+        "player_exp": 326000,
+        "credit": 78240
+      },
+      "40A": {
+        "ascension": 4,
+        "boss": 10,
+        "common": [
+          5,
+          2
+        ],
+        "credit": 30000
+      },
+      "50": {
+        "player_exp": 590000,
+        "credit": 141600
+      },
+      "50A": {
+        "ascension": 8,
+        "boss": 15,
+        "common": [
+          5,
+          3
+        ],
+        "credit": 60000
+      },
+      "60": {
+        "player_exp": 828750,
+        "credit": 198900
+      },
+      "60A": {
+        "ascension": 12,
+        "boss": 25,
+        "common": [
+          8,
+          3
+        ],
+        "credit": 96000
+      },
+      "70": {
+        "player_exp": 1157500,
+        "credit": 277800
+      },
+      "70A": {
+        "ascension": 20,
+        "boss": 35,
+        "common": [
+          5,
+          4
+        ],
+        "credit": 144000
+      },
+      "80": {
+        "player_exp": 1635000,
+        "credit": 392400
+      }
+    },
+    "skill": {
+      "2": {
+        "forgery": [
+          3,
+          1
+        ],
+        "credit": 3750
+      },
+      "3": {
+        "forgery": [
+          5,
+          1
+        ],
+        "credit": 7500
+      },
+      "4": {
+        "forgery": [
+          3,
+          2
+        ],
+        "credit": 14000
+      },
+      "5": {
+        "forgery": [
+          5,
+          2
+        ],
+        "credit": 20000
+      },
+      "6": {
+        "forgery": [
+          3,
+          3
+        ],
+        "weeklyBoss": 1,
+        "credit": 30000
+      },
+      "7": {
+        "forgery": [
+          5,
+          3
+        ],
+        "weeklyBoss": 1,
+        "credit": 37500
+      },
+      "8": {
+        "forgery": [
+          3,
+          4
+        ],
+        "weeklyBoss": 2,
+        "credit": 47500
+      },
+      "9": {
+        "forgery": [
+          4,
+          4
+        ],
+        "weeklyBoss": 2,
+        "credit": 65000
+      },
+      "10": {
+        "forgery": [
+          6,
+          4
+        ],
+        "weeklyBoss": 3,
+        "twin_argent": 1,
+        "credit": 75000
+      }
+    },
+    "passive": {
+      "passive_1": {
+        "forgery": [
+          3,
+          1
+        ],
+        "credit": 3750
+      },
+      "passive_node_1": {
+        "forgery": [
+          2,
+          1
+        ],
+        "credit": 4500
+      },
+      "passive_node_2": {
+        "forgery": [
+          4,
+          1
+        ],
+        "credit": 6750
+      },
+      "passive_node_3": {
+        "forgery": [
+          2,
+          2
+        ],
+        "credit": 9000
+      },
+      "passive_node_4": {
+        "forgery": [
+          4,
+          2
+        ],
+        "credit": 12500
+      },
+      "passive_node_5": {
+        "forgery": [
+          2,
+          3
+        ],
+        "weeklyBoss": 1,
+        "credit": 16000
+      },
+      "passive_node_6": {
+        "forgery": [
+          3,
+          3
+        ],
+        "weeklyBoss": 1,
+        "credit": 21500
+      },
+      "passive_node_7": {
+        "forgery": [
+          4,
+          3
+        ],
+        "weeklyBoss": 1,
+        "credit": 27000
+      },
+      "passive_node_8": {
+        "forgery": [
+          5,
+          3
+        ],
+        "weeklyBoss": 1,
+        "credit": 33500
+      },
+      "passive_node_9": {
+        "forgery": [
+          2,
+          4
+        ],
+        "weeklyBoss": 2,
+        "credit": 40000
+      },
+      "passive_node_10": {
+        "forgery": [
+          3,
+          4
+        ],
+        "weeklyBoss": 2,
+        "credit": 47500
+      },
+      "passive_node_11": {
+        "forgery": [
+          4,
+          4
+        ],
+        "weeklyBoss": 3,
+        "credit": 55000
+      },
+      "passive_node_12": {
+        "forgery": [
+          5,
+          4
+        ],
+        "weeklyBoss": 3,
+        "credit": 62500
+      }
+    }
+  },
+  "weapon": {
+    "level_3": {
+      "20": {
+        "weapon_exp": 35750,
+        "credit": 8580
+      },
+      "20A": {
+        "forgery": [
+          4,
+          1
+        ],
+        "credit": 2000
+      },
+      "30": {
+        "weapon_exp": 58000,
+        "credit": 13920
+      },
+      "30A": {
+        "forgery": [
+          4,
+          2
+        ],
+        "credit": 6000
+      },
+      "40": {
+        "weapon_exp": 128375,
+        "credit": 30810
+      },
+      "40A": {
+        "forgery": [
+          2,
+          3
+        ],
+        "credit": 10000
+      },
+      "50": {
+        "weapon_exp": 231500,
+        "credit": 55560
+      },
+      "50A": {
+        "forgery": [
+          5,
+          3
+        ],
+        "credit": 20000
+      },
+      "60": {
+        "weapon_exp": 324750,
+        "credit": 77940
+      },
+      "60A": {
+        "forgery": [
+          3,
+          4
+        ],
+        "credit": 32000
+      },
+      "70": {
+        "weapon_exp": 463000,
+        "credit": 111120
+      },
+      "70A": {
+        "forgery": [
+          5,
+          4
+        ],
+        "credit": 48000
+      },
+      "80": {
+        "weapon_exp": 654000,
+        "credit": 156960
+      },
+      "80A": {
+        "unrevealed_record": 1
+      }
+    },
+    "level_4": {
+      "20": {
+        "weapon_exp": 53850,
+        "credit": 12910
+      },
+      "20A": {
+        "forgery": [
+          6,
+          1
+        ],
+        "credit": 3000
+      },
+      "30": {
+        "weapon_exp": 87000,
+        "credit": 20900
+      },
+      "30A": {
+        "forgery": [
+          6,
+          2
+        ],
+        "credit": 9000
+      },
+      "40": {
+        "weapon_exp": 192750,
+        "credit": 46240
+      },
+      "40A": {
+        "forgery": [
+          3,
+          3
+        ],
+        "credit": 15000
+      },
+      "50": {
+        "weapon_exp": 347250,
+        "credit": 83360
+      },
+      "50A": {
+        "forgery": [
+          6,
+          3
+        ],
+        "credit": 30000
+      },
+      "60": {
+        "weapon_exp": 487250,
+        "credit": 116930
+      },
+      "60A": {
+        "forgery": [
+          4,
+          4
+        ],
+        "credit": 48000
+      },
+      "70": {
+        "weapon_exp": 694500,
+        "credit": 166700
+      },
+      "70A": {
+        "forgery": [
+          6,
+          4
+        ],
+        "credit": 72000
+      },
+      "80": {
+        "weapon_exp": 981000,
+        "credit": 235460
+      },
+      "80A": {
+        "unrevealed_record": 1
+      }
+    },
+    "level_5": {
+      "20": {
+        "weapon_exp": 71500,
+        "credit": 17160
+      },
+      "20A": {
+        "forgery": [
+          8,
+          1
+        ],
+        "credit": 4000
+      },
+      "30": {
+        "weapon_exp": 116000,
+        "credit": 27840
+      },
+      "30A": {
+        "forgery": [
+          8,
+          2
+        ],
+        "credit": 12000
+      },
+      "40": {
+        "weapon_exp": 256750,
+        "credit": 61620
+      },
+      "40A": {
+        "forgery": [
+          5,
+          3
+        ],
+        "credit": 20000
+      },
+      "50": {
+        "weapon_exp": 463000,
+        "credit": 111120
+      },
+      "50A": {
+        "forgery": [
+          10,
+          3
+        ],
+        "credit": 40000
+      },
+      "60": {
+        "weapon_exp": 649500,
+        "credit": 155880
+      },
+      "60A": {
+        "forgery": [
+          6,
+          4
+        ],
+        "credit": 64000
+      },
+      "70": {
+        "weapon_exp": 926000,
+        "credit": 222240
+      },
+      "70A": {
+        "forgery": [
+          9,
+          4
+        ],
+        "credit": 96000
+      },
+      "80": {
+        "weapon_exp": 1308000,
+        "credit": 313920
+      },
+      "80A": {
+        "unrevealed_record": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,666 @@
+{
+  "credit": {
+    "ounce": {
+      "game_id": 3100010001,
+      "label": "Ounce",
+      "Category": "credit",
+      "SubCategory": "credit",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/currency/icon_item_1.webp",
+      "rarity": 3
+    }
+  },
+  "player_exp": {
+    "the_science_of_all_things_volume_i": {
+      "game_id": 3160010001,
+      "label": "The Science of All Things: Volume I",
+      "Category": "player_exp",
+      "SubCategory": "player_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalbook_11201001.webp",
+      "tier": 1,
+      "value": 2000,
+      "rarity": 2
+    },
+    "the_science_of_all_things_volume_ii": {
+      "game_id": 3160010002,
+      "label": "The Science of All Things: Volume II",
+      "Category": "player_exp",
+      "SubCategory": "player_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalbook_11201002.webp",
+      "tier": 2,
+      "value": 5000,
+      "rarity": 3
+    },
+    "the_science_of_all_things_volume_iii": {
+      "game_id": 3160010003,
+      "label": "The Science of All Things: Volume III",
+      "Category": "player_exp",
+      "SubCategory": "player_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalbook_11201003.webp",
+      "tier": 3,
+      "value": 10000,
+      "rarity": 4
+    },
+    "the_science_of_all_things_volume_iv": {
+      "game_id": 3160010004,
+      "label": "The Science of All Things: Volume IV",
+      "Category": "player_exp",
+      "SubCategory": "player_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalbook_11201004.webp",
+      "tier": 4,
+      "value": 20000,
+      "rarity": 5
+    }
+  },
+  "weapon_exp": {
+    "paper_bookmark_of_conspiracy": {
+      "game_id": 3170010001,
+      "label": "Paper Bookmark of Conspiracy",
+      "Category": "weapon_exp",
+      "SubCategory": "weapon_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalbookmark_12220001.webp",
+      "tier": 1,
+      "value": 1600,
+      "rarity": 2
+    },
+    "steel_bookmark_of_deceit": {
+      "game_id": 3170010002,
+      "label": "Steel Bookmark of Deceit",
+      "Category": "weapon_exp",
+      "SubCategory": "weapon_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalbookmark_12230001.webp",
+      "tier": 2,
+      "value": 4000,
+      "rarity": 3
+    },
+    "gold_bookmark_of_simulation": {
+      "game_id": 3170010003,
+      "label": "Gold Bookmark of Simulation",
+      "Category": "weapon_exp",
+      "SubCategory": "weapon_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalbookmark_12240001.webp",
+      "tier": 3,
+      "value": 8000,
+      "rarity": 4
+    },
+    "crystal_bookmark_of_provenance": {
+      "game_id": 3170010004,
+      "label": "Crystal Bookmark of Provenance",
+      "Category": "weapon_exp",
+      "SubCategory": "weapon_exp",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_12250001.webp",
+      "tier": 4,
+      "value": 16000,
+      "rarity": 5
+    }
+  },
+  "common": {
+    "crude_metal_blooded_claw": {
+      "game_id": 3110010001,
+      "label": "Crude Metal-Blooded Claw",
+      "Category": "common",
+      "SubCategory": "metal_blooded_claw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14020001.webp",
+      "tier": 1,
+      "rarity": 2,
+      "version": "1.0"
+    },
+    "intact_metal_blooded_claw": {
+      "game_id": 3110010002,
+      "label": "Intact Metal-Blooded Claw",
+      "Category": "common",
+      "SubCategory": "metal_blooded_claw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14030001.webp",
+      "tier": 2,
+      "rarity": 3,
+      "version": "1.0"
+    },
+    "rare_metal_blooded_claw": {
+      "game_id": 3110010003,
+      "label": "Rare Metal-Blooded Claw",
+      "Category": "common",
+      "SubCategory": "metal_blooded_claw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14040001.webp",
+      "tier": 3,
+      "rarity": 4,
+      "version": "1.0"
+    },
+    "heirloom_metal_blooded_claw": {
+      "game_id": 3110010004,
+      "label": "Heirloom Metal-Blooded Claw",
+      "Category": "common",
+      "SubCategory": "metal_blooded_claw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14050001.webp",
+      "tier": 4,
+      "rarity": 5,
+      "version": "1.0"
+    },
+    "intern_maid_nameplate": {
+      "game_id": 3110020001,
+      "label": "Intern Maid Nameplate",
+      "Category": "common",
+      "SubCategory": "maid_nameplate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14020002.webp",
+      "tier": 1,
+      "rarity": 2,
+      "version": "1.0"
+    },
+    "official_maid_nameplate": {
+      "game_id": 3110020002,
+      "label": "Official Maid Nameplate",
+      "Category": "common",
+      "SubCategory": "maid_nameplate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14030002.webp",
+      "tier": 2,
+      "rarity": 3,
+      "version": "1.0"
+    },
+    "royal_maid_nameplate_4_": {
+      "game_id": 3110020003,
+      "label": "Royal Maid Nameplate (4★)",
+      "Category": "common",
+      "SubCategory": "maid_nameplate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14040002.webp",
+      "tier": 3,
+      "rarity": 4,
+      "version": "1.0"
+    },
+    "royal_maid_nameplate_5_": {
+      "game_id": 3110020004,
+      "label": "Royal Maid Nameplate (5★)",
+      "Category": "common",
+      "SubCategory": "maid_nameplate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14050002.webp",
+      "tier": 4,
+      "rarity": 5,
+      "version": "1.0"
+    },
+    "broken_signal_receiver": {
+      "game_id": 3110030001,
+      "label": "Broken Signal Receiver",
+      "Category": "common",
+      "SubCategory": "signal_receiver",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14020003.webp",
+      "tier": 1,
+      "rarity": 2,
+      "version": "1.0"
+    },
+    "intact_signal_receiver": {
+      "game_id": 3110030002,
+      "label": "Intact Signal Receiver",
+      "Category": "common",
+      "SubCategory": "signal_receiver",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14030003.webp",
+      "tier": 2,
+      "rarity": 3,
+      "version": "1.0"
+    },
+    "special_signal_receiver": {
+      "game_id": 3110030003,
+      "label": "Special Signal Receiver",
+      "Category": "common",
+      "SubCategory": "signal_receiver",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14040003.webp",
+      "tier": 3,
+      "rarity": 4,
+      "version": "1.0"
+    },
+    "customised_signal_receiver": {
+      "game_id": 3110030004,
+      "label": "Customised Signal Receiver",
+      "Category": "common",
+      "SubCategory": "signal_receiver",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14050003.webp",
+      "tier": 4,
+      "rarity": 5,
+      "version": "1.0"
+    },
+    "old_chains": {
+      "game_id": 3110040001,
+      "label": "Old Chains",
+      "Category": "common",
+      "SubCategory": "chains",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14020004.webp",
+      "tier": 1,
+      "rarity": 2,
+      "version": "1.0"
+    },
+    "mass_produced_chains": {
+      "game_id": 3110040002,
+      "label": "Mass-Produced Chains",
+      "Category": "common",
+      "SubCategory": "chains",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14030004.webp",
+      "tier": 2,
+      "rarity": 3,
+      "version": "1.0"
+    },
+    "artificed_chains_4_": {
+      "game_id": 3110040003,
+      "label": "Artificed Chains (4★)",
+      "Category": "common",
+      "SubCategory": "chains",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14040004.webp",
+      "tier": 3,
+      "rarity": 4,
+      "version": "1.0"
+    },
+    "artificed_chains_5_": {
+      "game_id": 3110040004,
+      "label": "Artificed Chains (5★)",
+      "Category": "common",
+      "SubCategory": "chains",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14050004.webp",
+      "tier": 4,
+      "rarity": 5,
+      "version": "1.0"
+    },
+    "damaged_power_core": {
+      "game_id": 3110050001,
+      "label": "Damaged Power Core",
+      "Category": "common",
+      "SubCategory": "power_core",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14020005.webp",
+      "tier": 1,
+      "rarity": 2,
+      "version": "1.0"
+    },
+    "short_circuited_power_core": {
+      "game_id": 3110050002,
+      "label": "Short-Circuited Power Core",
+      "Category": "common",
+      "SubCategory": "power_core",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14030005.webp",
+      "tier": 2,
+      "rarity": 3,
+      "version": "1.0"
+    },
+    "complete_power_core": {
+      "game_id": 3110050003,
+      "label": "Complete Power Core",
+      "Category": "common",
+      "SubCategory": "power_core",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14040005.webp",
+      "tier": 3,
+      "rarity": 4,
+      "version": "1.0"
+    },
+    "custom_power_core": {
+      "game_id": 3110050004,
+      "label": "Custom Power Core",
+      "Category": "common",
+      "SubCategory": "power_core",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/t_item_general_14050005.webp",
+      "tier": 4,
+      "rarity": 5,
+      "version": "1.0"
+    }
+  },
+  "forgery": {
+    "heros_instinct": {
+      "game_id": 3120010001,
+      "label": "Hero's Instinct",
+      "Category": "forgery",
+      "SubCategory": "hero",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11401001.webp",
+      "tier": 1,
+      "rarity": 2
+    },
+    "heros_insight": {
+      "game_id": 3120010002,
+      "label": "Hero's Insight",
+      "Category": "forgery",
+      "SubCategory": "hero",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11401002.webp",
+      "tier": 2,
+      "rarity": 3
+    },
+    "heros_challenge": {
+      "game_id": 3120010003,
+      "label": "Hero's Challenge",
+      "Category": "forgery",
+      "SubCategory": "hero",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11401003.webp",
+      "tier": 3,
+      "rarity": 4
+    },
+    "heros_legacy": {
+      "game_id": 3120010004,
+      "label": "Hero's Legacy",
+      "Category": "forgery",
+      "SubCategory": "hero",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11401004.webp",
+      "tier": 4,
+      "rarity": 5
+    },
+    "guardians_instinct": {
+      "game_id": 3120020001,
+      "label": "Guardian's Instinct",
+      "Category": "forgery",
+      "SubCategory": "guardian",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11402001.webp",
+      "tier": 1,
+      "rarity": 2
+    },
+    "guardians_insight": {
+      "game_id": 3120020002,
+      "label": "Guardian's Insight",
+      "Category": "forgery",
+      "SubCategory": "guardian",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11402002.webp",
+      "tier": 2,
+      "rarity": 3
+    },
+    "guardians_challenge": {
+      "game_id": 3120020003,
+      "label": "Guardian's Challenge",
+      "Category": "forgery",
+      "SubCategory": "guardian",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11402003.webp",
+      "tier": 3,
+      "rarity": 4
+    },
+    "guardians_legacy": {
+      "game_id": 3120020004,
+      "label": "Guardian's Legacy",
+      "Category": "forgery",
+      "SubCategory": "guardian",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11402004.webp",
+      "tier": 4,
+      "rarity": 5
+    },
+    "outlaws_instinct": {
+      "game_id": 3120030001,
+      "label": "Outlaw's Instinct",
+      "Category": "forgery",
+      "SubCategory": "outlaw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11403001.webp",
+      "tier": 1,
+      "rarity": 2
+    },
+    "outlaws_insight": {
+      "game_id": 3120030002,
+      "label": "Outlaw's Insight",
+      "Category": "forgery",
+      "SubCategory": "outlaw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11403002.webp",
+      "tier": 2,
+      "rarity": 3
+    },
+    "outlaws_challenge": {
+      "game_id": 3120030003,
+      "label": "Outlaw's Challenge",
+      "Category": "forgery",
+      "SubCategory": "outlaw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11403003.webp",
+      "tier": 3,
+      "rarity": 4
+    },
+    "outlaws_legacy": {
+      "game_id": 3120030004,
+      "label": "Outlaw's Legacy",
+      "Category": "forgery",
+      "SubCategory": "outlaw",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11403004.webp",
+      "tier": 4,
+      "rarity": 5
+    },
+    "victims_instinct": {
+      "game_id": 3120040001,
+      "label": "Victim's Instinct",
+      "Category": "forgery",
+      "SubCategory": "victim",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11404001.webp",
+      "tier": 1,
+      "rarity": 2
+    },
+    "victims_insight": {
+      "game_id": 3120040002,
+      "label": "Victim's Insight",
+      "Category": "forgery",
+      "SubCategory": "victim",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11404002.webp",
+      "tier": 2,
+      "rarity": 3
+    },
+    "victims_challenge": {
+      "game_id": 3120040003,
+      "label": "Victim's Challenge",
+      "Category": "forgery",
+      "SubCategory": "victim",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11404003.webp",
+      "tier": 3,
+      "rarity": 4
+    },
+    "victims_legacy": {
+      "game_id": 3120040004,
+      "label": "Victim's Legacy",
+      "Category": "forgery",
+      "SubCategory": "victim",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11404004.webp",
+      "tier": 4,
+      "rarity": 5
+    },
+    "saviours_instinct": {
+      "game_id": 3120050001,
+      "label": "Saviour's Instinct",
+      "Category": "forgery",
+      "SubCategory": "saviour",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11405001.webp",
+      "tier": 1,
+      "rarity": 2
+    },
+    "saviours_insight": {
+      "game_id": 3120050002,
+      "label": "Saviour's Insight",
+      "Category": "forgery",
+      "SubCategory": "saviour",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11405002.webp",
+      "tier": 2,
+      "rarity": 3
+    },
+    "saviours_challenge": {
+      "game_id": 3120050003,
+      "label": "Saviour's Challenge",
+      "Category": "forgery",
+      "SubCategory": "saviour",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11405003.webp",
+      "tier": 3,
+      "rarity": 4
+    },
+    "saviours_legacy": {
+      "game_id": 3120050004,
+      "label": "Saviour's Legacy",
+      "Category": "forgery",
+      "SubCategory": "saviour",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11405004.webp",
+      "tier": 4,
+      "rarity": 5
+    },
+    "witnesss_instinct": {
+      "game_id": 3120060001,
+      "label": "Witness's Instinct",
+      "Category": "forgery",
+      "SubCategory": "witness",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11406001.webp",
+      "tier": 1,
+      "rarity": 2
+    },
+    "witnesss_insight": {
+      "game_id": 3120060002,
+      "label": "Witness's Insight",
+      "Category": "forgery",
+      "SubCategory": "witness",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11406002.webp",
+      "tier": 2,
+      "rarity": 3
+    },
+    "witnesss_challenge": {
+      "game_id": 3120060003,
+      "label": "Witness's Challenge",
+      "Category": "forgery",
+      "SubCategory": "witness",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11406003.webp",
+      "tier": 3,
+      "rarity": 4
+    },
+    "witnesss_legacy": {
+      "game_id": 3120060004,
+      "label": "Witness's Legacy",
+      "Category": "forgery",
+      "SubCategory": "witness",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11406004.webp",
+      "tier": 4,
+      "rarity": 5
+    }
+  },
+  "ascension": {
+    "rectified_high_temp_concentrate": {
+      "game_id": 3130010001,
+      "label": "Rectified High-Temp Concentrate",
+      "Category": "ascension",
+      "SubCategory": "concentrate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11740001.webp",
+      "rarity": 4
+    },
+    "rectified_condensate_concentrate": {
+      "game_id": 3130010002,
+      "label": "Rectified Condensate Concentrate",
+      "Category": "ascension",
+      "SubCategory": "concentrate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11740002.webp",
+      "rarity": 4
+    },
+    "rectified_conductive_concentrate": {
+      "game_id": 3130010003,
+      "label": "Rectified Conductive Concentrate",
+      "Category": "ascension",
+      "SubCategory": "concentrate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11740003.webp",
+      "rarity": 4
+    },
+    "rectified_darkmatter_concentrate": {
+      "game_id": 3130010004,
+      "label": "Rectified Darkmatter Concentrate",
+      "Category": "ascension",
+      "SubCategory": "concentrate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11740004.webp",
+      "rarity": 4
+    },
+    "rectified_decay_concentrate": {
+      "game_id": 3130010005,
+      "label": "Rectified Decay Concentrate",
+      "Category": "ascension",
+      "SubCategory": "concentrate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11740005.webp",
+      "rarity": 4
+    },
+    "rectified_essence_concentrate": {
+      "game_id": 3130010006,
+      "label": "Rectified Essence Concentrate",
+      "Category": "ascension",
+      "SubCategory": "concentrate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11740006.webp",
+      "rarity": 4
+    },
+    "rectified_ferrugo_concentrate": {
+      "game_id": 3130010007,
+      "label": "Rectified Ferrugo Concentrate",
+      "Category": "ascension",
+      "SubCategory": "concentrate",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11740007.webp",
+      "rarity": 4
+    }
+  },
+  "boss": {
+    "gold_mistletoe": {
+      "game_id": 3140010001,
+      "label": "Gold Mistletoe",
+      "Category": "boss",
+      "SubCategory": "break_special",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030001.webp",
+      "rarity": 1,
+      "version": "1.0"
+    },
+    "recyclable_whitesand": {
+      "game_id": 3140010002,
+      "label": "Recyclable Whitesand",
+      "Category": "boss",
+      "SubCategory": "break_special",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030002.webp",
+      "rarity": 1,
+      "version": "1.0"
+    },
+    "quick_electrified_core": {
+      "game_id": 3140010003,
+      "label": "Quick Electrified Core",
+      "Category": "boss",
+      "SubCategory": "break_special",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030003.webp",
+      "rarity": 1,
+      "version": "1.0"
+    },
+    "can_conch": {
+      "game_id": 3140010004,
+      "label": "Can Conch",
+      "Category": "boss",
+      "SubCategory": "break_special",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030004.webp",
+      "rarity": 1,
+      "version": "1.0"
+    }
+  },
+  "weeklyBoss": {
+    "everburning_chain_sword": {
+      "game_id": 3150010001,
+      "label": "Everburning Chain Sword",
+      "Category": "weeklyBoss",
+      "SubCategory": "skill_boss",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_generalsword_11300001.webp",
+      "rarity": 5,
+      "version": "1.0"
+    },
+    "embryo_in_a_bottle": {
+      "game_id": 3150010002,
+      "label": "Embryo in a Bottle",
+      "Category": "weeklyBoss",
+      "SubCategory": "skill_boss",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_general_11300002.webp",
+      "rarity": 5,
+      "version": "1.0"
+    }
+  },
+  "special": {
+    "twin_argent_strands": {
+      "game_id": 3190010001,
+      "label": "Twin Argent Strands",
+      "Category": "special",
+      "SubCategory": "twin_argent",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11300000.webp",
+      "rarity": 5
+    },
+    "unrevealed_record_3_": {
+      "game_id": 3190020001,
+      "label": "Unrevealed Record (3★)",
+      "Category": "special",
+      "SubCategory": "unrevealed_record",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_general_11500003.webp",
+      "rarity": 3
+    },
+    "unrevealed_record_4_": {
+      "game_id": 3190020002,
+      "label": "Unrevealed Record (4★)",
+      "Category": "special",
+      "SubCategory": "unrevealed_record",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_general_11500004.webp",
+      "rarity": 4
+    },
+    "unrevealed_record_5_": {
+      "game_id": 3190020003,
+      "label": "Unrevealed Record (5★)",
+      "Category": "special",
+      "SubCategory": "unrevealed_record",
+      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_general_11500005.webp",
+      "rarity": 5
+    }
+  }
+}

@@ -195,6 +195,26 @@ const GAMES = {
       ui: 'UI_i18n',
     },
   },
+  silverpalace: {
+    sheetId: extractSheetId(process.env.SHEET_ID_SILVERPALACE),
+    dataPath: 'src/games/silverpalace/data',
+    localePath: 'src/games/silverpalace/locales',
+    tabs: {
+      characters: 'Characters',
+      materials: 'Materials',
+      weapons: 'Weapons',
+      farmingRates: 'FarmingRates',
+      events: 'Events',
+      boxes: 'Boxes',
+    },
+    i18nTabs: {
+      characters: 'Characters_i18n',
+      materials: 'Materials_i18n',
+      weapons: 'Weapons_i18n',
+      events: 'Events_i18n',
+      ui: 'UI_i18n',
+    },
+  },
 };
 
 /**
@@ -680,6 +700,10 @@ function transformWeapons(rows, materialIdByLabel) {
     // DNA: ascension needs two distinct weapon_component SubCategories
     if (row.component_a) weapon.component_a = row.component_a;
     if (row.component_b) weapon.component_b = row.component_b;
+
+    // Silver Palace: a checkbox for the few Motives whose breaks stop at 6 — the planner
+    // must not charge them the 7th break (Unrevealed Record). Only written when ticked.
+    if (String(row.no_break7 ?? '').trim().toUpperCase() === 'TRUE') weapon.no_break7 = true;
 
     result[uniqueKey(result, key, weapon, 'weapon')] = weapon;
   }

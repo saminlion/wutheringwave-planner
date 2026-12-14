@@ -8,6 +8,7 @@ import gfl2Plugin from './gfl2';
 import ntePlugin from './nte';
 import mongilstardivePlugin from './mongilstardive';
 import dnaPlugin from './dna';
+import silverpalacePlugin from './silverpalace';
 
 // 등록된 게임 플러그인
 const games = {
@@ -17,6 +18,7 @@ const games = {
   nte: ntePlugin,
   mongilstardive: mongilstardivePlugin,
   dna: dnaPlugin,
+  silverpalace: silverpalacePlugin,
 };
 
 // 지원 게임 목록
@@ -61,6 +63,13 @@ export const supportedGames = [
     name: 'Duet Night Abyss',
     shortName: 'DNA',
     icon: '🌗',
+    enabled: true,
+  },
+  {
+    id: 'silverpalace',
+    name: 'Silver Palace',
+    shortName: 'SP',
+    icon: '🏰',
     enabled: true,
   },
 ];

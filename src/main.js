@@ -15,6 +15,7 @@ import gfl2Plugin from './games/gfl2';
 import ntePlugin from './games/nte';
 import mongilstardivePlugin from './games/mongilstardive';
 import dnaPlugin from './games/dna';
+import silverpalacePlugin from './games/silverpalace';
 import { useGameRegistryStore } from './store/gameRegistry';
 import { initCloudSync } from './services/cloudSync';
 import { initImageCache } from './services/imageCache';
@@ -39,6 +40,7 @@ gameRegistry.registerGame(gfl2Plugin);
 gameRegistry.registerGame(ntePlugin);
 gameRegistry.registerGame(mongilstardivePlugin);
 gameRegistry.registerGame(dnaPlugin);
+gameRegistry.registerGame(silverpalacePlugin);
 gameRegistry.hydrate(); // Restore last selected game
 
 // Router

@@ -21,6 +21,7 @@ on:
           - nte
           - mongilstardive
           - dna
+          - silverpalace
 
 permissions:
   contents: write
@@ -56,6 +57,7 @@ jobs:
           SHEET_ID_NTE: ${{ secrets.SHEET_ID_NTE }}
           SHEET_ID_MONGILSTARDIVE: ${{ secrets.SHEET_ID_MONGILSTARDIVE }}
           SHEET_ID_DNA: ${{ secrets.SHEET_ID_DNA }}
+          SHEET_ID_SILVERPALACE: ${{ secrets.SHEET_ID_SILVERPALACE }}
         run: |
           if [ -n "${{ github.event.inputs.game }}" ]; then
             node scripts/sync-sheets.js --game=${{ github.event.inputs.game }}
