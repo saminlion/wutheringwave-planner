@@ -5,7 +5,7 @@
  *   common            [qty, tier]  enemy material series      — character.common (SubCategory)
  *   forgery           [qty, tier]  Identity book               — character/Motive .forgery (SubCategory)
  *   ascension         qty          element concentrate         — character.ascension (game_id)
- *   boss              qty          break material              — character.boss (game_id)
+ *   gathering         qty          break material (gathering zones / Curio Exchange) — character.gathering (game_id)
  *   weeklyBoss        qty          Method (skill boss) material — character.weeklyBoss (game_id)
  *   twin_argent       qty          Twin Argent Strands (Method 9→10), same for everyone
  *   unrevealed_record qty          Motive 7th break, the record matching the Motive's rarity
@@ -24,7 +24,7 @@ const TIERED_KEYS = {
 };
 
 /** Keys whose value is a game_id stored on the character (looked up in the same category). */
-const DIRECT_ID_KEYS = ['ascension', 'boss', 'weeklyBoss'];
+const DIRECT_ID_KEYS = ['ascension', 'gathering', 'weeklyBoss'];
 
 /** Untiered material that is the same for every character. */
 const FIXED_KEYS = {

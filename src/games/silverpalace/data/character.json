@@ -9,7 +9,7 @@
     "common": "metal_blooded_claw",
     "forgery": "hero",
     "ascension": 3130010004,
-    "boss": 3140010001,
+    "gathering": 3140010001,
     "weeklyBoss": 3150010001
   },
   "firtho": {
@@ -22,7 +22,7 @@
     "common": "chains",
     "forgery": "guardian",
     "ascension": 3130010005,
-    "boss": 3140010003,
+    "gathering": 3140010003,
     "weeklyBoss": 3150010001
   },
   "alf": {
@@ -35,7 +35,7 @@
     "common": "metal_blooded_claw",
     "forgery": "hero",
     "ascension": 3130010001,
-    "boss": 3140010003,
+    "gathering": 3140010003,
     "weeklyBoss": 3150010001
   },
   "grimm": {
@@ -48,7 +48,7 @@
     "common": "maid_nameplate",
     "forgery": "witness",
     "ascension": 3130010003,
-    "boss": 3140010004,
+    "gathering": 3140010004,
     "weeklyBoss": 3150010002
   },
   "lorin": {
@@ -61,7 +61,7 @@
     "common": "signal_receiver",
     "forgery": "guardian",
     "ascension": 3130010003,
-    "boss": 3140010002,
+    "gathering": 3140010002,
     "weeklyBoss": 3150010001
   },
   "argos": {
@@ -74,7 +74,7 @@
     "common": "power_core",
     "forgery": "witness",
     "ascension": 3130010002,
-    "boss": 3140010004,
+    "gathering": 3140010004,
     "weeklyBoss": 3150010002
   },
   "bentham": {
@@ -87,7 +87,7 @@
     "common": "metal_blooded_claw",
     "forgery": "outlaw",
     "ascension": 3130010002,
-    "boss": 3140010003,
+    "gathering": 3140010003,
     "weeklyBoss": 3150010001
   },
   "captain_kaboom": {
@@ -100,7 +100,7 @@
     "common": "chains",
     "forgery": "saviour",
     "ascension": 3130010005,
-    "boss": 3140010002,
+    "gathering": 3140010002,
     "weeklyBoss": 3150010002
   },
   "skink": {
@@ -113,7 +113,7 @@
     "common": "maid_nameplate",
     "forgery": "outlaw",
     "ascension": 3130010005,
-    "boss": 3140010004,
+    "gathering": 3140010004,
     "weeklyBoss": 3150010001
   },
   "cordelia": {
@@ -126,7 +126,7 @@
     "common": "signal_receiver",
     "forgery": "victim",
     "ascension": 3130010001,
-    "boss": 3140010002,
+    "gathering": 3140010002,
     "weeklyBoss": 3150010002
   },
   "susan": {
@@ -139,7 +139,7 @@
     "common": "chains",
     "forgery": "guardian",
     "ascension": 3130010004,
-    "boss": 3140010003,
+    "gathering": 3140010003,
     "weeklyBoss": 3150010001
   },
   "feys": {
@@ -152,7 +152,7 @@
     "common": "chains",
     "forgery": "guardian",
     "ascension": 3130010004,
-    "boss": 3140010003,
+    "gathering": 3140010003,
     "weeklyBoss": 3150010001
   },
   "gucia": {
@@ -165,7 +165,7 @@
     "common": "power_core",
     "forgery": "saviour",
     "ascension": 3130010006,
-    "boss": 3140010004,
+    "gathering": 3140010004,
     "weeklyBoss": 3150010002
   },
   "cinderella": {
@@ -178,7 +178,7 @@
     "common": "metal_blooded_claw",
     "forgery": "outlaw",
     "ascension": 3130010001,
-    "boss": 3140010001,
+    "gathering": 3140010001,
     "weeklyBoss": 3150010001
   },
   "gratia": {
@@ -191,7 +191,7 @@
     "common": "chains",
     "forgery": "guardian",
     "ascension": 3130010002,
-    "boss": 3140010003,
+    "gathering": 3140010003,
     "weeklyBoss": 3150010001
   },
   "rex": {
@@ -204,7 +204,7 @@
     "common": "metal_blooded_claw",
     "forgery": "hero",
     "ascension": 3130010003,
-    "boss": 3140010001,
+    "gathering": 3140010001,
     "weeklyBoss": 3150010001
   },
   "red_rose": {
@@ -217,7 +217,7 @@
     "common": "maid_nameplate",
     "forgery": "saviour",
     "ascension": 3130010001,
-    "boss": 3140010004,
+    "gathering": 3140010004,
     "weeklyBoss": 3150010002
   },
   "cynthia_ii": {
@@ -230,7 +230,7 @@
     "common": "maid_nameplate",
     "forgery": "witness",
     "ascension": 3130010006,
-    "boss": 3140010004,
+    "gathering": 3140010004,
     "weeklyBoss": 3150010002
   },
   "morgane": {
@@ -243,7 +243,7 @@
     "common": "maid_nameplate",
     "forgery": "victim",
     "ascension": 3130010007,
-    "boss": 3140010004,
+    "gathering": 3140010004,
     "weeklyBoss": 3150010002
   },
   "bunsen": {
@@ -256,7 +256,7 @@
     "common": "signal_receiver",
     "forgery": "guardian",
     "ascension": 3130010004,
-    "boss": 3140010002,
+    "gathering": 3140010002,
     "weeklyBoss": 3150010001
   },
   "tinsley": {
@@ -269,7 +269,7 @@
     "common": "signal_receiver",
     "forgery": "guardian",
     "ascension": 3130010006,
-    "boss": 3140010002,
+    "gathering": 3140010002,
     "weeklyBoss": 3150010001
   }
 }

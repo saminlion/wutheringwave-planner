@@ -4,6 +4,7 @@
   "weapons": {},
   "events": {},
   "ui": {
-    "game.name.silverpalace": "실버 팰리스"
+    "game.name.silverpalace": "실버 팰리스",
+    "category.gathering": "채집 재료"
   }
 }

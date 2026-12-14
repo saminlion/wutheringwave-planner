@@ -91,7 +91,7 @@ describe('Silver Palace materialProcessor', () => {
     expect([1, 2, 3, 4].map(forgery)).toEqual([4 * 8 + 3 + 6, 4 * 8 + 6, 4 * 8 + 14, 4 * 13 + 14]);
     expect(result[DETECTIVE.weeklyBoss]).toBe(4 * 9 + 14);
     expect(result[DETECTIVE.ascension]).toBe(47);
-    expect(result[DETECTIVE.boss]).toBe(93);
+    expect(result[DETECTIVE.gathering]).toBe(93);
     const twin = Object.values(materials.special).find((m) => m.SubCategory === 'twin_argent');
     expect(result[twin.game_id]).toBe(4);
     // every id the calculation produced exists in materials.json

@@ -7,7 +7,7 @@
       },
       "20A": {
         "ascension": 1,
-        "boss": 3,
+        "gathering": 3,
         "common": [
           3,
           1
@@ -20,7 +20,7 @@
       },
       "30A": {
         "ascension": 2,
-        "boss": 5,
+        "gathering": 5,
         "common": [
           3,
           2
@@ -33,7 +33,7 @@
       },
       "40A": {
         "ascension": 4,
-        "boss": 10,
+        "gathering": 10,
         "common": [
           5,
           2
@@ -46,7 +46,7 @@
       },
       "50A": {
         "ascension": 8,
-        "boss": 15,
+        "gathering": 15,
         "common": [
           5,
           3
@@ -59,7 +59,7 @@
       },
       "60A": {
         "ascension": 12,
-        "boss": 25,
+        "gathering": 25,
         "common": [
           8,
           3
@@ -72,7 +72,7 @@
       },
       "70A": {
         "ascension": 20,
-        "boss": 35,
+        "gathering": 35,
         "common": [
           5,
           4

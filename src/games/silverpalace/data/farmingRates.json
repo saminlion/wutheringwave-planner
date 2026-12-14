@@ -11,8 +11,7 @@
     "stamina": 30
   },
   "boss": {
-    "drops": 0,
-    "stamina": 0
+    "unobtainable": true
   },
   "weeklyBoss": {
     "drops": 0,
@@ -22,7 +21,7 @@
     "unobtainable": true
   },
   "forgery": {
-    "drops": 0,
+    "drops": 5.4433333333333325,
     "stamina": 30
   },
   "player_exp": {

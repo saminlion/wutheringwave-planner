@@ -571,11 +571,11 @@
       "rarity": 4
     }
   },
-  "boss": {
+  "gathering": {
     "gold_mistletoe": {
       "game_id": 3140010001,
       "label": "Gold Mistletoe",
-      "Category": "boss",
+      "Category": "gathering",
       "SubCategory": "break_special",
       "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030001.webp",
       "rarity": 1,
@@ -584,7 +584,7 @@
     "recyclable_whitesand": {
       "game_id": 3140010002,
       "label": "Recyclable Whitesand",
-      "Category": "boss",
+      "Category": "gathering",
       "SubCategory": "break_special",
       "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030002.webp",
       "rarity": 1,
@@ -593,7 +593,7 @@
     "quick_electrified_core": {
       "game_id": 3140010003,
       "label": "Quick Electrified Core",
-      "Category": "boss",
+      "Category": "gathering",
       "SubCategory": "break_special",
       "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030003.webp",
       "rarity": 1,
@@ -602,7 +602,7 @@
     "can_conch": {
       "game_id": 3140010004,
       "label": "Can Conch",
-      "Category": "boss",
+      "Category": "gathering",
       "SubCategory": "break_special",
       "icon": "https://www.hideoutgacha.com/images/silver-palace/database/materials/icon_item_41030004.webp",
       "rarity": 1,

@@ -504,6 +504,10 @@ function transformCharacters(rows, materialIdByLabel) {
     if (row.boss != null && row.boss !== '') {
       character.boss = parseNumberOrString(row.boss);
     }
+    // Silver Palace: per-character gathering material (game_id)
+    if (row.gathering != null && row.gathering !== '') {
+      character.gathering = parseNumberOrString(row.gathering);
+    }
     const weeklyBossVal = row.weeklyBoss ?? row.weeklyboss ?? row.weekly_boss;
     if (weeklyBossVal != null && weeklyBossVal !== '') {
       character.weeklyBoss = parseNumberOrString(weeklyBossVal);
