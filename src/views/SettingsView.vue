@@ -18,6 +18,11 @@
       <StaminaSetting />
     </section>
 
+    <!-- Renders nothing for games with no dungeon level / farming stages -->
+    <section class="settings-section">
+      <FarmingStageSetting />
+    </section>
+
     <section class="settings-section">
       <CloudSync />
     </section>
@@ -34,6 +39,7 @@ import CloudSync from '@/components/settings/CloudSync.vue';
 import LanguageSelector from '@/components/settings/LanguageSelector.vue';
 import GameVisibility from '@/components/settings/GameVisibility.vue';
 import StaminaSetting from '@/components/settings/StaminaSetting.vue';
+import FarmingStageSetting from '@/components/settings/FarmingStageSetting.vue';
 import { computed } from 'vue';
 import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';

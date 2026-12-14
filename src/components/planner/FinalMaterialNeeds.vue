@@ -85,19 +85,6 @@
             </div>
         </div>
 
-        <!-- ダンジョンレベル選択器 (ゲームConfigで制御) -->
-        <div v-if="showDungeonLevelSelector" class="dungeon-level-selector">
-            <label for="dungeon-level">{{ tUI('final.dungeon_level') }}:</label>
-            <select id="dungeon-level" v-model="selectedDungeonLevel" @change="onDungeonLevelChange">
-                <option v-for="level in dungeonLevelOptions" :key="level" :value="level">
-                    Lv.{{ level }}
-                </option>
-            </select>
-            <span class="dungeon-info" v-if="hasStamina">
-                ({{ staminaName }}: {{ currentDungeonStamina }})
-            </span>
-        </div>
-
         <!-- Total Material Calculation Section -->
         <!-- Hidden for games with no stamina resource: both figures are denominated
              in stamina, so there is nothing meaningful to show. Per-category run
@@ -167,7 +154,8 @@
                                 <p v-if="estimate.unobtainable" class="estimate-unobtainable">
                                     {{ unobtainableLabel(estimate) }}
                                 </p>
-                                <template v-else>
+                                <!-- blocked: the picked stage can't reach a needed tier — the note says so -->
+                                <template v-else-if="!estimate.blocked">
                                     <p>{{ tUI('final.estimated_runs') }}: {{ estimate.run }}</p>
                                     <p v-if="hasStamina">{{ tUI('final.estimated_stamina') }} {{ staminaName }}: {{ estimate.resin }}</p>
                                     <template v-if="hasStamina">
@@ -327,6 +315,7 @@ import { useGameStore } from "@/store/game";
 import { useUserProfileStore } from "@/store/userProfile";
 import { useLocale } from '@/composables/useLocale';
 import logger from '@/utils/logger';
+import { resolveStagedRates, runsForTiers } from '@/services/farmingStages';
 import ItemDialog from './ItemDialog.vue';
 
 // i18n翻訳関数を取得
@@ -353,39 +342,17 @@ const supportsDecomposition = computed(() => gameConfig.value?.materials?.synthe
 const tieredSubCategories = computed(() => gameConfig.value?.materials?.tiers || gameStore.getData('tiers') || {});
 const isTieredTask = (task) => task && task.subCategory != null && (task.subCategory in tieredSubCategories.value);
 
-// UI handler computed properties
-const showDungeonLevelSelector = computed(() => {
-    return gameConfig.value.uiHandlers?.showDungeonLevelSelector || false;
-});
-
 // Games with no stamina resource set config.stamina = null. Everything measured
 // in stamina (daily limit, estimated days) is hidden for them; run counts stay.
 const hasStamina = computed(() => Boolean(gameConfig.value?.stamina));
-
-// Dungeon/wave depth choices come from the game config so a game with more than
-// five depths isn't capped by the UI.
-const dungeonLevelOptions = computed(() => {
-    const options = gameConfig.value.uiHandlers?.getDungeonLevelOptions?.();
-    return Array.isArray(options) && options.length > 0 ? options : [1, 2, 3, 4, 5];
-});
 
 const useDynamicFarmingRates = computed(() => {
     return gameConfig.value.uiHandlers?.useDynamicFarmingRates || false;
 });
 
-// 선택된 던전 레벨 (userProfileストアから取得、デフォルト: 5)
-const selectedDungeonLevel = computed({
-    get: () => userProfileStore.dungeonLevels?.forgery_skill ?? 5,
-    set: (value) => userProfileStore.setDungeonLevel('forgery_skill', value)
-});
-
-// 현재 던전 스태미나 표시용
-const currentDungeonStamina = computed(() => {
-    if (!showDungeonLevelSelector.value) return 0;
-    const config = gameConfig.value;
-    if (!config?.dungeonData?.proto_skill) return 80;
-    return config.dungeonData.proto_skill[selectedDungeonLevel.value]?.stamina || 80;
-});
+// Dungeon level for games whose rates come from config.getDungeonRates (Endfield).
+// Picked in Settings (FarmingStageSetting), stored in userProfile.dungeonLevels.
+const selectedDungeonLevel = computed(() => userProfileStore.dungeonLevels?.forgery_skill ?? 5);
 
 // スタミナ名（ゲーム固有翻訳）
 const staminaName = computed(() => {
@@ -396,12 +363,6 @@ const staminaName = computed(() => {
     }
     return translated;
 });
-
-// 던전 레벨 변경 시 캐시 리셋
-const onDungeonLevelChange = () => {
-    resetCaches();
-    updateTotalValues();
-};
 
 // カテゴリ別ダンジョンデータ取得 (configにgetDungeonDataBySubCategoryがある場合)
 const getDungeonDataForCategory = (subCategory, level = selectedDungeonLevel.value) => {
@@ -460,6 +421,8 @@ const getStaminaConfig = () => {
 };
 
 const runCache = ref({}); // Cache for runs
+// Staged tier plan per subcategory (stage, synthesised / unreachable tiers) for the estimate note
+const stagePlanCache = ref({});
 const dateCache = ref({}); // Cache for dates
 const resinCache = ref({}); // Cache for resin
 
@@ -676,6 +639,7 @@ const handleDialogUpdateInventory = (data) => {
 
 const resetCaches = () => {
     runCache.value = {};  // Clear cache
+    stagePlanCache.value = {};
     resinCache.value = {};
     dateCache.value = {};
 };
@@ -706,14 +670,34 @@ const getEstimates = (category, subCategory) => {
     }
 
     const rate = GetRateValueForCategory(data);
+    const run = esimatedRun.value(data);
     return {
-        run: esimatedRun.value(data),
+        run,
         resin: esimatedResin.value(data),
         date: esimatedDate.value(data),
         isTierSeparated: false,
         unobtainable: rate.declaredUnobtainable,
         unobtainableSource: rate.unobtainableSource,
+        note: stageNote(stagePlanCache.value[data.subcategory]),
+        blocked: stagePlanCache.value[data.subcategory]?.blockedTier != null,
     };
+};
+
+// What the picked farming stage means for this estimate: which tiers it can only reach by
+// synthesis, or which tier it can't reach at all (pick another stage in Settings).
+const stageNote = (plan) => {
+    if (!plan || plan.stage == null) return null;
+    const fill = (key, values) => Object.entries(values)
+        .reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
+    if (plan.blockedTier != null) {
+        return fill('final.stage_blocked', { stage: plan.stage, tier: plan.blockedTier });
+    }
+    if (plan.synthesizedTiers.length > 0) {
+        return fill('final.stage_synthesis_only', {
+            stage: plan.stage, tiers: plan.synthesizedTiers.map((t) => `T${t}`).join(', '),
+        });
+    }
+    return fill('final.stage_used', { stage: plan.stage });
 };
 
 // Why a material has no farming route differs per game and per category — open
@@ -961,6 +945,16 @@ const hasCraftingActions = computed(() => {
 
 const emit = defineEmits(["updateInventory", "openBoxes"]);
 
+// A stage/level picked in Settings changes every estimate
+watch(
+    () => userProfileStore.dungeonLevels,
+    () => {
+        resetCaches();
+        updateTotalValues();
+    },
+    { deep: true }
+);
+
 watch(
     () => props.materials,
     (newMaterials) => {
@@ -1144,7 +1138,7 @@ const GetRateValueForCategory = (data) => {
     // rate explicitly says there is no farming route, so the UI can say so
     // instead of implying the rate merely hasn't been measured yet.
     let drops = 0, resin = 0, unobtainable = false, declaredUnobtainable = false, categoryName = "";
-    let unobtainableSource = null;
+    let unobtainableSource = null, tierDrops = null, stage = null;
     const staminaConfig = getStaminaConfig();
     let farmingRates = staminaConfig.farmingRates || {};
 
@@ -1155,6 +1149,8 @@ const GetRateValueForCategory = (data) => {
             farmingRates = config.getDungeonRates(selectedDungeonLevel.value);
         }
     }
+    // Contents with difficulty stages (sheet `stage` column): use the stage picked in Settings
+    farmingRates = resolveStagedRates(farmingRates, userProfileStore.dungeonLevels);
 
     categorizedMaterials.value.forEach((material) => {
         if (material.name === data.name) {
@@ -1166,6 +1162,8 @@ const GetRateValueForCategory = (data) => {
                 declaredUnobtainable = Boolean(rate.unobtainable);
                 unobtainable = declaredUnobtainable || drops <= 0;
                 unobtainableSource = rate.source || null;
+                tierDrops = rate.tiers || null;   // staged rates keep drops per tier
+                stage = rate.stage ?? null;
             } else {
                 unobtainable = true;
             }
@@ -1174,7 +1172,7 @@ const GetRateValueForCategory = (data) => {
     });
 
 
-    return { drops, resin, unobtainable, declaredUnobtainable, unobtainableSource, categoryName };
+    return { drops, resin, unobtainable, declaredUnobtainable, unobtainableSource, categoryName, tierDrops, stage };
 };
 
 const esimatedRun = computed(() => (data) => {
@@ -1183,9 +1181,12 @@ const esimatedRun = computed(() => (data) => {
 
 // Calculate runs
 const CalculateEstimatedRun = (data) => {
-    if (runCache.value[data.subcategory]) return runCache.value[data.subcategory];
+    // `in`, not truthiness: "" (no route / unreachable tier) and 0 are cached results too —
+    // recomputing them on every render rewrites stagePlanCache and loops the renderer
+    if (data.subcategory in runCache.value) return runCache.value[data.subcategory];
 
-    const { drops, unobtainable, categoryName } = GetRateValueForCategory(data);
+    const { drops, unobtainable, categoryName, tierDrops, stage } = GetRateValueForCategory(data);
+    let blocked = false;
 
     let runs = 0;
 
@@ -1215,6 +1216,27 @@ const CalculateEstimatedRun = (data) => {
                         }
                     }
                 });
+
+                if (tierDrops) {
+                    // Staged rate: the stage's drops per tier. Synthesis only goes up, so a
+                    // low stage covers upper tiers by synthesis alone and a high-tier drop
+                    // never covers a low-tier need (runsForTiers).
+                    const shortage = {};
+                    subcategoryData.task.forEach((task) => {
+                        const actualNeed = (task.shortage !== undefined)
+                            ? Math.max(0, task.shortage)
+                            : Math.max(0, task.need - getMaterialQuantity(task.id) - (task.synthesize || 0));
+                        if (actualNeed > 0 && task.tier != null) {
+                            shortage[task.tier] = (shortage[task.tier] || 0) + actualNeed;
+                        }
+                    });
+                    const ratio = gameConfig.value?.materials?.synthesis?.ratio || 3;
+                    const plan = runsForTiers(shortage, tierDrops, ratio);
+                    stagePlanCache.value[data.subcategory] = { ...plan, stage };
+                    if (plan.runs == null) blocked = true;
+                    else runs = Math.max(0, plan.runs - 1e-7); // binary search lands just above the exact value
+                    return;
+                }
 
                 const missingTotal = missing.reduce(
                     (p, c, i) => p + c * Math.pow(3, i),
@@ -1274,7 +1296,11 @@ const CalculateEstimatedRun = (data) => {
 
     });
 
-    const calculatedRuns = unobtainable ? "" : Math.ceil(runs);
+    if (stage != null && !stagePlanCache.value[data.subcategory]) {
+        stagePlanCache.value[data.subcategory] = { stage, runs, blockedTier: null, synthesizedTiers: [] };
+    }
+
+    const calculatedRuns = (unobtainable || blocked) ? "" : Math.ceil(runs);
 
     runCache.value[data.subcategory] = calculatedRuns;
 
@@ -1602,42 +1628,6 @@ onMounted(() => {
     color: var(--text-muted);
     margin: 4px 0;
     /* ?띿뒪??媛꾧꺽 */
-}
-
-/* 던전 레벨 선택기 스타일 */
-.dungeon-level-selector {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-    padding: 12px 16px;
-    background-color: var(--color-info-bg);
-    border-radius: 8px;
-    border: 1px solid var(--border);
-}
-
-.dungeon-level-selector label {
-    font-weight: bold;
-    color: var(--text);
-}
-
-.dungeon-level-selector select {
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--color-info);
-    background-color: var(--input-bg);
-    color: var(--text);
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.dungeon-level-selector select:hover {
-    border-color: var(--color-info);
-}
-
-.dungeon-level-selector .dungeon-info {
-    color: var(--text-muted);
-    font-size: 13px;
 }
 
 /* 티어별 Estimate 스타일 */

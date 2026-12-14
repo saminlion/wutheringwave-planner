@@ -19,6 +19,7 @@ import { fileURLToPath } from 'url';
 import { reportMaterialIdChanges } from './lib/materialIdChanges.js';
 import { transformBoxes, materialGroupExpander } from './lib/boxes.js';
 import { uniqueKey } from './lib/uniqueKey.js';
+import { transformFarmingRates } from './lib/farmingRates.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -710,113 +711,6 @@ function transformWeapons(rows, materialIdByLabel) {
     if (String(row.no_break7 ?? '').trim().toUpperCase() === 'TRUE') weapon.no_break7 = true;
 
     result[uniqueKey(result, key, weapon, 'weapon')] = weapon;
-  }
-
-  return result;
-}
-
-/**
- * Transform farming rates rows to config format
- *
- * Sheet columns: category, stamina, unobtainable, source, value_per_item, sample_count, avg, run_1, run_2, ...
- *
- * Plain rows (credit, common, boss, weeklyBoss):
- *   unobtainable=TRUE → { unobtainable: true }
- *   otherwise → { drops: avg, stamina }
- *
- * `source` explains *why* a category is unobtainable and is optional — the
- * planner falls back to a plain "no farming route" line when it is blank.
- * Recognised values: event, field, shop, quest, unused (see locales
- * `final.unobtainable.*`). Never assume one; a wrong reason is worse than none.
- *
- * Tier-suffixed rows (forgery_1/2/3, player_exp_1/2/3, weapon_exp_1/2/3):
- *   forgery: combined to T2-equivalent drops = t1/3 + t2 + t3*3
- *   player_exp/weapon_exp: total EXP per run = sum(avg * value_per_item)
- */
-function transformFarmingRates(rows) {
-  const tierRows = {};
-  const plainRows = {};
-
-  // Blank/whitespace source columns must stay absent, not become `source: ''`
-  const sourceOf = (row) => {
-    const source = String(row.source || '').trim();
-    return source ? { source } : {};
-  };
-
-  for (const row of rows) {
-    const category = row.category || row.Category;
-    if (!category) continue;
-    row.category = category;
-    const match = row.category.match(/^(.+)_(\d+)$/);
-    if (match) {
-      const base = match[1];
-      const tier = match[2];
-      if (!tierRows[base]) tierRows[base] = {};
-      tierRows[base][tier] = row;
-    } else {
-      plainRows[row.category] = row;
-    }
-  }
-
-  const result = {};
-
-  for (const [category, row] of Object.entries(plainRows)) {
-    const unobtainable = row.unobtainable || row.unobtaniable;
-    if (String(unobtainable).toUpperCase() === 'TRUE') {
-      result[category] = { unobtainable: true, ...sourceOf(row) };
-    } else {
-      result[category] = {
-        drops: parseFloat(row.avg) || 0,
-        stamina: parseInt(row.stamina, 10) || 0,
-      };
-    }
-  }
-
-  for (const [base, tiers] of Object.entries(tierRows)) {
-    const allUnobtainable = Object.values(tiers).every(
-      row => String(row.unobtainable || row.unobtaniable).toUpperCase() === 'TRUE'
-    );
-    if (allUnobtainable) {
-      const sourceRow = Object.values(tiers).find(r => sourceOf(r).source);
-      result[base] = { unobtainable: true, ...sourceOf(sourceRow || {}) };
-      continue;
-    }
-
-    const stamina = parseInt(
-      Object.values(tiers).find(r => r.stamina)?.stamina ?? 0, 10
-    );
-
-    if (base === 'forgery' || base === 'forgery_skill' || base === 'forgery_ascension' || base === 'forgery_weapon') {
-      const t1 = parseFloat(tiers['1']?.avg) || 0;
-      const t2 = parseFloat(tiers['2']?.avg) || 0;
-      const t3 = parseFloat(tiers['3']?.avg) || 0;
-      const t4 = parseFloat(tiers['4']?.avg) || 0;
-      const t5 = parseFloat(tiers['5']?.avg) || 0;
-      // T2-equivalent with 3:1 synthesis ratio (t4/t5 = 0 for games without them)
-      result[base] = { drops: t1 / 3 + t2 + t3 * 3 + t4 * 9 + t5 * 27, stamina };
-    } else if (base === 'player_exp' || base === 'weapon_exp') {
-      // Total EXP per run = sum(avg * value_per_item)
-      let totalExp = 0;
-      for (const row of Object.values(tiers)) {
-        totalExp += (parseFloat(row.avg) || 0) * (parseFloat(row.value_per_item) || 0);
-      }
-      result[base] = { drops: Math.round(totalExp), stamina };
-    } else {
-      const totalDrops = Object.values(tiers).reduce((sum, row) => sum + (parseFloat(row.avg) || 0), 0);
-      result[base] = { drops: totalDrops, stamina };
-    }
-  }
-
-  // If forgery_ascension/forgery_skill exist but 'forgery' doesn't,
-  // synthesize a combined 'forgery' key so FinalMaterialNeeds can find it.
-  if (!result.forgery) {
-    const splitRates = ['forgery_ascension', 'forgery_skill', 'forgery_weapon']
-      .map(k => result[k])
-      .filter(r => r && !r.unobtainable && r.drops > 0);
-    if (splitRates.length > 0) {
-      const avgDrops = splitRates.reduce((s, r) => s + r.drops, 0) / splitRates.length;
-      result.forgery = { drops: avgDrops, stamina: splitRates[0].stamina };
-    }
   }
 
   return result;

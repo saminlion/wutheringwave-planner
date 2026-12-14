@@ -671,6 +671,29 @@ const isTieredLineup = tiers.length > 1 && uniqueTiers.size > 1;
 
 ---
 
+## Farming Stages (Settings)
+
+A content (dungeon) can have difficulty stages that drop different tiers (Silver Palace: 6 per
+content). The player picks **their stage per content in Settings** (`FarmingStageSetting.vue`);
+the planner's Estimated uses it. Endfield's single dungeon level moved there too (stored under
+`dungeonLevels.forgery_skill`, read by `config.getDungeonRates`) — the planner page has no selector.
+
+- **Sheet**: FarmingRates gets optional `stage` (1…) and `content` columns. Rows with a stage are
+  grouped per stage → `{ content?, stages: { "1": { drops, stamina, tiers: { 1: avg, … } } } }`
+  (`scripts/lib/farmingRates.js`). Categories sharing a `content` share one choice. No `stage`
+  column → output unchanged for every game.
+- **Choice**: `userProfileStore.dungeonLevels[content || category]`; unset → highest measured stage.
+- **Estimate** (`runsForTiers`, `src/services/farmingStages.js`): synthesis only goes **up**. A
+  stage that doesn't drop an upper tier covers it by synthesising lower drops (note: "covered by
+  synthesis only"); a high-tier drop never covers a low-tier need. A needed tier below everything
+  the stage drops shows "pick another stage" instead of a run count. Unstaged rates keep the
+  pooled T2-equivalent maths.
+
+Tested in `tests/services/farmingStages.test.js`, `tests/components/farming-stage-setting.test.js`,
+`tests/components/farming-stage-estimate.test.js` (real Silver Palace materials).
+
+---
+
 ## Event Timeline System
 
 Displays game events (banners, limited-time events) on `/timeline`, with an "ongoing events" summary on `/`.
