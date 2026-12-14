@@ -1,35 +1,65 @@
 {
   "credit": {
-    "drops": 0,
-    "stamina": 30
+    "stages": {
+      "1": {
+        "drops": 0,
+        "stamina": 30
+      }
+    }
   },
   "common": {
     "unobtainable": true
   },
   "ascension": {
-    "drops": 0,
-    "stamina": 30
+    "stages": {
+      "1": {
+        "drops": 2,
+        "stamina": 30
+      }
+    }
   },
   "gathering": {
     "unobtainable": true
   },
   "weeklyBoss": {
-    "drops": 0,
-    "stamina": 30
+    "stages": {
+      "1": {
+        "drops": 0,
+        "stamina": 30
+      }
+    }
   },
   "special": {
     "unobtainable": true
   },
   "forgery": {
-    "drops": 5.4433333333333325,
-    "stamina": 30
+    "stages": {
+      "1": {
+        "drops": 5.416666666666667,
+        "stamina": 30,
+        "tiers": {
+          "1": 16.25,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      }
+    }
   },
   "player_exp": {
-    "drops": 0,
-    "stamina": 30
+    "stages": {
+      "1": {
+        "drops": 0,
+        "stamina": 30
+      }
+    }
   },
   "weapon_exp": {
-    "drops": 0,
-    "stamina": 30
+    "stages": {
+      "1": {
+        "drops": 0,
+        "stamina": 30
+      }
+    }
   }
 }
