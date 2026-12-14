@@ -36,6 +36,7 @@ vi.mock('@/store/game', () => ({
 import { getGame } from '@/games';
 import { useUserProfileStore } from '@/store/userProfile';
 import FarmingStageSetting from '@/components/settings/FarmingStageSetting.vue';
+import { stagedContents } from '@/services/farmingStages';
 
 beforeEach(() => {
   localStorage.clear();
@@ -56,9 +57,14 @@ describe('FarmingStageSetting', () => {
     expect(useUserProfileStore().dungeonLevels.forgery_skill).toBe(3);
   });
 
-  it('Silver Palace with the current data (no stage column yet): nothing is shown', () => {
+  it('Silver Palace with the real synced data: one selector per staged content, its stages as options', () => {
     current.game = getGame('silverpalace');
-    expect(mount(FarmingStageSetting).find('select').exists()).toBe(false);
+    const contents = stagedContents(current.game.config.farmingRates);
+    const selects = mount(FarmingStageSetting).findAll('select');
+    expect(selects).toHaveLength(contents.length);
+    selects.forEach((select, i) => {
+      expect(select.findAll('option').map((o) => Number(o.element.value))).toEqual(contents[i].stages);
+    });
   });
 
   it('a staged FarmingRates gives one selector per content, defaulting to the highest stage', async () => {
