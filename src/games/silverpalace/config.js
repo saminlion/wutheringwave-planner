@@ -18,9 +18,8 @@ import {
  * Breaks happen at 20/30/40/50/60/70; a Motive also has a 7th break at Lv80
  * (Unrevealed Record), offered as "80A".
  *
- * `stamina: null` — the stamina name and daily cap are not confirmed yet, so the
- * stamina/days summary stays hidden; run counts still use `farmingRates`
- * (the sheet's FarmingRates tab, 30 stamina per run).
+ * Stamina is Vitality, 240 a day. Farming rates come from the sheet's FarmingRates tab
+ * (per-stage rows; the player picks a stage per content in Settings).
  */
 const LEVEL_STEPS = [20, 30, 40, 50, 60, 70];
 
@@ -118,9 +117,11 @@ export const silverPalaceConfig = {
     ],
   },
 
-  stamina: null,
-
-  farmingRates,
+  stamina: {
+    name: 'Vitality',
+    dailyLimit: 240,
+    farmingRates,
+  },
 
   materials: {
     database: materials,

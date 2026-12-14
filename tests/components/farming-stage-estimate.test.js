@@ -49,7 +49,7 @@ beforeEach(() => {
     ...real,
     config: {
       ...real.config,
-      farmingRates: {
+      stamina: { ...real.config.stamina, farmingRates: {
         forgery: {
           content: 'Method Mastery',
           stages: {
@@ -57,7 +57,7 @@ beforeEach(() => {
             6: { drops: 27, stamina: 30, tiers: { 3: 3, 4: 2 } },   // no T1/T2
           },
         },
-      },
+      } },
     },
   };
 });

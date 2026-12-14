@@ -59,7 +59,7 @@ describe('FarmingStageSetting', () => {
 
   it('Silver Palace with the real synced data: one selector per staged content, its stages as options', () => {
     current.game = getGame('silverpalace');
-    const contents = stagedContents(current.game.config.farmingRates);
+    const contents = stagedContents(current.game.config.stamina.farmingRates);
     const selects = mount(FarmingStageSetting).findAll('select');
     expect(selects).toHaveLength(contents.length);
     selects.forEach((select, i) => {
@@ -73,11 +73,11 @@ describe('FarmingStageSetting', () => {
       ...real,
       config: {
         ...real.config,
-        farmingRates: {
+        stamina: { ...real.config.stamina, farmingRates: {
           credit: { drops: 9000, stamina: 30 },
           forgery: { content: 'Method Mastery', stages: { 1: { drops: 2, stamina: 30 }, 6: { drops: 9, stamina: 30 } } },
           ascension: { content: 'Potential Exploration', stages: { 2: { drops: 3, stamina: 30 }, 4: { drops: 5, stamina: 30 } } },
-        },
+        } },
       },
     };
     const wrapper = mount(FarmingStageSetting);
