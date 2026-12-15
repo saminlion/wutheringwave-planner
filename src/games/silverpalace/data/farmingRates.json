@@ -4,6 +4,26 @@
       "1": {
         "drops": 0,
         "stamina": 30
+      },
+      "2": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "3": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "4": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "5": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "6": {
+        "drops": 0,
+        "stamina": 30
       }
     }
   },
@@ -14,6 +34,26 @@
     "stages": {
       "1": {
         "drops": 2,
+        "stamina": 30
+      },
+      "2": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "3": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "4": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "5": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "6": {
+        "drops": 0,
         "stamina": 30
       }
     }
@@ -26,6 +66,26 @@
       "1": {
         "drops": 0,
         "stamina": 30
+      },
+      "2": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "3": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "4": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "5": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "6": {
+        "drops": 0,
+        "stamina": 30
       }
     }
   },
@@ -35,10 +95,60 @@
   "forgery": {
     "stages": {
       "1": {
-        "drops": 5.466666666666666,
+        "drops": 5.5,
         "stamina": 30,
         "tiers": {
-          "1": 16.4,
+          "1": 16.5,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "2": {
+        "drops": 7.666666666666667,
+        "stamina": 30,
+        "tiers": {
+          "1": 5,
+          "2": 6,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "3": {
+        "drops": 0,
+        "stamina": 30,
+        "tiers": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "4": {
+        "drops": 0,
+        "stamina": 30,
+        "tiers": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "5": {
+        "drops": 0,
+        "stamina": 30,
+        "tiers": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "6": {
+        "drops": 0,
+        "stamina": 30,
+        "tiers": {
+          "1": 0,
           "2": 0,
           "3": 0,
           "4": 0
@@ -51,12 +161,52 @@
       "1": {
         "drops": 0,
         "stamina": 30
+      },
+      "2": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "3": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "4": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "5": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "6": {
+        "drops": 0,
+        "stamina": 30
       }
     }
   },
   "weapon_exp": {
     "stages": {
       "1": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "2": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "3": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "4": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "5": {
+        "drops": 0,
+        "stamina": 30
+      },
+      "6": {
         "drops": 0,
         "stamina": 30
       }
