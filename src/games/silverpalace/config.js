@@ -127,7 +127,7 @@ export const silverPalaceConfig = {
     database: materials,
     tiers: tieredMaterials,
     tiersByGameId: tieredMaterialsByGameId,
-    // Synthesis not confirmed; tieredMaterials is empty so nothing is synthesized.
+    // Confirmed 2026-12-17: common + forgery craft up 3:1, no decomposition.
     synthesis: {
       ratio: 3,
       tierLevels: 4,

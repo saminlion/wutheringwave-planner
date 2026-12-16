@@ -477,7 +477,8 @@ mergeMaterials() [combines level + skill + passive materials]
   ↓
 performItemSynthesisWithNeeds() [forward synthesis]
   ↓
-backwardConversion() [surplus high-tier → low-tier]
+backwardConversion() [surplus high-tier → low-tier; with supportsDecomposition: false
+                       only crafts made in this plan are undone — owned stock stays at its tier]
   ↓
 FinalMaterialNeeds.vue displays results
 ```

@@ -22,6 +22,8 @@ const getMaterialCalculator = () => {
     logger,
     materials: {
       database: getInventoryItem(),
+      // ratio / supportsDecomposition of the current game
+      synthesis: useGameStore().currentGameConfig?.materials?.synthesis,
     },
   });
 };

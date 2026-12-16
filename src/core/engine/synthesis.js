@@ -26,6 +26,12 @@ export class SynthesisEngine {
      */
     this.ratio = config.ratio ?? 3;
     this.tierLevels = config.tierLevels ?? 4;
+    /**
+     * `false` for a game with no decomposition: `backward` then only undoes crafts
+     * made during this plan, and never turns stock the player owned into a lower
+     * tier. Unset keeps the old behaviour (every surplus may decompose).
+     */
+    this.supportsDecomposition = config.supportsDecomposition ?? true;
     this.logger = config.logger ?? logger;
   }
 
@@ -190,8 +196,18 @@ export class SynthesisEngine {
    *
    * Pass `forward()`'s `effectiveShortages` rather than the original shortages so
    * that cross-subcategory ingredients pulled in by a recipe are reported as needs.
+   *
+   * The descent mainly refunds crafts that never reached their target: forward
+   * crafts T2→T3 for a T4 it then cannot finish, and those T3 go back to T2 so the
+   * shortage reads as T4 and T2's own need is still met. In a game without
+   * decomposition (`supportsDecomposition: false`) that is all it may do, so pass
+   * `owned` — the inventory as it was before `forward()` — and owned units left
+   * after covering a tier's own need stay at that tier. Units are fungible: the
+   * tier's own need is taken from owned stock first, the rest of the surplus is
+   * what was crafted and is refunded.
    */
-  backward(inventory, tieredMaterials, shortages) {
+  backward(inventory, tieredMaterials, shortages, owned = null) {
+    const keepOwned = !this.supportsDecomposition && owned != null;
     const finalNeeds = { ...shortages };
     const decomposedConsumed = {};
     const decomposedGained = {};
@@ -207,8 +223,9 @@ export class SynthesisEngine {
         const nextMaterial = materialData[nextRarity];
         const nextMaterialGameId = nextMaterial?.game_id;
 
+        let required = 0;
         if (materialGameId in finalNeeds) {
-          const required = finalNeeds[materialGameId] ?? 0;
+          required = finalNeeds[materialGameId] ?? 0;
           const available = inventory[materialGameId] ?? 0;
 
           /**
@@ -224,14 +241,18 @@ export class SynthesisEngine {
          * rather than conjuring lower-tier stock the player cannot actually get.
          */
         if (nextMaterialGameId && this._extrasOf(nextMaterial).length === 0) {
-          const surplus = inventory[materialGameId] ?? 0;
+          const available = inventory[materialGameId] ?? 0;
+          const ownedLeft = keepOwned
+            ? Math.min(available, Math.max(0, (owned[materialGameId] ?? 0) - required))
+            : 0;
+          const surplus = available - ownedLeft;
           /**
            * Decompose excess to the lower tier. The rate is the LOWER tier's
            * `count` — that is how many of it went into one unit of this tier.
            */
           const conversionRate = this._ratioOf(nextMaterial);
           const converted = surplus * conversionRate;
-          inventory[materialGameId] = 0;
+          inventory[materialGameId] = ownedLeft;
           inventory[nextMaterialGameId] = (inventory[nextMaterialGameId] ?? 0) + converted;
 
           if (surplus > 0) {

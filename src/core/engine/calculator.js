@@ -20,6 +20,10 @@ export class MaterialCalculator {
     this.logger.debug?.('    ?  ?  ', inventory);
     this.logger.debug?.('         ', shortages);
 
+    // Stock as the player holds it, before forward() crafts in place. A game without
+    // decomposition only lets backward() refund crafts, never break this stock down.
+    const owned = { ...inventory };
+
     const forwardResult = this.synthesis.forward(
       inventory,
       tieredMaterials,
@@ -36,6 +40,7 @@ export class MaterialCalculator {
       forwardResult.updatedInventory,
       tieredMaterials,
       forwardResult.effectiveShortages ?? shortages,
+      owned,
     );
     const { finalNeeds, decomposedConsumed, decomposedGained } = backwardResult;
 

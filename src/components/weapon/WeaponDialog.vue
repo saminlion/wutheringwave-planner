@@ -64,7 +64,7 @@
 import { computed } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { calculateWeaponMaterials } from '@/services/materialHelper/weapon';
-import { getMaterialFieldById } from '@/services/materialHelper/dbUtils';
+import { getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import { useGameStore } from '@/store/game';
 import MaxButton from '@/components/common/MaxButton.vue';
 
@@ -101,7 +101,7 @@ const weaponMaterials = computed(() => {
     }
 });
 
-const getMaterialIcon = (materialId) => getMaterialFieldById(materialId, 'icon');
+const getMaterialIcon = (materialId) => lookupMaterialIcon(materialId);
 
 const filterMaterials = (materials) => {
     const filtered = {};

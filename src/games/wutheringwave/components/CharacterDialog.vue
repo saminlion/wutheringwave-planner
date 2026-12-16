@@ -156,7 +156,7 @@
 import { ref, computed, watch } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { calculateLevelMaterials, calculateSkillMaterials, calculatePassiveMaterials } from '@/services/materialHelper/character';
-import { getMaterialFieldById } from '@/services/materialHelper/dbUtils';
+import { getMaterialFieldById, getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
 
 const { tUI, tCharacter, tMaterial } = useLocale();
@@ -205,9 +205,7 @@ const skillMaterials = computed(() => {
 });
 
 // Helper to get material icon
-const getMaterialIcon = (materialId) => {
-    return getMaterialFieldById(materialId, 'icon');
-};
+const getMaterialIcon = (materialId) => lookupMaterialIcon(materialId);
 
 // Helper to get material name
 const getMaterialName = (materialId) => {

@@ -91,6 +91,29 @@ export const getMaterialFieldById = (id, field) => {
     return materialData;
 };
 
+/**
+ * Icon for a key of a calculated material map.
+ *
+ * EXP is stored as its category key with the total EXP (`{ player_exp: 2438000 }`), not as an
+ * item id, so a plain id lookup finds nothing. For an EXP category (items carry `value > 0`)
+ * the highest-value item's icon stands for it — the same one the planner shows.
+ *
+ * @param {string|number} id - A material game_id or an EXP category key.
+ * @returns {string|null}
+ */
+export const getMaterialIcon = (id) => {
+    const category = getInventoryItem()[id];
+    if (category && typeof category === 'object') {
+        const items = Object.values(category).filter(
+            (item) => item?.icon && typeof item.value === 'number' && item.value > 0
+        );
+        if (items.length) {
+            return items.reduce((max, item) => (item.value > max.value ? item : max)).icon;
+        }
+    }
+    return getMaterialFieldById(id, 'icon');
+};
+
 export const findAllUniqueSubCategories = (inventoryItemParam, shortages) => {
     // Flatten inventoryItem to a single array of all items
     const allItems = Object.values(inventoryItem).flatMap((category) => Object.values(category));

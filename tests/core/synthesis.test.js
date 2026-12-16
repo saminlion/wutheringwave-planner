@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SynthesisEngine } from '@/core/engine/synthesis';
+import { MaterialCalculator } from '@/core/engine/calculator';
 
 describe('SynthesisEngine', () => {
   it('should create with default 3:1 ratio', () => {
@@ -210,6 +211,69 @@ describe('SynthesisEngine', () => {
 
       expect(back.decomposedGained[301]).toBeUndefined();
       expect(back.decomposedConsumed[302]).toBeUndefined();
+    });
+  });
+
+  describe('games without decomposition (supportsDecomposition: false)', () => {
+    // 4-tier 3:1 chain, as Silver Palace / WW common and forgery.
+    const tieredMaterials = {
+      chain: {
+        1: { name: 't1', game_id: 401, synthesizable: { to: 2, count: 3 } },
+        2: { name: 't2', game_id: 402, synthesizable: { to: 3, count: 3 } },
+        3: { name: 't3', game_id: 403, synthesizable: { to: 4, count: 3 } },
+        4: { name: 't4', game_id: 404 },
+      },
+    };
+    const database = {
+      common: {
+        a: { game_id: 401, SubCategory: 'chain' },
+        b: { game_id: 402, SubCategory: 'chain' },
+        c: { game_id: 403, SubCategory: 'chain' },
+        d: { game_id: 404, SubCategory: 'chain' },
+      },
+    };
+    const calc = (supportsDecomposition, inventory, shortages) =>
+      new MaterialCalculator({
+        logger: { debug() {}, warn() {} },
+        materials: { database, synthesis: { ratio: 3, supportsDecomposition } },
+      }).calculate({ ...inventory }, tieredMaterials, shortages);
+
+    it('owned higher-tier surplus never covers a lower-tier shortage', () => {
+      // Own T4 x5, need T4 x1 + T1 x30: the 4 spare T4 cannot become T1.
+      const r = calc(false, { 404: 5 }, { 404: 1, 401: 30 });
+      expect(r.final_needs[404]).toBe(0);
+      expect(r.final_needs[401]).toBe(30);
+      expect(r.final_inventory[404]).toBe(4);
+      expect(r.decomposed_consumed_per_game_id[404]).toBeUndefined();
+    });
+
+    it('a game with decomposition (or none declared) still breaks owned surplus down', () => {
+      expect(calc(true, { 404: 5 }, { 404: 1, 401: 30 }).final_needs[401]).toBe(0);
+      expect(calc(undefined, { 404: 5 }, { 404: 1, 401: 30 }).final_needs[401]).toBe(0);
+    });
+
+    it('still refunds crafts that never reached their target', () => {
+      // Own T2 x6, need T2 x6 + T4 x1. forward spends all six T2 on two T3 and then
+      // cannot make the T4; those T3 go back so T2's own need is met.
+      const r = calc(false, { 402: 6 }, { 402: 6, 404: 1 });
+      expect(r.final_needs[404]).toBe(1);
+      expect(r.final_needs[402]).toBe(0);
+    });
+
+    it('refunds a partial chain down to the stock it came from', () => {
+      // Own T2 x2 + T1 x3, need T2 x2 + T4 x1: T1→T2→T3 crafts are all undone.
+      const r = calc(false, { 402: 2, 401: 3 }, { 402: 2, 404: 1 });
+      expect(r.final_needs).toMatchObject({ 404: 1, 402: 0 });
+      expect(r.final_inventory[401]).toBe(3);
+      expect(r.final_inventory[403] ?? 0).toBe(0);
+    });
+
+    it('keeps owned stock at its tier while refunding crafted units below it', () => {
+      // Own T1 x8, need T3 x1: two T2 are crafted, T3 cannot be; T1 is restored to 8.
+      const r = calc(false, { 401: 8 }, { 403: 1 });
+      expect(r.final_needs[403]).toBe(1);
+      expect(r.final_inventory[401]).toBe(8);
+      expect(r.final_inventory[402] ?? 0).toBe(0);
     });
   });
 });

@@ -120,7 +120,7 @@
 import { ref, computed } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { calculateLevelMaterials, calculateSkillMaterials } from '@/services/materialHelper/character';
-import { getMaterialFieldById } from '@/services/materialHelper/dbUtils';
+import { getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
 
 const { tCharacter, tMaterial } = useLocale();
@@ -155,7 +155,7 @@ const skillMaterials = computed(() => {
     catch { return {}; }
 });
 
-const getMaterialIcon = (id) => getMaterialFieldById(id, 'icon');
+const getMaterialIcon = (id) => lookupMaterialIcon(id);
 
 const filterMaterials = (mats) => {
     const out = {};

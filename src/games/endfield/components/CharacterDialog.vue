@@ -232,7 +232,7 @@ import { ref, computed } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { useGameStore } from '@/store/game';
 import { calculateLevelMaterials, calculateSkillMaterials } from '@/services/materialHelper/character';
-import { getMaterialFieldById } from '@/services/materialHelper/dbUtils';
+import { getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
 
 const { tUI, tCharacter, tMaterial } = useLocale();
@@ -373,9 +373,7 @@ const skillMaterials = computed(() => {
 });
 
 // Helper to get material icon
-const getMaterialIcon = (materialId) => {
-    return getMaterialFieldById(materialId, 'icon');
-};
+const getMaterialIcon = (materialId) => lookupMaterialIcon(materialId);
 
 // Filter out empty/zero quantities and processed marker
 const filterMaterials = (materials) => {
