@@ -715,26 +715,26 @@
     "display_name": "Sweet Deal",
     "rarity": 6,
     "type": "polearm",
-    "icon": "https://img.game8.co/jc6y2xfmct1g54i715zxbm9hgk0m",
-    "onyx": 5110030019,
-    "special": 5130010038
+    "icon": "https://static.warfarin.wiki/v5/itemicon/wpn_lance_0017.webp",
+    "onyx": 5110030018,
+    "special": 5130010035
   },
   "start_of_tomorrow": {
     "game_id": 5350500081,
     "display_name": "Start of Tomorrow",
     "rarity": 5,
     "type": "pistol",
-    "icon": "https://img.game8.co/z84pv2vlsbose90nlj0lnx6gohf3",
+    "icon": "https://static.warfarin.wiki/v5/itemicon/wpn_pistol_0013.webp",
     "onyx": 5110030019,
-    "special": 5130010038
+    "special": 5130010039
   },
   "raid_comet": {
     "game_id": 5360300082,
     "display_name": "Raid Comet",
     "rarity": 6,
     "type": "polearm",
-    "icon": "https://img.game8.co/g35hgpfy45m4mltnh6l1fur0nip0",
+    "icon": "https://static.warfarin.wiki/v5/itemicon/wpn_lance_0018.webp",
     "onyx": 5110030019,
-    "special": 5130010038
+    "special": 5130010039
   }
 }
