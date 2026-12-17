@@ -2,27 +2,27 @@
   "credit": {
     "stages": {
       "1": {
-        "drops": 0,
+        "drops": 33000,
         "stamina": 30
       },
       "2": {
-        "drops": 0,
+        "drops": 46500,
         "stamina": 30
       },
       "3": {
-        "drops": 0,
+        "drops": 61500,
         "stamina": 30
       },
       "4": {
-        "drops": 0,
+        "drops": 76500,
         "stamina": 30
       },
       "5": {
-        "drops": 0,
+        "drops": 90000,
         "stamina": 30
       },
       "6": {
-        "drops": 0,
+        "drops": 100000,
         "stamina": 30
       }
     }
@@ -37,7 +37,7 @@
         "stamina": 30
       },
       "2": {
-        "drops": 0,
+        "drops": 1,
         "stamina": 30
       },
       "3": {
@@ -65,27 +65,27 @@
     "stages": {
       "1": {
         "drops": 0,
-        "stamina": 30
+        "stamina": 60
       },
       "2": {
         "drops": 0,
-        "stamina": 30
+        "stamina": 60
       },
       "3": {
         "drops": 0,
-        "stamina": 30
+        "stamina": 60
       },
       "4": {
         "drops": 0,
-        "stamina": 30
+        "stamina": 60
       },
       "5": {
         "drops": 0,
-        "stamina": 30
+        "stamina": 60
       },
       "6": {
         "drops": 0,
-        "stamina": 30
+        "stamina": 60
       }
     }
   },
@@ -105,10 +105,10 @@
         }
       },
       "2": {
-        "drops": 7.666666666666667,
+        "drops": 7.776666666666666,
         "stamina": 30,
         "tiers": {
-          "1": 5,
+          "1": 5.33,
           "2": 6,
           "3": 0,
           "4": 0
@@ -163,7 +163,7 @@
         "stamina": 30
       },
       "2": {
-        "drops": 0,
+        "drops": 46000,
         "stamina": 30
       },
       "3": {
@@ -191,7 +191,7 @@
         "stamina": 30
       },
       "2": {
-        "drops": 0,
+        "drops": 36800,
         "stamina": 30
       },
       "3": {
