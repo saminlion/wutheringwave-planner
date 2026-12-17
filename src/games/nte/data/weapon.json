@@ -483,7 +483,7 @@
     "type": "solid",
     "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Fork/fork_exe_256.webp",
     "common": "delusions",
-    "forgery": "can"
+    "forgery": "dessert"
   },
   "the_flower_theater": {
     "game_id": 7365000055,
@@ -492,6 +492,6 @@
     "type": "plasma",
     "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Fork/fork_exe_256.webp",
     "common": "numeral",
-    "forgery": "dream"
+    "forgery": "can"
   }
 }
