@@ -492,6 +492,6 @@
     "type": "plasma",
     "icon": "https://static.nanoka.cc/assets/nte/Game/UI/UI_Icon/Fork/fork_exe_256.webp",
     "common": "numeral",
-    "forgery": "can"
+    "forgery": "core"
   }
 }
