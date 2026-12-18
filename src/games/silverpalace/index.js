@@ -65,6 +65,24 @@ const silverPalacePlugin = {
   getData(type) {
     return dataCache[type] ?? null;
   },
+
+  /**
+   * Motives once offered "80A" (a 7th break the game does not have). A weapon saved at
+   * 80A — the MAX button picked it — would match no cost row and lose its whole level
+   * plan, so it is read as 80. Returns true when something changed (the store re-saves).
+   */
+  migrateSettings({ weaponSettings }) {
+    let changed = false;
+    for (const settings of Object.values(weaponSettings || {})) {
+      for (const key of ['currentLevel', 'targetLevel']) {
+        if (settings?.[key] === '80A') {
+          settings[key] = '80';
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  },
 };
 
 export default silverPalacePlugin;

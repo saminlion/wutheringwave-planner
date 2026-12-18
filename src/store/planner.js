@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { useInventoryStore } from './inventory.js'; // Inventory Store 가져오기
 import { useGameStore } from './game.js';
+import { getGame } from '@/games';
 import { getWeaponField } from '../services/weaponHelper.js';
 
 /**
@@ -185,6 +186,13 @@ export const usePlannerStore = defineStore('planner', {
 
       this.characterSettings = storedCharacterSettings ? JSON.parse(storedCharacterSettings) : {};
       this.weaponSettings = storedWeaponSettings ? JSON.parse(storedWeaponSettings) : {};
+
+      // A plugin may rewrite saved settings its data no longer supports (e.g. a level option
+      // that was removed). Runs before recalculateGoals(), so goals see the fixed settings.
+      const migrate = getGame(gameId)?.migrateSettings;
+      if (migrate?.({ characterSettings: this.characterSettings, weaponSettings: this.weaponSettings })) {
+        this.saveSettings(gameId);
+      }
     },
 
     hydrate(gameId = null) {

@@ -31,7 +31,6 @@ for (const category of Object.values(materials)) {
   for (const m of Object.values(category)) byId[m.game_id] = m;
 }
 const DETECTIVE = Object.values(characters).find((c) => c.display_name === 'Detective');
-const motive = (name) => Object.values(weapons).find((w) => w.display_name === name);
 const credit = Object.values(materials.credit)[0].game_id;
 
 const maxSettings = () => {
@@ -63,23 +62,12 @@ describe('Silver Palace materialProcessor', () => {
     ]);
   });
 
-  it('charges the 7th Motive break one Unrevealed Record of the Motive rarity', () => {
-    for (const w of Object.values(weapons).filter((x) => !x.no_break7)) {
-      const acc = {};
-      processMaterial(acc, 'unrevealed_record', 1, w);
-      const [id] = Object.keys(acc);
-      expect(byId[id].SubCategory).toBe('unrevealed_record');
-      expect(byId[id].rarity).toBe(w.rarity);
-    }
-  });
-
-  it('charges nothing for the 7th break of Motives that stop at 6', () => {
-    const stopped = Object.values(weapons).filter((w) => w.no_break7).map((w) => w.display_name).sort();
-    expect(stopped).toEqual(['The Burned to Cinders Mystery', 'The Resurrection Mystery']);
-
-    const settings = { currentLevel: '80', targetLevel: '80A' };
-    const w = motive('The Resurrection Mystery');
-    expect(clean(engine.calculateWeaponMaterials(settings, w, w.rarity))).toEqual({});
+  // The game data lists a 7th Motive break (Lv80, one Unrevealed Record) that the game
+  // does not have: Motives end at Lv80 after the 6th break, like characters.
+  it('Motives end at Lv80 with no 7th break', () => {
+    expect(config.formFields.weaponLevelItems.at(-1).value).toBe('80');
+    for (const table of Object.values(costs.weapon)) expect(table).not.toHaveProperty('80A');
+    expect(SUPPORTED_KEYS).not.toContain('unrevealed_record');
   });
 
   it('max character totals match the game data (COSTS_DATA.md)', () => {

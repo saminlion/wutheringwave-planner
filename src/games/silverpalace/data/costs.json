@@ -328,9 +328,6 @@
       "80": {
         "weapon_exp": 654000,
         "credit": 156960
-      },
-      "80A": {
-        "unrevealed_record": 1
       }
     },
     "level_4": {
@@ -403,9 +400,6 @@
       "80": {
         "weapon_exp": 981000,
         "credit": 235460
-      },
-      "80A": {
-        "unrevealed_record": 1
       }
     },
     "level_5": {
@@ -478,9 +472,6 @@
       "80": {
         "weapon_exp": 1308000,
         "credit": 313920
-      },
-      "80A": {
-        "unrevealed_record": 1
       }
     }
   }

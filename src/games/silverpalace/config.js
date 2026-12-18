@@ -15,8 +15,8 @@ import {
  * skills = Methods, weapon = Motive, weapon_type = Identity.
  *
  * Costs come from the game data (v1.0.0.17) via LocalOnly/silverpalace/gen_costs.py.
- * Breaks happen at 20/30/40/50/60/70; a Motive also has a 7th break at Lv80
- * (Unrevealed Record), offered as "80A".
+ * Breaks happen at 20/30/40/50/60/70; characters and Motives both end at Lv80. (The game
+ * data lists a 7th Motive break at 80 with an Unrevealed Record; it is not in the game.)
  *
  * Stamina is Vitality, 240 a day. Farming rates come from the sheet's FarmingRates tab
  * (per-stage rows; the player picks a stage per content in Settings).
@@ -91,12 +91,7 @@ export const silverPalaceConfig = {
 
   formFields: {
     characterLevelItems: levelItems([{ value: '80', label: 'Level 80' }]),
-    // 80A = the Motive's 7th break. Motives flagged `no_break7` have none; the
-    // processor charges them nothing for it.
-    weaponLevelItems: levelItems([
-      { value: '80', label: 'Level 80' },
-      { value: '80A', label: 'Level 80 Break 7' },
-    ]),
+    weaponLevelItems: levelItems([{ value: '80', label: 'Level 80' }]),
     // Four Methods, Lv1 → 10, one shared cost table (costs.character.skill)
     characterActiveSkills: [
       { label: 'Basic Attack', model_value: 'basic_attack' },

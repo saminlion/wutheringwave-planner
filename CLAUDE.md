@@ -94,6 +94,10 @@ const gamePlugin = {
   components: { CharacterDialog }, // Game-specific Vue components
   install() { ... },               // Called when game selected
   uninstall() { ... },             // Called when switching away
+  migrateSettings({ characterSettings, weaponSettings }) { ... },
+                                   // Rewrite saved settings the data no longer supports
+                                   // (mutate, return true if changed). Run by planner
+                                   // loadSettings() before recalculateGoals(). SP: Motive 80A → 80
 };
 ```
 
