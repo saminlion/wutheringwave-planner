@@ -637,30 +637,6 @@
       "SubCategory": "twin_argent",
       "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_item_general_11300000.webp",
       "rarity": 5
-    },
-    "unrevealed_record_3_": {
-      "game_id": 3190020001,
-      "label": "Unrevealed Record (3★)",
-      "Category": "special",
-      "SubCategory": "unrevealed_record",
-      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_general_11500003.webp",
-      "rarity": 3
-    },
-    "unrevealed_record_4_": {
-      "game_id": 3190020002,
-      "label": "Unrevealed Record (4★)",
-      "Category": "special",
-      "SubCategory": "unrevealed_record",
-      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_general_11500004.webp",
-      "rarity": 4
-    },
-    "unrevealed_record_5_": {
-      "game_id": 3190020003,
-      "label": "Unrevealed Record (5★)",
-      "Category": "special",
-      "SubCategory": "unrevealed_record",
-      "icon": "https://www.hideoutgacha.com/images/silver-palace/database/records/t_itemlarge_general_11500005.webp",
-      "rarity": 5
     }
   }
 }

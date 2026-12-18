@@ -229,8 +229,7 @@
     "rarity": 4,
     "type": "guardian",
     "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12042004.webp",
-    "forgery": "guardian",
-    "no_break7": true
+    "forgery": "guardian"
   },
   "the_silent_rain_mystery": {
     "game_id": 3304020030,
@@ -358,8 +357,7 @@
     "rarity": 4,
     "type": "outlaw",
     "icon": "https://www.hideoutgacha.com/images/silver-palace/database/motives/t_icon_characterweapon_12044008.webp",
-    "forgery": "outlaw",
-    "no_break7": true
+    "forgery": "outlaw"
   },
   "the_ivory_tower_mystery": {
     "game_id": 3304050046,
