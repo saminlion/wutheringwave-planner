@@ -700,6 +700,18 @@ the planner's Estimated uses it. Endfield's single dungeon level moved there too
 Tested in `tests/services/farmingStages.test.js`, `tests/components/farming-stage-setting.test.js`,
 `tests/components/farming-stage-estimate.test.js` (real Silver Palace materials).
 
+### Weekly bosses: weeks, not days
+
+Weekly bosses are capped per week, and the cap differs per game, so the planner's top summary
+reads **"N days / M weeks"**: days = stamina of everything *except* weekly bosses ÷ daily stamina,
+weeks = all unfinished weekly-boss runs ÷ `stamina.weeklyLimit` (one cap shared by every weekly
+boss of the game; unset → 3, WW sets 3). "/ M weeks" is hidden when no weekly boss is needed.
+The total-stamina card still includes weekly-boss stamina. Detection is `isWeeklyBoss()`
+(`src/services/weeklyBoss.js`): Category **or** SubCategory is `weekly`/`weeklyboss` (case and `_`
+ignored) — WW `weekly`/`weeklyboss`, NTE `weeklyBoss`/`weeklyBoss`, Silver Palace
+`weeklyBoss`/`skill_boss`, DNA `weeklyBoss`/`ring`. Tested in
+`tests/components/weekly-boss-estimate.test.js` (real WW data + every game's materials).
+
 ---
 
 ## Event Timeline System

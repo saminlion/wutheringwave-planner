@@ -120,6 +120,9 @@ export const wutheringWaveConfig = {
   stamina: {
     name: 'Waveplates',
     dailyLimit: 240,
+    // Weekly boss clears per week, shared by every weekly boss. The planner counts weekly
+    // boss materials in weeks at this cap, outside the day estimate (default 3 if unset).
+    weeklyLimit: 3,
     // Farming rates per category: drops per run, stamina cost per run
     farmingRates: {
       credit: { drops: 84000, stamina: 40 },

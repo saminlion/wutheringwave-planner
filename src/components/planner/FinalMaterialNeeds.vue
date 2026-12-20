@@ -94,9 +94,14 @@
                 <h3><i class="fas fa-fire"></i> {{ tUI('final.total_required') }} {{ staminaName }}</h3>
                 <p>{{ totalValues.totalResin }}</p>
             </div>
+            <!-- Weekly bosses are capped per week (per-game stamina.weeklyLimit), so they are
+                 counted in weeks next to the stamina days instead of being folded into them -->
             <div class="summary-card">
                 <h3><i class="fas fa-clock"></i> {{ tUI('final.estimated_days') }}</h3>
-                <p>{{ totalValues.totalDays }} </p>
+                <p class="estimated-total">
+                    <span class="total-days">{{ totalValues.totalDays }} {{ tUI('final.days') }}</span>
+                    <span v-if="totalValues.totalWeeks > 0" class="total-weeks"> / {{ totalValues.totalWeeks }} {{ totalValues.totalWeeks === 1 ? tUI('final.week') : tUI('final.weeks') }}</span>
+                </p>
             </div>
         </div>
 
@@ -159,7 +164,7 @@
                                     <p>{{ tUI('final.estimated_runs') }}: {{ estimate.run }}</p>
                                     <p v-if="hasStamina">{{ tUI('final.estimated_stamina') }} {{ staminaName }}: {{ estimate.resin }}</p>
                                     <template v-if="hasStamina">
-                                        <p v-if="subCategory.name?.toLowerCase() !== 'weeklyboss'">
+                                        <p v-if="!isWeeklyBoss(category.name, subCategory.name)">
                                             {{ tUI('final.estimated_time') }}:
                                             <span class="font-semibold">{{ estimate.date }} {{ tUI('final.days') }}</span>
                                         </p>
@@ -316,6 +321,7 @@ import { useUserProfileStore } from "@/store/userProfile";
 import { useLocale } from '@/composables/useLocale';
 import logger from '@/utils/logger';
 import { resolveStagedRates, runsForTiers } from '@/services/farmingStages';
+import { isWeeklyBoss, weeklyLimitOf, weeksForRuns } from '@/services/weeklyBoss';
 import ItemDialog from './ItemDialog.vue';
 
 // i18n翻訳関数を取得
@@ -868,7 +874,8 @@ const getChoiceSeparatedExpEstimates = (category, subCategory) => {
 
 const totalValues = reactive({
     totalResin: 0,
-    maxDays: 0,
+    totalDays: 0,
+    totalWeeks: 0,
 });
 
 const props = defineProps({
@@ -1126,9 +1133,10 @@ const groupMaterialsByCategoryAndSubCategory = (data) => {
 
 // Execute calculation function and update values
 const updateTotalValues = () => {
-    const { totalResin, totalDays } = CalculateTotalResinAndDate();
+    const { totalResin, totalDays, totalWeeks } = CalculateTotalResinAndDate();
     totalValues.totalResin = totalResin;
     totalValues.totalDays = totalDays;
+    totalValues.totalWeeks = totalWeeks;
 };
 
 // Calculate drops and stamina values per category (game-agnostic)
@@ -1337,19 +1345,27 @@ const CalculateEstimatedDate = (data) => {
     if (unobtainable) return "0";
 
     const runs = CalculateEstimatedRun(data);
-    const date = data.subcategory?.toLowerCase() === "weeklyboss"
-        ? Math.ceil(runs / 3)
-        : Math.ceil((runs * resin) / getStaminaConfig().dailyLimit);
+    const staminaConfig = getStaminaConfig();
+    // Weekly bosses: weeks at the game's weekly clear cap, not stamina days
+    const date = isWeeklyBoss(data.name, data.subcategory)
+        ? weeksForRuns(runs, weeklyLimitOf(staminaConfig))
+        : Math.ceil((runs * resin) / staminaConfig.dailyLimit);
 
     dateCache.value[data.subcategory] = date;
     return date;
 };
 
-// Calculate total
+// Calculate total.
+// totalResin = every stamina cost, weekly bosses included (that stamina is really spent).
+// totalDays = stamina days of everything *except* weekly bosses, which are capped per week
+// rather than by stamina; their clears are counted separately as totalWeeks
+// (sum of runs ÷ the game's shared weekly cap).
 const CalculateTotalResinAndDate = () => {
     const staminaConfig = getStaminaConfig();
     const dailyLimit = staminaConfig.dailyLimit || 240;
     let totalResin = 0;
+    let dayResin = 0;
+    let weeklyRuns = 0;
 
         // Iterate categorizedMaterials
     categorizedMaterials.value.forEach((category) => {
@@ -1370,6 +1386,7 @@ const CalculateTotalResinAndDate = () => {
                 const estimates = getChoiceSeparatedExpEstimates(category, firstSubCategory);
                 if (estimates && !isNaN(estimates.resin)) {
                     totalResin += estimates.resin;
+                    dayResin += estimates.resin;
                 }
             }
             return;
@@ -1379,21 +1396,26 @@ const CalculateTotalResinAndDate = () => {
             // 完了済みサブカテゴリはスキップ (表示と一致させる)
             if (!hasRequiredMaterials(category, subCategory)) return;
 
-            // Calculate resin
-            const resin = parseInt(CalculateEstimatedResin({
+            const data = {
                 name: category.name,
                 subcategory: subCategory.id,
                 subCategories: { [subCategory.id]: subCategory }
-            }), 10);
+            };
+            const resin = parseInt(CalculateEstimatedResin(data), 10);
+            if (!isNaN(resin)) totalResin += resin; // Prevent NaN
 
-                        if (!isNaN(resin)) totalResin += resin; // Prevent NaN
+            if (isWeeklyBoss(category.name, subCategory.id)) {
+                weeklyRuns += Number(CalculateEstimatedRun(data)) || 0; // "" = no route
+            } else if (!isNaN(resin)) {
+                dayResin += resin;
+            }
         });
     });
 
-        // Calculate days from total resin
-    const totalDays = Math.ceil(totalResin / dailyLimit);
+    const totalDays = Math.ceil(dayResin / dailyLimit);
+    const totalWeeks = weeksForRuns(weeklyRuns, weeklyLimitOf(staminaConfig));
 
-    return { totalResin, totalDays };
+    return { totalResin, totalDays, totalWeeks };
 };
 
 
