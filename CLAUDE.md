@@ -479,10 +479,13 @@ processMaterials() [delegates to game-specific processor]
   ↓
 mergeMaterials() [combines level + skill + passive materials]
   ↓
-performItemSynthesisWithNeeds() [forward synthesis]
+performItemSynthesisWithNeeds() [forward synthesis: top tier first, crafts only each tier's deficit]
   ↓
-backwardConversion() [surplus high-tier → low-tier; with supportsDecomposition: false
-                       only crafts made in this plan are undone — owned stock stays at its tier]
+backwardConversion() [top tier down: surplus high-tier → low-tier; with supportsDecomposition: false
+                       at most what forward crafted into a tier goes back down (crafted units first,
+                       never an idle crafted one) — owned stock stays at its tier.
+                       Rules: tests/helpers/synthesisInvariants.js, run on every game's real chains
+                       in tests/services/noDecomposition.test.js]
   ↓
 FinalMaterialNeeds.vue displays results
 ```

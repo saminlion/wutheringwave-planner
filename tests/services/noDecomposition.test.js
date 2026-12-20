@@ -3,6 +3,7 @@ import { setActivePinia, createPinia } from 'pinia';
 import { useGameStore } from '@/store/game';
 import { getEnabledGames, getGame } from '@/games';
 import { calculateMaterials } from '@/services/materialHelper/plannerCalc';
+import { noDecompositionViolations, seededRandom } from '../helpers/synthesisInvariants';
 
 /**
  * A game declaring `supportsDecomposition: false` has no way to turn a higher tier back into
@@ -26,6 +27,21 @@ const chainOf = (game) => {
   return null;
 };
 
+// Every chain the engine walks tier by tier: consecutive tiers, no cross-subcategory `extra`.
+// Bottom first, with the real `count` each tier crafts up at (else the game's ratio).
+const chainsOf = (game) => {
+  const ratio = game.config?.materials?.synthesis?.ratio ?? 3;
+  return Object.entries(game.getData('tiers') || {})
+    .map(([sub, chain]) => {
+      const keys = Object.keys(chain).map(Number).filter((t) => !Number.isNaN(t)).sort((a, b) => a - b);
+      const consecutive = keys.every((t, i) => i === 0 || t === keys[i - 1] + 1);
+      const noExtra = keys.every((t) => !chain[t].synthesizable?.extra);
+      if (keys.length < 2 || !consecutive || !noExtra) return null;
+      return { sub, tiers: keys.map((t) => ({ game_id: chain[t].game_id, count: chain[t].synthesizable?.count ?? ratio })) };
+    })
+    .filter(Boolean);
+};
+
 describe.each(games)('%s (no decomposition)', (gameId, game) => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -40,6 +56,27 @@ describe.each(games)('%s (no decomposition)', (gameId, game) => {
     expect(result.final_needs[bottom]).toBe(30);
     expect(result.final_needs[top]).toBe(0);
     expect(result.final_inventory[top]).toBe(49);
+  });
+
+  const chains = chainsOf(game);
+
+  it.skipIf(chains.length === 0)('random plans on the real chains keep the forward/backward rules', () => {
+    // Owned stock on every tier and needs on every tier, through the planner's own calculator.
+    const rand = seededRandom(gameId.length * 7919);
+    for (const { sub, tiers } of chains) {
+      for (let n = 0; n < 150; n += 1) {
+        const owned = {};
+        const needs = {};
+        tiers.forEach(({ game_id }, i) => {
+          const have = rand(i === 0 ? 60 : 8);
+          const need = rand(i === 0 ? 20 : 4);
+          if (have) owned[game_id] = have;
+          if (need) needs[game_id] = need;
+        });
+        const result = calculateMaterials({ ...owned }, game.getData('tiers'), needs);
+        expect(noDecompositionViolations(tiers, owned, needs, result), JSON.stringify({ sub, owned, needs })).toEqual([]);
+      }
+    }
   });
 });
 

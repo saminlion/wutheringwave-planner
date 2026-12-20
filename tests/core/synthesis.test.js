@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SynthesisEngine } from '@/core/engine/synthesis';
 import { MaterialCalculator } from '@/core/engine/calculator';
+import { noDecompositionViolations, seededRandom } from '../helpers/synthesisInvariants';
 
 describe('SynthesisEngine', () => {
   it('should create with default 3:1 ratio', () => {
@@ -274,6 +275,99 @@ describe('SynthesisEngine', () => {
       expect(r.final_needs[403]).toBe(1);
       expect(r.final_inventory[401]).toBe(8);
       expect(r.final_inventory[402] ?? 0).toBe(0);
+    });
+
+    // Non-zero entries only, so expectations list just what is there.
+    const nonZero = (map) => Object.fromEntries(Object.entries(map).filter(([, v]) => v));
+
+    describe('forward: top tier first, only the deficit', () => {
+      it('crafts exactly the top-tier deficit, however much lower stock there is', () => {
+        const r = calc(false, { 401: 100 }, { 404: 1 });
+        expect(r.synthesized_per_game_id).toEqual({ 402: 9, 403: 3, 404: 1 });
+        expect(nonZero(r.final_needs)).toEqual({});
+        expect(nonZero(r.final_inventory)).toEqual({ 401: 73 });
+      });
+
+      it('takes the deficit from the nearest tier the player owns', () => {
+        const r = calc(false, { 401: 9, 402: 9, 403: 9 }, { 404: 1 });
+        expect(r.synthesized_per_game_id).toEqual({ 404: 1 });
+        expect(nonZero(r.final_inventory)).toEqual({ 401: 9, 402: 9, 403: 6 });
+      });
+
+      it('leaves what is still missing on the lowest tier once the top tier is met', () => {
+        // Need 27 + 10 T1-equivalents, own 30: the T4 is made and T1 is 7 short.
+        const r = calc(false, { 401: 30 }, { 401: 10, 404: 1 });
+        expect(nonZero(r.final_needs)).toEqual({ 401: 7 });
+        expect(r.synthesized_per_game_id[404]).toBe(1);
+      });
+    });
+
+    describe('backward: refunds crafted units, never owned ones', () => {
+      it('sends every spare crafted unit back down (a tier holding owned + crafted)', () => {
+        // Own T1 30 · T2 4 · T3 1; need T4 2 + T3 1 + T2 2 + T1 5. forward crafts 10 T2, 4 T3 and
+        // one T4, then cannot make the second. The 3 spare T2 count as crafted ones — crafting 7
+        // T2 instead of 10 is a real plan — so T1's own need is met. Keeping 2 of them as "owned"
+        // used to report T1 2 short while 2 T2 sat idle.
+        const r = calc(false, { 401: 30, 402: 4, 403: 1 }, { 404: 2, 403: 1, 402: 2, 401: 5 });
+        expect(nonZero(r.final_needs)).toEqual({ 404: 1 });
+        expect(nonZero(r.final_inventory)).toEqual({ 401: 4 });
+        expect(r.decomposed_consumed_per_game_id).toEqual({ 403: 1, 402: 3 });
+      });
+
+      it('refunds no more than was crafted into a tier; the owned rest stays there', () => {
+        // Own T2 4 · T1 3; need T4 1. One T2 and one T3 are crafted, the T4 cannot be.
+        const off = calc(false, { 402: 4, 401: 3 }, { 404: 1 });
+        expect(nonZero(off.final_needs)).toEqual({ 404: 1 });
+        expect(nonZero(off.final_inventory)).toEqual({ 401: 3, 402: 4 });
+        expect(off.decomposed_consumed_per_game_id).toEqual({ 403: 1, 402: 1 });
+        // With decomposition the owned T2 break down as well (4 × 3 + 3 = 15 T1).
+        expect(nonZero(calc(true, { 402: 4, 401: 3 }, { 404: 1 }).final_inventory)).toEqual({ 401: 15 });
+      });
+
+      it('keeps owned mid-tier stock the plan does not use', () => {
+        const r = calc(false, { 403: 10 }, { 404: 1 });
+        expect(nonZero(r.final_inventory)).toEqual({ 403: 7 });
+        expect(r.decomposed_consumed_per_game_id).toEqual({});
+      });
+    });
+
+    describe('random plans', () => {
+      const ids = [401, 402, 403, 404];
+      const chain = ids.map((game_id) => ({ game_id, count: 3 }));
+      const randomPlan = (rand, ownUpper) => {
+        const owned = {};
+        const needs = {};
+        ids.forEach((id, i) => {
+          const have = i === 0 ? rand(60) : (ownUpper ? rand(8) : 0);
+          const need = rand(i === 0 ? 20 : 4);
+          if (have) owned[id] = have;
+          if (need) needs[id] = need;
+        });
+        return { owned, needs };
+      };
+
+      it('keeps every no-decomposition rule over 2000 plans', () => {
+        const rand = seededRandom(20261221);
+        for (let n = 0; n < 2000; n += 1) {
+          const { owned, needs } = randomPlan(rand, true);
+          const r = calc(false, owned, needs);
+          expect(noDecompositionViolations(chain, owned, needs, r), JSON.stringify({ owned, needs })).toEqual([]);
+        }
+      });
+
+      it('matches the decomposing result when only the bottom tier is owned', () => {
+        // Every upper-tier unit is then crafted in this plan, so refunding all spare stock (with
+        // decomposition) and refunding only crafted stock (without) are the same thing.
+        const rand = seededRandom(7);
+        for (let n = 0; n < 500; n += 1) {
+          const { owned, needs } = randomPlan(rand, false);
+          const off = calc(false, owned, needs);
+          const on = calc(true, owned, needs);
+          const label = JSON.stringify({ owned, needs });
+          expect(nonZero(off.final_needs), label).toEqual(nonZero(on.final_needs));
+          expect(nonZero(off.final_inventory), label).toEqual(nonZero(on.final_inventory));
+        }
+      });
     });
   });
 });

@@ -20,10 +20,6 @@ export class MaterialCalculator {
     this.logger.debug?.('    ?  ?  ', inventory);
     this.logger.debug?.('         ', shortages);
 
-    // Stock as the player holds it, before forward() crafts in place. A game without
-    // decomposition only lets backward() refund crafts, never break this stock down.
-    const owned = { ...inventory };
-
     const forwardResult = this.synthesis.forward(
       inventory,
       tieredMaterials,
@@ -35,12 +31,14 @@ export class MaterialCalculator {
      * Cross-subcategory recipes make forward synthesis discover extra ingredient
      * demand that was not in the original shortages. Carry that forward so those
      * ingredients show up as real needs instead of silently vanishing.
+     * synthesisResults tell a game without decomposition how much of each tier
+     * was crafted in this plan, which is all backward() may send back down.
      */
     const backwardResult = this.synthesis.backward(
       forwardResult.updatedInventory,
       tieredMaterials,
       forwardResult.effectiveShortages ?? shortages,
-      owned,
+      forwardResult.synthesisResults,
     );
     const { finalNeeds, decomposedConsumed, decomposedGained } = backwardResult;
 
