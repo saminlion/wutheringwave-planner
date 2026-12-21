@@ -142,9 +142,13 @@
                                 </div>
                                 <div class="tier-estimate late-estimate" v-if="estimate.late.need > 0">
                                     <p class="tier-label">Cognitive Carrier (Lv.61-90) - {{ estimate.late.need.toLocaleString() }} EXP</p>
-                                    <p>{{ tUI('final.runs') }}: {{ estimate.late.runs }} ({{ estimate.late.resin }} {{ staminaName }})</p>
+                                    <!-- below the dungeon level that drops it: no run count, only a notice -->
+                                    <p v-if="estimate.late.requiresLevel" class="estimate-note">
+                                        {{ tUI('final.exp_requires_dungeon_level').replace('{level}', estimate.late.requiresLevel) }}
+                                    </p>
+                                    <p v-else>{{ tUI('final.runs') }}: {{ estimate.late.runs }} ({{ estimate.late.resin }} {{ staminaName }})</p>
                                 </div>
-                                <div class="tier-total">
+                                <div class="tier-total" v-if="estimate.run > 0 || !estimate.late.requiresLevel">
                                     <p><strong>{{ tUI('final.total') }}: {{ estimate.run }} {{ tUI('final.runs') }}, {{ estimate.resin }} {{ staminaName }}</strong></p>
                                     <p>{{ tUI('final.estimated_days') }}: <span class="font-semibold">{{ estimate.date }}</span></p>
                                 </div>
@@ -666,12 +670,8 @@ const getEstimates = (category, subCategory) => {
     // config.uiHandlers.useChoiceSeparatedEstimatesでChoice分離表示判定 (player_exp)
     const useChoiceSeparated = gameConfig.value.uiHandlers?.useChoiceSeparatedEstimates?.(category) || false;
     if (useChoiceSeparated) {
-        // player_exp_lateの場合、earlyが存在すればearlyで表示するのでスキップ
-        if (category.name === 'player_exp_late') {
-            const hasEarly = categorizedMaterials.value.some(c => c.name === 'player_exp_early');
-            if (hasEarly) return null;
-        }
-        // player_exp_earlyの場合、合算したestimateを返す
+        // early と late は同じダンジョン: 合算 estimate はどちらか一方のカードに出す
+        if (!carriesSharedEstimate(category)) return null;
         return getChoiceSeparatedExpEstimates(category, subCategory);
     }
 
@@ -788,6 +788,15 @@ const getTierSeparatedForgeryEstimates = (subCategory) => {
     };
 };
 
+// Endfield's early and late EXP share one dungeon, so a single card carries the combined
+// estimate: the early one, or the late one once early needs nothing more — the early card is
+// hidden then, and the late estimate would otherwise show nowhere and miss the day total.
+const carriesSharedEstimate = (category) => {
+    if (category.name !== 'player_exp_late') return true;
+    const early = categorizedMaterials.value.find((c) => c.name === 'player_exp_early');
+    return !early || !categoryHasRequiredMaterials(early);
+};
+
 // Choice分離Estimated計算 (player_exp_early/late用)
 const getChoiceSeparatedExpEstimates = (category, subCategory) => {
     // Find both player_exp_early and player_exp_late categories
@@ -796,21 +805,22 @@ const getChoiceSeparatedExpEstimates = (category, subCategory) => {
     let earlyNeed = 0;
     let lateNeed = 0;
 
+    // EXP still to farm per category: its need less what the owned items of that category are
+    // worth, as in the main EXP estimate. (An EXP entry's task.owned is always 0, so need −
+    // task.owned counted every owned item as missing.) Early and late items are level-bound,
+    // so each covers only its own category's need.
+    const ownedExpOf = (categoryName) => Object.entries(getExpMaterialForCategory(categoryName))
+        .reduce((sum, [id, exp]) => sum + getMaterialQuantity(id) * exp, 0);
+    const needOf = (cat) => cat.subCategories.reduce(
+        (sum, sub) => sum + sub.task.reduce((s, task) => s + (task.need || 0), 0), 0);
+
     categorizedMaterials.value.forEach((cat) => {
         if (cat.name === 'player_exp_early') {
             earlyCategory = cat;
-            cat.subCategories.forEach((sub) => {
-                sub.task.forEach((task) => {
-                    earlyNeed += Math.max(0, task.need - (task.owned || 0) - (task.synthesize || 0));
-                });
-            });
+            earlyNeed = Math.max(0, needOf(cat) - ownedExpOf(cat.name));
         } else if (cat.name === 'player_exp_late') {
             lateCategory = cat;
-            cat.subCategories.forEach((sub) => {
-                sub.task.forEach((task) => {
-                    lateNeed += Math.max(0, task.need - (task.owned || 0) - (task.synthesize || 0));
-                });
-            });
+            lateNeed = Math.max(0, needOf(cat) - ownedExpOf(cat.name));
         }
     });
 
@@ -822,18 +832,27 @@ const getChoiceSeparatedExpEstimates = (category, subCategory) => {
 
     const { stamina, early: earlyDrops, late: lateDrops, hasExpChoice } = dungeonData;
 
-    // Lv.3 미만: early만 선택 가능
+    // Lv.3 미만: 던전이 early(Combat Record)만 드롭. Combat Record는 Lv.1-60 전용이라 late
+    // 필요량은 이 레벨에서 파밍할 수 없음 → late는 횟수 대신 "던전 Lv.N부터" 안내, 합계는 early만.
+    // (예전엔 early + late 합을 early 드롭으로 나눠서 late까지 파밍되는 것처럼 계산했음)
     if (!hasExpChoice) {
-        const totalRuns = earlyDrops > 0 ? Math.ceil((earlyNeed + lateNeed) / earlyDrops) : 0;
-        const totalResin = totalRuns * stamina;
-        const totalDays = Math.ceil(totalResin / getStaminaConfig().dailyLimit);
+        const earlyRuns = earlyDrops > 0 ? Math.ceil(earlyNeed / earlyDrops) : 0;
+        const earlyResin = earlyRuns * stamina;
+        const earlyDays = Math.ceil(earlyResin / getStaminaConfig().dailyLimit);
 
+        if (lateNeed <= 0) {
+            return { run: earlyRuns, resin: earlyResin, date: earlyDays, isChoiceSeparated: false };
+        }
+        const lateFrom = Object.values(gameConfig.value?.sharedDungeonCategories || {})
+            .find((dungeon) => dungeon.categories?.includes('player_exp_late'))?.choiceAvailableFrom ?? 3;
         return {
-            run: totalRuns,
-            resin: totalResin,
-            date: totalDays,
-            isChoiceSeparated: false,
-            note: 'Lv.3+ required for choice selection',
+            run: earlyRuns,
+            resin: earlyResin,
+            date: earlyDays,
+            isChoiceSeparated: true,
+            early: { need: earlyNeed, runs: earlyRuns, resin: earlyResin, drops: earlyDrops },
+            late: { need: lateNeed, runs: null, resin: 0, drops: 0, requiresLevel: lateFrom },
+            stamina: stamina,
         };
     }
 
@@ -1395,11 +1414,9 @@ const CalculateTotalResinAndDate = () => {
 
         // Iterate categorizedMaterials
     categorizedMaterials.value.forEach((category) => {
-        // player_exp_lateはearlyに含まれているのでスキップ (earlyが存在する場合のみ)
-        if (category.name === 'player_exp_late') {
-            const hasEarly = categorizedMaterials.value.some(c => c.name === 'player_exp_early');
-            if (hasEarly) return;
-        }
+        // player_exp_late is in early's combined estimate — unless early needs nothing more,
+        // then late carries it (it used to be dropped from the total in that case)
+        if (!carriesSharedEstimate(category)) return;
 
         // For choice-separated categories (e.g. player_exp_early), use getChoiceSeparatedExpEstimates
         // which combines both early and late needs into a single resin total

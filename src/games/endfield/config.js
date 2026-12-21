@@ -1,6 +1,22 @@
 /**
  * Endfield Game Configuration
  */
+
+// Shared dungeons - categories that share the same dungeon with choice.
+// A module constant, not only a config field: uiHandlers' methods are called as
+// `uiHandlers.fn()`, so their `this` is uiHandlers, not this config.
+const sharedDungeonCategories = {
+  player_exp: {
+    categories: ['player_exp_early', 'player_exp_late'],
+    dungeonKey: 'player_exp',
+    choiceAvailableFrom: 3, // Lv.3부터 선택 가능
+    choices: {
+      early: 'player_exp_early',
+      late: 'player_exp_late',
+    },
+  },
+};
+
 export default {
   id: 'endfield',
   name: 'Endfield',
@@ -296,17 +312,7 @@ export default {
   },
 
   // Shared dungeons - categories that share the same dungeon with choice
-  sharedDungeonCategories: {
-    player_exp: {
-      categories: ['player_exp_early', 'player_exp_late'],
-      dungeonKey: 'player_exp',
-      choiceAvailableFrom: 3, // Lv.3부터 선택 가능
-      choices: {
-        early: 'player_exp_early',
-        late: 'player_exp_late',
-      },
-    },
-  },
+  sharedDungeonCategories,
 
   // UI handlers - ゲーム固有のUI表示条件を定義
   uiHandlers: {
@@ -338,8 +344,9 @@ export default {
      * @returns {boolean}
      */
     useChoiceSeparatedEstimates(category) {
-      const sharedDungeons = this.sharedDungeonCategories || {};
-      return Object.values(sharedDungeons).some(
+      // Not `this.sharedDungeonCategories`: `this` is uiHandlers here, which has none, so
+      // the Lv.3+ early/late split never switched on.
+      return Object.values(sharedDungeonCategories).some(
         (dungeon) => dungeon.categories.includes(category.name)
       );
     },

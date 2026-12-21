@@ -712,6 +712,21 @@ own tier, the rest carries up at the synthesis ratio, never down (expected value
 Tested in `tests/services/farmingStages.test.js` and `tests/components/leftover-stock-estimate.test.js`
 (real WW / Silver Palace / Endfield data through the real calculator).
 
+### Endfield EXP: one dungeon, early/late split
+
+`player_exp_early` (Combat Record, Lv.1-60) and `player_exp_late` (Cognitive Carrier, Lv.61-90)
+share the EXP dungeon (`sharedDungeonCategories`). From dungeon Lv.3 the planner shows one combined
+estimate split per choice (`getChoiceSeparatedExpEstimates`). Below Lv.3 the dungeon drops Combat
+Record only, which can't level 61-90: early gets runs, late gets the notice
+`final.exp_requires_dungeon_level` ("from dungeon Lv.{level}", level = `choiceAvailableFrom`)
+instead of a run count, and the totals count early only. Each category's need is its EXP total
+less the value of *its own* owned items (level-bound, so neither covers the other). The early card carries the combined estimate; once early needs
+nothing more (its card is hidden), the late card carries it, and the day total counts it either way.
+⚠️ `uiHandlers` methods are called as `uiHandlers.fn()`, so `this` there is `uiHandlers`, not the
+config — `sharedDungeonCategories` is a module constant for that reason (reading
+`this.sharedDungeonCategories` kept the split off until 2026-12-21). Tested in
+`tests/components/endfield-exp-choice-estimate.test.js` (real Endfield config/materials/dungeon data).
+
 ### Weekly bosses: weeks, not days
 
 Weekly bosses are capped per week, and the cap differs per game, so the planner's top summary

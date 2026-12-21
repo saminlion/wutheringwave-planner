@@ -61,6 +61,7 @@
     "final.stage_used": "Based on Stage {stage}",
     "final.stage_synthesis_only": "Stage {stage}: {tiers} don't drop — covered by synthesis only",
     "final.stage_blocked": "T{tier} doesn't drop at Stage {stage} — pick another stage in Settings",
+    "final.exp_requires_dungeon_level": "Drops from dungeon Lv.{level} — raise the dungeon level in Settings",
     "final.dungeon_level": "Dungeon Level",
     "final.stamina": "Stamina",
     "final.total_required": "Total Required",

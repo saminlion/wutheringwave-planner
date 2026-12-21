@@ -61,6 +61,7 @@
     "final.stage_used": "{stage}단계 기준",
     "final.stage_synthesis_only": "{stage}단계: {tiers}는 드롭되지 않아 합성으로만 채움",
     "final.stage_blocked": "{stage}단계에서는 T{tier}가 나오지 않습니다 — 설정에서 단계를 바꾸세요",
+    "final.exp_requires_dungeon_level": "던전 Lv.{level}부터 나옵니다 — 설정에서 던전 레벨을 올리세요",
     "final.dungeon_level": "던전 레벨",
     "final.stamina": "스태미나",
     "final.total_required": "총 필요량",
