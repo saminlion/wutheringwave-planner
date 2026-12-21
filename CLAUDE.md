@@ -700,6 +700,18 @@ the planner's Estimated uses it. Endfield's single dungeon level moved there too
 Tested in `tests/services/farmingStages.test.js`, `tests/components/farming-stage-setting.test.js`,
 `tests/components/farming-stage-estimate.test.js` (real Silver Palace materials).
 
+### Spare stock counts towards the estimate
+
+A shortage is reported at the tier where it is missing, so a higher-tier craft the plan could not
+finish leaves stock below it: own T1 ×20, need T1 ×10 + T4 ×1 → "T4 ×1 short, T1 ×10 left". The
+cards keep showing that, but the run estimate must not farm the whole T4: the 10 T1 still go into
+it (27 − 10 = 17 T1-worth left). PlannerView passes `tierStock` (`spareTierStock()` — tiered
+`final_inventory` left after the plan) to FinalMaterialNeeds, and every tiered estimate (pooled,
+staged, Endfield tier-separated) runs the shortage through `settleStock()` first: stock covers its
+own tier, the rest carries up at the synthesis ratio, never down (expected values, as the estimate).
+Tested in `tests/services/farmingStages.test.js` and `tests/components/leftover-stock-estimate.test.js`
+(real WW / Silver Palace / Endfield data through the real calculator).
+
 ### Weekly bosses: weeks, not days
 
 Weekly bosses are capped per week, and the cap differs per game, so the planner's top summary

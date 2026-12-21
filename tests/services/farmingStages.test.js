@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { transformFarmingRates } from '../../scripts/lib/farmingRates.js';
 import {
   stagedContents, selectedStage, resolveStagedRate, resolveStagedRates, runsForTiers,
+  settleStock, spareTierStock,
 } from '@/services/farmingStages';
 
 /**
@@ -118,5 +119,51 @@ describe('runsForTiers — synthesis only goes up', () => {
 
   it('nothing missing → 0 runs', () => {
     expect(runsForTiers({ 2: 0 }, { 1: 3 }, 3).runs).toBe(0);
+  });
+});
+
+describe('settleStock — spare stock left after the plan', () => {
+  it('spare T1 still goes into a T4 the plan could not finish (own T1 20, need T1 10 + T4 1)', () => {
+    // Planner: T4 ×1 short, T1 ×10 left. 27 − 10 = 17 T1-worth is left to farm.
+    const left = settleStock({ 4: 1 }, { 1: 10 }, 3);
+    expect(Object.keys(left)).toEqual(['4']);
+    expect(left[4] * 27).toBeCloseTo(17, 9);
+  });
+
+  it('carries through tiers that have neither stock nor shortage', () => {
+    // 3 spare T1 = 1 T2 = 1/3 T3
+    expect(settleStock({ 3: 1 }, { 1: 3 }, 3)[3]).toBeCloseTo(2 / 3, 9);
+  });
+
+  it('enough spare stock covers the shortage completely', () => {
+    expect(settleStock({ 3: 1 }, { 1: 9 }, 3)).toEqual({});
+  });
+
+  it('never covers a lower tier: synthesis only goes up', () => {
+    expect(settleStock({ 1: 5 }, { 4: 3 }, 3)).toEqual({ 1: 5 });
+  });
+
+  it('stock at the tier itself counts one for one, and the ratio is the game\'s', () => {
+    expect(settleStock({ 2: 4 }, { 2: 1 }, 3)).toEqual({ 2: 3 });
+    expect(settleStock({ 2: 1 }, { 1: 2 }, 4)[2]).toBeCloseTo(0.5, 9);
+  });
+
+  it('no stock, no change; nothing at all → nothing', () => {
+    expect(settleStock({ 1: 2, 3: 1 }, {}, 3)).toEqual({ 1: 2, 3: 1 });
+    expect(settleStock({}, {}, 3)).toEqual({});
+  });
+
+  it('feeds a staged estimate: a T1-only stage needs 17 T1 instead of 27', () => {
+    const tierDrops = { 1: 6 };
+    expect(runsForTiers({ 4: 1 }, tierDrops, 3).runs).toBeCloseTo(27 / 6, 6);
+    expect(runsForTiers(settleStock({ 4: 1 }, { 1: 10 }, 3), tierDrops, 3).runs).toBeCloseTo(17 / 6, 6);
+  });
+});
+
+describe('spareTierStock', () => {
+  it('keeps the tiered materials with stock left, by game_id', () => {
+    const tiers = { chain: { 1: { game_id: 11 }, 2: { game_id: 12 } }, other: { 2: { game_id: 22 } } };
+    expect(spareTierStock(tiers, { 11: 4, 12: 0, 22: 1, 99: 7 })).toEqual({ 11: 4, 22: 1 });
+    expect(spareTierStock(tiers, undefined)).toEqual({});
   });
 });

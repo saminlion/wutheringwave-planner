@@ -64,7 +64,7 @@
     </div>
 
     <FinalMaterialNeeds :materials="finalMaterialNeeds.materials" :craftingActions="finalMaterialNeeds.craftingActions"
-      :boxPlan="boxPlan" :substitutePlan="substitutePlan" @updateInventory="handleInventoryUpdate" @openBoxes="handleOpenBoxes" />
+      :tierStock="finalMaterialNeeds.tierStock" :boxPlan="boxPlan" :substitutePlan="substitutePlan" @updateInventory="handleInventoryUpdate" @openBoxes="handleOpenBoxes" />
 
     <component
       :is="CharacterDialogComponent"
@@ -110,6 +110,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { toast } from 'vue3-toastify';
 import { planBoxOpening, createShortageEvaluator } from "@/services/materialHelper/boxPlan";
 import { getSubstitutes, ownsSubstitute, allocateSubstitutes, partNeedsOf } from "@/services/materialHelper/substitutes";
+import { spareTierStock } from "@/services/farmingStages";
 import FinalMaterialNeeds from "../components/planner/FinalMaterialNeeds.vue";
 import { getWeaponField } from "../services/weaponHelper";
 import WeaponDialog from "../components/weapon/WeaponDialog.vue";
@@ -373,7 +374,8 @@ const finalMaterialNeeds = computed(() => {
     synthesized_per_game_id,
     decomposed_consumed_per_game_id = {},
     decomposed_gained_per_game_id = {},
-    raw_needs
+    raw_needs,
+    final_inventory = {}
   } = calculateMaterials(
     ownedMaterials,
     tieredMaterials.value,
@@ -382,6 +384,11 @@ const finalMaterialNeeds = computed(() => {
 
   logger.debug("Synthesis Results:", synthesis_results);
   logger.debug("raw_needs:", raw_needs);
+
+  // Tiered stock left after the plan, by game_id. A higher tier the plan could not finish
+  // still uses the spare lower tiers below it, so the run estimate puts this towards the
+  // shortage before counting runs (settleStock). Shortage numbers themselves are unchanged.
+  const tierStock = spareTierStock(tieredMaterials.value, final_inventory);
 
   const playerExpResults = calculatePlayerExp(
     totalNeeds.player_exp || 0,
@@ -518,7 +525,7 @@ const finalMaterialNeeds = computed(() => {
     }
   }
 
-  return { materials: formattedResults, craftingActions, player_exp: playerExpResults, totalResin: 0, totalDays: 0 };
+  return { materials: formattedResults, craftingActions, tierStock, player_exp: playerExpResults, totalResin: 0, totalDays: 0 };
 
 });
 

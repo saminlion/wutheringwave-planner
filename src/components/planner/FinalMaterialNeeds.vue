@@ -320,7 +320,7 @@ import { useGameStore } from "@/store/game";
 import { useUserProfileStore } from "@/store/userProfile";
 import { useLocale } from '@/composables/useLocale';
 import logger from '@/utils/logger';
-import { resolveStagedRates, runsForTiers } from '@/services/farmingStages';
+import { resolveStagedRates, runsForTiers, settleStock } from '@/services/farmingStages';
 import { isWeeklyBoss, weeklyLimitOf, weeksForRuns } from '@/services/weeklyBoss';
 import ItemDialog from './ItemDialog.vue';
 
@@ -732,20 +732,13 @@ const getTierSeparatedForgeryEstimates = (subCategory) => {
     const data = dungeonData || getDungeonDataForCategory('proto_skill');
     const { stamina, tier2: tier2Drops, tier3: tier3Drops, hasTierChoice } = data;
 
-    // task에서 tier별 필요량 추출
-    let tier2Need = 0;
-    let tier3Need = 0;
-
-    subCategory.task.forEach((task) => {
-        const actualNeed = Math.max(0, task.need - (task.owned || 0) - (task.synthesize || 0));
-        if (actualNeed > 0) {
-            if (task.tier === 2) {
-                tier2Need += actualNeed;
-            } else if (task.tier === 3) {
-                tier3Need += actualNeed;
-            }
-        }
-    });
+    // task에서 tier별 필요량 추출: the shortage the cards show, with the plan's spare lower
+    // tiers put towards it — the same numbers as the main estimate. (need − task.owned only
+    // works without tier synthesis: once a chain is synthesised, task.owned is the stock
+    // *after* the plan. Endfield, the one user of this path, has no chains today.)
+    const tierShortage = tierShortageOf(subCategory.task, subCategory.id);
+    const tier2Need = tierShortage[2] || 0;
+    const tier3Need = tierShortage[3] || 0;
 
     // Lv.3 미만: tier3 선택 불가, tier2만 파밍
     if (!hasTierChoice) {
@@ -777,14 +770,16 @@ const getTierSeparatedForgeryEstimates = (subCategory) => {
         resin: totalResin,
         date: totalDays,
         isTierSeparated: true,
+        // Spare T2 credited to a T3 shortage can leave a fraction; runs use it as is,
+        // the label shows whole materials
         tier2: {
-            need: tier2Need,
+            need: Math.ceil(tier2Need - 1e-9),
             runs: tier2Runs,
             resin: tier2Resin,
             drops: tier2Drops,
         },
         tier3: {
-            need: tier3Need,
+            need: Math.ceil(tier3Need - 1e-9),
             runs: tier3Runs,
             resin: tier3Resin,
             drops: tier3Drops,
@@ -894,7 +889,40 @@ const props = defineProps({
         type: Object,
         default: () => ({ uses: [], used: {}, covered: {}, remaining: {}, resolved: [] }),
     },
+    // Tiered stock left after the plan, { game_id: qty } (PlannerView). Only the run
+    // estimate uses it: spare lower tiers still go into a higher tier the plan could not
+    // finish, so they are put towards that shortage before runs are counted.
+    tierStock: {
+        type: Object,
+        default: () => ({}),
+    },
 });
+
+// The plan's spare stock per tier of a tiered subcategory: { tier: qty }.
+const tierStockOf = (subCategoryId) => {
+    const stock = {};
+    Object.entries(tieredSubCategories.value?.[subCategoryId] || {}).forEach(([tier, entry]) => {
+        const qty = Number(props.tierStock?.[entry?.game_id]) || 0;
+        if (qty > 0) stock[tier] = qty;
+    });
+    return stock;
+};
+
+// Missing count per tier still to farm: each task's shortage (as the cards show it), less
+// the spare lower-tier stock that synthesises up into it (settleStock).
+const tierShortageOf = (tasks, subCategoryId) => {
+    const shortage = {};
+    (tasks || []).forEach((task) => {
+        const missing = (task.shortage !== undefined)
+            ? Math.max(0, task.shortage)
+            : Math.max(0, task.need - getMaterialQuantity(task.id) - (task.synthesize || 0));
+        if (missing > 0 && task.tier != null) {
+            shortage[task.tier] = (shortage[task.tier] || 0) + missing;
+        }
+    });
+    const ratio = gameConfig.value?.materials?.synthesis?.ratio || 3;
+    return settleStock(shortage, tierStockOf(subCategoryId), ratio);
+};
 
 const boxSteps = computed(() => props.boxPlan?.steps || []);
 const boxResolvedSet = computed(() => new Set((props.boxPlan?.resolved || []).map(String)));
@@ -968,6 +996,16 @@ watch(
         // materials変更時は常にキャッシュをリセット (インベントリ変更・ゲーム切り替え両方に対応)
         resetCaches();
         groupMaterialsByCategoryAndSubCategory(newMaterials);
+        updateTotalValues();
+    },
+    { deep: true }
+);
+
+// Spare stock feeds the run estimate only, so a change of it alone just re-estimates
+watch(
+    () => props.tierStock,
+    () => {
+        resetCaches();
         updateTotalValues();
     },
     { deep: true }
@@ -1207,37 +1245,13 @@ const CalculateEstimatedRun = (data) => {
             // "forgery"/"common"이 아니어도, subcategory가 게임 tiers 데이터에 있으면 tier 가중(3:1) 계산 적용.
             const isTieredSubCategory = subcategoryName in tieredSubCategories.value;
             if (isTieredSubCategory || categoryName === "forgery" || categoryName === "common") {
-                const missing = [0, 0, 0, 0]; // rarity蹂??꾩쟻 ?꾩슂?됱쓣 ??ν븯??諛곗뿴
-
-                // 媛?task瑜??쒗쉶?섎㈃???덉뼱?꾨퀎 ?꾩슂?됱쓣 ?꾩쟻
-                subcategoryData.task.forEach((task) => {
-                    const actualNeed = (task.shortage !== undefined)
-                        ? Math.max(0, task.shortage)
-                        : Math.max(0, task.need - getMaterialQuantity(task.id) - (task.synthesize || 0));
-
-                    if (actualNeed > 0) {
-                        if (task.tier === 1) {
-                            // T1 = 1/3 T2-equivalent (for games where forgery starts at tier 1)
-                            missing[0] += actualNeed / 3;
-                        } else if (task.tier >= 2 && task.tier <= 5) {
-                            missing[task.tier - 2] += actualNeed;
-                        }
-                    }
-                });
+                // Per-tier shortage with the plan's spare lower tiers already put towards it
+                const shortage = tierShortageOf(subcategoryData.task, subcategoryName);
 
                 if (tierDrops) {
                     // Staged rate: the stage's drops per tier. Synthesis only goes up, so a
                     // low stage covers upper tiers by synthesis alone and a high-tier drop
                     // never covers a low-tier need (runsForTiers).
-                    const shortage = {};
-                    subcategoryData.task.forEach((task) => {
-                        const actualNeed = (task.shortage !== undefined)
-                            ? Math.max(0, task.shortage)
-                            : Math.max(0, task.need - getMaterialQuantity(task.id) - (task.synthesize || 0));
-                        if (actualNeed > 0 && task.tier != null) {
-                            shortage[task.tier] = (shortage[task.tier] || 0) + actualNeed;
-                        }
-                    });
                     const ratio = gameConfig.value?.materials?.synthesis?.ratio || 3;
                     const plan = runsForTiers(shortage, tierDrops, ratio);
                     stagePlanCache.value[data.subcategory] = { ...plan, stage };
@@ -1245,6 +1259,18 @@ const CalculateEstimatedRun = (data) => {
                     else runs = Math.max(0, plan.runs - 1e-7); // binary search lands just above the exact value
                     return;
                 }
+
+                // Pooled rate: everything in T2-equivalents
+                const missing = [0, 0, 0, 0];
+                Object.entries(shortage).forEach(([tier, qty]) => {
+                    const t = Number(tier);
+                    if (t === 1) {
+                        // T1 = 1/3 T2-equivalent (for games where forgery starts at tier 1)
+                        missing[0] += qty / 3;
+                    } else if (t >= 2 && t <= 5) {
+                        missing[t - 2] += qty;
+                    }
+                });
 
                 const missingTotal = missing.reduce(
                     (p, c, i) => p + c * Math.pow(3, i),
