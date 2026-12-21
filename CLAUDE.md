@@ -490,6 +490,34 @@ backwardConversion() [top tier down: surplus high-tier → low-tier; with suppor
 FinalMaterialNeeds.vue displays results
 ```
 
+### Crafting plan: what Complete carries out (`craftPlan.js`)
+
+The engine's raw output is not a plan anyone should carry out: forward's `synthesis_results`
+still count crafts backward took back, and with decomposition on, backward breaks down *every*
+spare unit. `planCrafting()` (`src/services/materialHelper/craftPlan.js`, `planMaterials()` in
+plannerCalc for the current game) turns it into one:
+1. the engine with decomposition off (exact crafts, idle crafts refunded);
+2. games with decomposition (`supportsDecomposition` unset counts as on — only NTE sets it): a tier still
+   short breaks down only as many units of the nearest higher tier with stock as it needs, then a
+   craft a breakdown made idle is undone;
+3. crafts and breakdowns net out per adjacent tier pair → `steps`, `delta`, badge counts.
+
+Its shortages equal the engine's run with the game's own setting (tested), so Complete passes
+exactly when the cards show nothing missing. It is used by:
+- the Crafting Plan list and the cards' `+N` / `-N` badges (`finalMaterialNeeds`; the card's
+  shortage number still comes from the engine);
+- goal Complete and tab Complete (`validateMaterialsWithSynthesis` → `performCrafting`): the
+  confirm dialog lists the steps, the inventory gets the plan's `delta` (one op per material,
+  `deltaOperations`), then the needs are removed. Complete used to craft from every lower tier
+  on its own (need T3 ×1 with T2 ×9 left T3 ×2) and could spend a tier twice;
+- `goalSatisfactionStatus`: each goal in priority order leaves `stockAfter()` to the next one
+  (the engine's `final_inventory` has the needs paid already — don't take them off again).
+
+Tested in `tests/services/craftPlan.test.js` (fixed cases + 1500 random plans per mode against
+the engine) and `tests/services/completeCrafting.test.js` (every game's real chains through the
+real inventory store: worth conserved, nothing crafted left idle, no-decomposition games end on
+exactly the engine's `final_inventory`).
+
 ### Material Resolution Patterns
 
 **Tiered Materials** (common, forgery):

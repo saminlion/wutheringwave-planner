@@ -1,5 +1,6 @@
 import { useGameStore } from '@/store/game';
 import { MaterialCalculator } from '@/core/engine/calculator';
+import { planCrafting } from './craftPlan';
 import logger from '@/utils/logger';
 
 /**
@@ -33,6 +34,17 @@ const getMaterialCalculator = () => {
  */
 export const calculateMaterials = (inventory, tieredMaterials, shortages) =>
   getMaterialCalculator().calculate(inventory, tieredMaterials, shortages);
+
+/**
+ * The crafting the current game needs for these needs (planCrafting): what Complete carries
+ * out and what the Crafting Plan / card badges show. Leaves `inventory` untouched.
+ */
+export const planMaterials = (inventory, needs, tieredMaterials) =>
+  planCrafting(inventory, needs, tieredMaterials, {
+    logger,
+    database: getInventoryItem(),
+    synthesis: useGameStore().currentGameConfig?.materials?.synthesis,
+  });
 
 /**
  * Utility: merges multiple material maps.

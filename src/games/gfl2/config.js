@@ -127,6 +127,7 @@ export const gfl2Config = {
     synthesis: {
       ratio: 3,
       tierLevels: 7,
+      supportsDecomposition: false, // no way to break a higher tier back down in GFL2
     },
   },
   costs,

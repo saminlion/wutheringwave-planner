@@ -87,7 +87,7 @@
 </template>
 
 <script setup>
-import { watch, computed, toRaw, onMounted, ref } from "vue";
+import { computed, toRaw, onMounted, ref } from "vue";
 import { usePlannerStore } from "@/store/planner";
 import { useInventoryStore } from "@/store/inventory";
 import { useGameStore } from "@/store/game";
@@ -103,7 +103,9 @@ import {
   getMaterialFieldById,
   calculatePlayerExp,
   calculateMaterials,
+  planMaterials,
 } from "@/services/materialHelper/index";
+import { deltaOperations, stockAfter } from "@/services/materialHelper/craftPlan";
 import { getCharacterField } from "@/services/characterHelper";
 import { setGradientStyle } from '@//services/utils';
 import { useDebounceFn } from '@vueuse/core'
@@ -162,6 +164,11 @@ const isExpCategory = (categoryName) => {
 const getExpMaterials = (categoryName) => {
   return expCategories.value[categoryName] || [];
 };
+
+// Needs that crafting acts on: everything but the `processed` marker and EXP categories
+// (those are paid by item value, not per material).
+const craftNeedsOf = (materials) => Object.fromEntries(Object.entries(materials || {})
+  .filter(([id, qty]) => id !== 'processed' && !isExpCategory(id) && qty > 0));
 
 // calculatePlayerExp用のオブジェクト形式 { game_id: { exp_value } } (player_exp用、互換性維持)
 const expMaterialTypeStructure = computed(() => {
@@ -229,9 +236,6 @@ const flushPendingUpdates = useDebounceFn(() => {
 
   // Clear pending updates
   pendingUpdates.value = new Map();
-
-  // Recalculate after all updates applied
-  updateFinalMaterialNeeds();
 }, 1000);
 
 const handleInventoryUpdate = ({ id, quantity, mode = 'add' }) => {
@@ -239,117 +243,6 @@ const handleInventoryUpdate = ({ id, quantity, mode = 'add' }) => {
   pendingUpdates.value.set(id, { quantity, mode });
   // Trigger debounced flush
   flushPendingUpdates();
-};
-
-watch(
-  () => inventory.value,
-  () => {
-    logger.debug("Inventory updated. Recalculating...");
-    updateFinalMaterialNeeds();
-  },
-  { deep: true }
-);
-
-const updateFinalMaterialNeeds = () => {
-  const totalNeeds = {};
-  const ownedMaterials = { ...inventory.value };
-
-  checkGoals.value.forEach((goal) => {
-    // Skip goals whose character/weapon no longer exists in game data
-    if (!getRawData(goal)) return;
-    Object.entries(goal.materials || {}).forEach(([materialId, qty]) => {
-      totalNeeds[materialId] = (totalNeeds[materialId] || 0) + qty;
-    });
-  });
-
-  logger.debug("Total Needs from Goals:", totalNeeds);
-
-  logger.debug("Owned Materials:", ownedMaterials);
-
-  const {
-    final_needs,
-    synthesis_results,
-    synthesized_per_game_id,
-    decomposed_consumed_per_game_id = {},
-    decomposed_gained_per_game_id = {},
-    raw_needs
-  } = calculateMaterials(
-    ownedMaterials,
-    tieredMaterials.value,
-    totalNeeds
-  );
-
-  logger.debug("Synthesis Results:", synthesis_results);
-  logger.debug("raw_needs:", raw_needs);
-
-  const playerExpResults = calculatePlayerExp(
-    totalNeeds.player_exp || 0,
-    expMaterialTypeStructure.value,
-    ownedMaterials
-  );
-  logger.debug("Player EXP Results:", playerExpResults);
-
-  // Combine needs, synthesize, and owned materials
-  const formattedResults = {};
-
-  // Process all materials from totalNeeds (original needs from goals)
-  Object.entries(totalNeeds).forEach(([materialId, needQty]) => {
-    // expカテゴリとprocessedはスキップ (動的判定)
-    if (isExpCategory(materialId) || materialId === 'processed') {
-      return; // Skip, handled separately
-    }
-
-    // Skip materials not found in current game data (e.g. stale localStorage keys like 'perseverance')
-    const category = getMaterialFieldById(materialId, 'Category');
-    if (!category) return;
-
-    const label = getMaterialFieldById(materialId, 'label') || materialId;
-    const subcategory = getMaterialFieldById(materialId, 'SubCategory') || category;
-
-    const owned = ownedMaterials[materialId] || 0;
-    const synthesize = synthesized_per_game_id[materialId] || 0;
-    const decomposedConsumed = decomposed_consumed_per_game_id[materialId] || 0;
-    const decomposedGained = decomposed_gained_per_game_id[materialId] || 0;
-    // For non-tiered materials (e.g. credit), backward() never reduces final_needs,
-    // so compute shortage directly from inventory.
-    const isTiered = subcategory in tieredMaterials.value;
-    const shortage = isTiered
-      ? (final_needs[materialId] || 0)
-      : Math.max(0, needQty - owned - synthesize);
-
-    formattedResults[materialId] = {
-      need: needQty,
-      shortage,
-      synthesize,
-      decomposedConsumed,
-      decomposedGained,
-      owned,
-      label,
-      category,
-      subcategory,
-    };
-  });
-
-  // 動的expカテゴリ追加 (FinalMaterialNeedsが個別アイテムを処理)
-  Object.keys(expCategories.value).forEach((expCategoryName) => {
-    if (totalNeeds[expCategoryName] && totalNeeds[expCategoryName] > 0) {
-      formattedResults[expCategoryName] = {
-        need: totalNeeds[expCategoryName],
-        shortage: 0,
-        synthesize: 0,
-        decomposedConsumed: 0,
-        decomposedGained: 0,
-        owned: 0,
-        label: expCategoryName.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), // snake_case → Title Case
-        category: expCategoryName,
-        subcategory: expCategoryName,
-      };
-    }
-  });
-
-  logger.debug("Final Material Needs:", formattedResults);
-
-  return { materials: formattedResults, player_exp: playerExpResults, totalResin: 0, totalDays: 0 };
 };
 
 const finalMaterialNeeds = computed(() => {
@@ -371,9 +264,6 @@ const finalMaterialNeeds = computed(() => {
   const {
     final_needs,
     synthesis_results,
-    synthesized_per_game_id,
-    decomposed_consumed_per_game_id = {},
-    decomposed_gained_per_game_id = {},
     raw_needs,
     final_inventory = {}
   } = calculateMaterials(
@@ -397,18 +287,11 @@ const finalMaterialNeeds = computed(() => {
   );
   logger.debug("Player EXP Results:", playerExpResults);
 
-  // Lower-tier stock eaten by forward synthesis, keyed by the tier that was spent.
-  // Without it `owned` looks like it still covers the requirement even after the
-  // engine has already spent that stock on higher tiers.
-  const synthesisConsumed = {};
-  Object.values(synthesis_results || {}).forEach(({ from, used, usedExtra }) => {
-    if (from != null && used > 0) {
-      synthesisConsumed[from] = (synthesisConsumed[from] || 0) + used;
-    }
-    Object.entries(usedExtra || {}).forEach(([extraId, qty]) => {
-      synthesisConsumed[extraId] = (synthesisConsumed[extraId] || 0) + qty;
-    });
-  });
+  // What crafting the needs takes, net: forward crafts the backward pass took back are not
+  // crafts, and a game with decomposition breaks down only what a shortage needs (the engine
+  // above breaks down every spare unit). Badges and the Crafting Plan show this; goal / tab
+  // Complete carries out the same plan. Shortages are the engine's, which this matches.
+  const plan = planMaterials(inventory.value, craftNeedsOf(totalNeeds), tieredMaterials.value);
 
   // Combine needs, synthesize, and owned materials
   const formattedResults = {};
@@ -428,9 +311,9 @@ const finalMaterialNeeds = computed(() => {
     const subcategory = getMaterialFieldById(materialId, 'SubCategory') || category;
 
     const owned = ownedMaterials[materialId] || 0;
-    const synthesize = synthesized_per_game_id[materialId] || 0;
-    const decomposedConsumed = decomposed_consumed_per_game_id[materialId] || 0;
-    const decomposedGained = decomposed_gained_per_game_id[materialId] || 0;
+    const synthesize = plan.synthesized[materialId] || 0;
+    const decomposedConsumed = plan.decomposedConsumed[materialId] || 0;
+    const decomposedGained = plan.decomposedGained[materialId] || 0;
     const isTiered = subcategory in tieredMaterials.value;
     const shortage = isTiered
       ? (final_needs[materialId] || 0)
@@ -440,7 +323,7 @@ const finalMaterialNeeds = computed(() => {
       need: needQty,
       shortage,
       synthesize,
-      synthesisConsumed: synthesisConsumed[materialId] || 0,
+      synthesisConsumed: plan.synthesisConsumed[materialId] || 0,
       decomposedConsumed,
       decomposedGained,
       owned,
@@ -469,61 +352,11 @@ const finalMaterialNeeds = computed(() => {
 
   logger.debug("Final Material Needs:", formattedResults);
 
-  // Build crafting action list from first principles (not raw engine output)
-  const tieredMats = tieredMaterials.value;
-  const ownedSnapshot = { ...inventory.value };
-  const craftingActions = { synthesis: [], decomposition: [] };
-
-  // Synthesis: use synthesis_results directly (engine already limits to actual excess)
-  Object.entries(synthesis_results).forEach(([toId, data]) => {
-    if (data.synthesized > 0) {
-      craftingActions.synthesis.push({
-        fromId: String(data.from),
-        toId: String(toId),
-        fromQty: data.used,
-        toQty: data.synthesized,
-      });
-    }
-  });
-
-  // Decomposition: compute minimum needed per subcategory, from highest tier down
-  for (const tiers of Object.values(tieredMats)) {
-    const sortedTierKeys = Object.keys(tiers).map(Number).sort((a, b) => b - a);
-
-    for (const tierKey of sortedTierKeys) {
-      const highMat = tiers[tierKey];
-      const lowMat = tiers[tierKey - 1];
-      if (!lowMat) continue;
-
-      const highId = String(highMat.game_id);
-      const lowId = String(lowMat.game_id);
-      const ratio = highMat.synthesizable?.count ?? 3;
-
-      // How many of highId do we own (above what's directly needed)?
-      const directNeed = totalNeeds[highId] || totalNeeds[Number(highId)] || 0;
-      const owned = ownedSnapshot[highId] || ownedSnapshot[Number(highId)] || 0;
-      const surplus = Math.max(0, owned - directNeed);
-      if (surplus === 0) continue;
-
-      // How much of lowId is still short (after owned + forward synthesis)?
-      const lowNeed = totalNeeds[lowId] || totalNeeds[Number(lowId)] || 0;
-      const lowOwned = ownedSnapshot[lowId] || ownedSnapshot[Number(lowId)] || 0;
-      const lowSynthesized = synthesized_per_game_id[lowId] || synthesized_per_game_id[Number(lowId)] || 0;
-      const lowShortage = Math.max(0, lowNeed - lowOwned - lowSynthesized);
-      if (lowShortage === 0) continue;
-
-      // Decompose only the minimum needed
-      const decomposeQty = Math.min(surplus, Math.ceil(lowShortage / ratio));
-      if (decomposeQty === 0) continue;
-
-      craftingActions.decomposition.push({
-        fromId: highId,
-        toId: lowId,
-        fromQty: decomposeQty,
-        toQty: decomposeQty * ratio,
-      });
-    }
-  }
+  // Crafting Plan: the same steps Complete carries out
+  const craftingActions = {
+    synthesis: plan.steps.filter((step) => step.type === 'synthesis'),
+    decomposition: plan.steps.filter((step) => step.type === 'decomposition'),
+  };
 
   return { materials: formattedResults, craftingActions, tierStock, player_exp: playerExpResults, totalResin: 0, totalDays: 0 };
 
@@ -589,6 +422,12 @@ const substituteName = (id) => tMaterial(id, getMaterialFieldById(id, 'label') |
 const substituteLines = (uses) => uses.map((use) =>
   `\n• ${substituteName(use.substituteId)} ×${use.count} → ${substituteName(use.materialId)} ×${use.covers}`).join('');
 
+// Confirm-dialog lines for the crafting a completion carries out (planCrafting steps).
+const craftStepLines = (steps) => steps.map((step) => {
+  const verb = step.type === 'decomposition' ? 'Decompose' : 'Synthesize';
+  return `\n• ${verb} ${substituteName(step.fromId)} ×${step.fromQty} → ${substituteName(step.toId)} ×${step.toQty}`;
+}).join('');
+
 // "Open" on a plan step: the boxes leave the inventory, what they give arrives.
 const handleOpenBoxes = (step) => {
   const owned = inventory.value[step.boxId] || 0;
@@ -645,57 +484,33 @@ const goalSatisfactionStatus = computed(() => {
     if (!getRawData(goal) || !goal.materials) continue;
 
     const key = `${goal.type}_${goal.id}`;
-    const tieredShortages = {};
-    const shortages = {}; // material id → still missing (substitutes may cover these)
     let satisfied = true;
 
     for (const [matId, qty] of Object.entries(goal.materials)) {
-      if (matId === 'processed') continue;
-      if (isExpCategory(matId)) {
-        const expItems = getExpMaterials(matId);
-        const totalOwned = expItems.reduce((sum, item) => sum + ((remaining[item.id] || 0) * item.value), 0);
-        if (totalOwned < qty) satisfied = false;
-        continue;
-      }
-      const subcat = getMaterialFieldById(matId, 'SubCategory') || getMaterialFieldById(matId, 'Category') || '';
-      if (subcat in tieredMaterials.value) {
-        tieredShortages[matId] = qty;
-      } else {
-        const owned = remaining[matId] || 0;
-        if (owned < qty) shortages[matId] = qty - owned;
-      }
+      if (!isExpCategory(matId)) continue;
+      const expItems = getExpMaterials(matId);
+      const totalOwned = expItems.reduce((sum, item) => sum + ((remaining[item.id] || 0) * item.value), 0);
+      if (totalOwned < qty) satisfied = false;
     }
 
-    if (Object.keys(tieredShortages).length > 0) {
-      const result = calculateMaterials({ ...remaining }, tieredMaterials.value, tieredShortages);
-      for (const [matId, qty] of Object.entries(result.final_needs)) {
-        if (qty > 0) shortages[matId] = (shortages[matId] || 0) + qty;
-      }
-      remaining = { ...result.final_inventory };
-      for (const [matId, qty] of Object.entries(tieredShortages)) {
-        remaining[matId] = Math.max(0, (remaining[matId] || 0) - qty);
-      }
-    }
+    // The crafting Complete would do for this goal; what it leaves is the next goal's stock.
+    // Always reserved, so a lower-priority goal can't take this goal's materials even when
+    // this goal is not satisfied yet.
+    const needs = craftNeedsOf(goal.materials);
+    const plan = planMaterials(remaining, needs, tieredMaterials.value);
+    const shortages = { ...plan.shortages }; // material id → still missing (substitutes may cover these)
+    remaining = stockAfter(remaining, needs, plan);
 
-    // Always deduct to reserve materials for this priority level,
-    // preventing lower-priority goals from consuming them when this goal is unsatisfied.
     for (const [matId, qty] of Object.entries(goal.materials)) {
-      if (matId === 'processed') continue;
-      if (isExpCategory(matId)) {
-        let toDeduct = qty;
-        const expItems = getExpMaterials(matId);
-        for (const item of expItems) {
-          const owned = remaining[item.id] || 0;
-          const use = Math.min(owned, Math.ceil(toDeduct / item.value));
-          remaining[item.id] = Math.max(0, owned - use);
-          toDeduct -= use * item.value;
-          if (toDeduct <= 0) break;
-        }
-        continue;
-      }
-      const subcat = getMaterialFieldById(matId, 'SubCategory') || getMaterialFieldById(matId, 'Category') || '';
-      if (!(subcat in tieredMaterials.value)) {
-        remaining[matId] = Math.max(0, (remaining[matId] || 0) - qty);
+      if (!isExpCategory(matId)) continue;
+      let toDeduct = qty;
+      const expItems = getExpMaterials(matId);
+      for (const item of expItems) {
+        const owned = remaining[item.id] || 0;
+        const use = Math.min(owned, Math.ceil(toDeduct / item.value));
+        remaining[item.id] = Math.max(0, owned - use);
+        toDeduct -= use * item.value;
+        if (toDeduct <= 0) break;
       }
     }
 
@@ -812,130 +627,32 @@ const updateweapon = () => {
 };
 
 /**
- * Validate if materials can be satisfied with current inventory and synthesis.
- * Returns validation result with shortages and synthesis plan.
+ * Can these materials be paid from the inventory, crafting included? The crafting is the
+ * plan the cards show (planCrafting): exactly what the shortage takes, tier by tier, and in a
+ * game with decomposition only the breakdowns it needs. What is still missing after that may
+ * be covered by substitutes.
  */
 const validateMaterialsWithSynthesis = (requiredMaterials, currentInventory, tieredMaterialsData, partNeeds = {}) => {
-  const inventoryCopy = { ...currentInventory };
-  const synthesisNeeded = [];
+  const materialName = (id) => getMaterialFieldById(id, 'label') || id;
   const shortages = [];
 
-  // Process each required material
   for (const [materialId, requiredQty] of Object.entries(requiredMaterials)) {
-    if (materialId === 'processed') continue;
-
-    // 動的expカテゴリ判定 - 特別な計算ロジック使用
-    if (isExpCategory(materialId)) {
-      const expMats = getExpMaterials(materialId);
-      const totalExpAvailable = expMats.reduce((sum, m) => {
-        return sum + (currentInventory[m.id] || 0) * m.value;
-      }, 0);
-
-      if (totalExpAvailable < requiredQty) {
-        shortages.push({
-          materialId,
-          materialName: materialId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-          needed: requiredQty - totalExpAvailable,
-        });
-      }
-      continue;
-    }
-
-    const available = inventoryCopy[materialId] || 0;
-
-    if (available >= requiredQty) {
-      // Sufficient materials available directly
-      continue;
-    }
-
-    // Check if this material can be synthesized from lower tiers
-    const shortage = requiredQty - available;
-    const subcategory = getMaterialFieldById(materialId, 'SubCategory');
-
-    if (!subcategory || !tieredMaterialsData[subcategory]) {
-      // Cannot synthesize, mark as shortage
+    if (!isExpCategory(materialId)) continue;
+    const totalExpAvailable = getExpMaterials(materialId)
+      .reduce((sum, m) => sum + (currentInventory[m.id] || 0) * m.value, 0);
+    if (totalExpAvailable < requiredQty) {
       shortages.push({
         materialId,
-        materialName: getMaterialFieldById(materialId, 'label') || materialId,
-        needed: shortage,
-      });
-      continue;
-    }
-
-    // Find the tier of this material
-    const materialTierData = tieredMaterialsData[subcategory];
-    let currentTier = null;
-    for (const [tier, data] of Object.entries(materialTierData)) {
-      if (data.game_id === parseInt(materialId)) {
-        currentTier = parseInt(tier);
-        break;
-      }
-    }
-
-    if (!currentTier || currentTier === 1) {
-      // Tier 1 materials cannot be synthesized from lower tiers
-      shortages.push({
-        materialId,
-        materialName: getMaterialFieldById(materialId, 'label') || materialId,
-        needed: shortage,
-      });
-      continue;
-    }
-
-    // Try to synthesize from lower tiers
-    let remainingShortage = shortage;
-    const synthesisSteps = [];
-
-    // Check each lower tier
-    for (let tier = currentTier - 1; tier >= 1; tier--) {
-      if (remainingShortage <= 0) break;
-
-      const lowerTierMaterial = materialTierData[tier];
-      if (!lowerTierMaterial) continue;
-
-      const lowerTierGameId = lowerTierMaterial.game_id;
-      const lowerTierAvailable = inventoryCopy[lowerTierGameId] || 0;
-      const synthesisRatio = lowerTierMaterial.synthesizable?.count || 3;
-
-      // Calculate how many we can synthesize from this tier
-      const neededFromThisTier = remainingShortage * Math.pow(synthesisRatio, currentTier - tier);
-      const canSynthesize = Math.floor(lowerTierAvailable / synthesisRatio);
-
-      if (canSynthesize > 0) {
-        const willSynthesize = Math.min(canSynthesize, Math.ceil(neededFromThisTier / Math.pow(synthesisRatio, currentTier - tier - 1)));
-
-        synthesisSteps.push({
-          fromMaterialId: lowerTierGameId,
-          toMaterialId: materialId,
-          fromTier: tier,
-          toTier: currentTier,
-          quantity: willSynthesize,
-          ratio: synthesisRatio,
-        });
-
-        inventoryCopy[lowerTierGameId] -= willSynthesize * synthesisRatio;
-        const synthesizedAmount = Math.floor(willSynthesize / Math.pow(synthesisRatio, currentTier - tier - 1));
-        remainingShortage -= synthesizedAmount;
-      }
-    }
-
-    if (remainingShortage > 0) {
-      // Still short after attempting synthesis
-      shortages.push({
-        materialId,
-        materialName: getMaterialFieldById(materialId, 'label') || materialId,
-        needed: remainingShortage,
-      });
-    }
-
-    if (synthesisSteps.length > 0) {
-      synthesisNeeded.push({
-        materialId,
-        materialName: getMaterialFieldById(materialId, 'label') || materialId,
-        steps: synthesisSteps,
+        materialName: materialId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+        needed: requiredQty - totalExpAvailable,
       });
     }
   }
+
+  const plan = planMaterials(currentInventory, craftNeedsOf(requiredMaterials), tieredMaterialsData);
+  Object.entries(plan.shortages).forEach(([materialId, needed]) => {
+    shortages.push({ materialId, materialName: materialName(materialId), needed });
+  });
 
   // The game fills what is still missing from substitutes.
   const covered = allocateSubstitutes(
@@ -951,34 +668,20 @@ const validateMaterialsWithSynthesis = (requiredMaterials, currentInventory, tie
   return {
     canComplete: leftShortages.length === 0,
     shortages: leftShortages,
-    synthesisNeeded,
+    craftSteps: plan.steps,
+    craftDelta: plan.delta,
     substitutesUsed: covered.uses,
   };
 };
 
 /**
- * Perform material synthesis based on synthesis plan.
+ * Carry out a validation's crafting: one inventory change per material (the plan's delta).
  */
-const performSynthesis = (synthesisNeeded) => {
-  const operations = [];
-
-  for (const { materialId, materialName, steps } of synthesisNeeded) {
-    for (const step of steps) {
-      const { fromMaterialId, toMaterialId, quantity, ratio } = step;
-
-      // Queue deduction of lower tier materials
-      const usedQty = quantity * ratio;
-      operations.push({ materialId: fromMaterialId, quantity: usedQty, operation: 'remove' });
-
-      // Queue addition of higher tier materials
-      operations.push({ materialId: toMaterialId, quantity, operation: 'add' });
-
-      logger.info(`Synthesized ${quantity}x ${getMaterialFieldById(toMaterialId, 'label')} from ${usedQty}x ${getMaterialFieldById(fromMaterialId, 'label')}`);
-    }
-  }
-
-  // Apply all synthesis operations in one batch
-  inventoryStore.batchUpdateMaterials(operations);
+const performCrafting = (validation) => {
+  validation.craftSteps.forEach((step) => {
+    logger.info(`${step.type}: ${step.fromQty}x ${getMaterialFieldById(step.fromId, 'label')} → ${step.toQty}x ${getMaterialFieldById(step.toId, 'label')}`);
+  });
+  inventoryStore.batchUpdateMaterials(deltaOperations(validation.craftDelta));
 };
 
 // Complete goal: Update current levels to target and deduct materials from inventory
@@ -1030,11 +733,8 @@ const completeGoal = async (id, type) => {
     // Show confirmation with synthesis info if needed
     let confirmMessage = `Complete goal for ${entityName}?\n\nThis will:\n- Update current level/skills to target\n- Deduct required materials from inventory`;
 
-    if (validation.synthesisNeeded.length > 0) {
-      confirmMessage += '\n\nAuto-synthesis will be performed:';
-      validation.synthesisNeeded.forEach(syn => {
-        confirmMessage += `\n• ${syn.materialName} (from lower tier materials)`;
-      });
+    if (validation.craftSteps.length > 0) {
+      confirmMessage += '\n\nCrafting will be performed:' + craftStepLines(validation.craftSteps);
     }
 
     if (validation.substitutesUsed.length > 0) {
@@ -1047,11 +747,11 @@ const completeGoal = async (id, type) => {
       return;
     }
 
-    // Perform synthesis if needed
-    if (validation.synthesisNeeded.length > 0) {
-      logger.info('Performing auto-synthesis before goal completion');
-      performSynthesis(validation.synthesisNeeded);
-      toast.info('Materials synthesized automatically', {
+    // Craft what the plan needs (synthesis, and in games with it, decomposition)
+    if (validation.craftSteps.length > 0) {
+      logger.info('Performing auto-crafting before goal completion');
+      performCrafting(validation);
+      toast.info('Materials crafted automatically', {
         position: 'bottom-center',
         autoClose: 2000,
       });
@@ -1272,11 +972,8 @@ const handleCompleteTab = async ({ tabType, materials, settingsUpdate }) => {
   }
 
   let confirmMessage = `Complete ${tabType} for ${entityName}?`;
-  if (validation.synthesisNeeded.length > 0) {
-    confirmMessage += '\n\nAuto-synthesis will be performed:';
-    validation.synthesisNeeded.forEach(syn => {
-      confirmMessage += `\n• ${syn.materialName} (from lower tier)`;
-    });
+  if (validation.craftSteps.length > 0) {
+    confirmMessage += '\n\nCrafting will be performed:' + craftStepLines(validation.craftSteps);
   }
   if (validation.substitutesUsed.length > 0) {
     confirmMessage += '\n\nSubstitutes will be spent:' + substituteLines(validation.substitutesUsed);
@@ -1285,9 +982,9 @@ const handleCompleteTab = async ({ tabType, materials, settingsUpdate }) => {
 
   if (!(await confirmDialog(confirmMessage))) return;
 
-  if (validation.synthesisNeeded.length > 0) {
-    performSynthesis(validation.synthesisNeeded);
-    toast.info('Materials synthesized automatically', { position: 'bottom-center', autoClose: 2000 });
+  if (validation.craftSteps.length > 0) {
+    performCrafting(validation);
+    toast.info('Materials crafted automatically', { position: 'bottom-center', autoClose: 2000 });
   }
 
   const materialsToRemove = [];
