@@ -376,7 +376,7 @@
       "Category": "common",
       "SubCategory": "warborn",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "mid_frequency_warborn_core": {
@@ -385,7 +385,7 @@
       "Category": "common",
       "SubCategory": "warborn",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "high_frequency_warborn_core": {
@@ -394,7 +394,7 @@
       "Category": "common",
       "SubCategory": "warborn",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "full_frequency_warborn_core": {
@@ -403,7 +403,7 @@
       "Category": "common",
       "SubCategory": "warborn",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     },
     "low_frequency_storm_core": {
@@ -412,7 +412,7 @@
       "Category": "common",
       "SubCategory": "storm",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "mid_frequency_storm_core": {
@@ -421,7 +421,7 @@
       "Category": "common",
       "SubCategory": "storm",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "high_frequency_storm_core": {
@@ -430,7 +430,7 @@
       "Category": "common",
       "SubCategory": "storm",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "full_frequency_storm_core": {
@@ -439,7 +439,7 @@
       "Category": "common",
       "SubCategory": "storm",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     },
     "low_frequency_artificial_core": {
@@ -448,7 +448,7 @@
       "Category": "common",
       "SubCategory": "artificial",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "mid_frequency_artificial_core": {
@@ -457,7 +457,7 @@
       "Category": "common",
       "SubCategory": "artificial",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "high_frequency_artificial_core": {
@@ -466,7 +466,7 @@
       "Category": "common",
       "SubCategory": "artificial",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "full_frequency_artificial_core": {
@@ -475,7 +475,7 @@
       "Category": "common",
       "SubCategory": "artificial",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     }
   },
@@ -846,7 +846,7 @@
       "Category": "forgery",
       "SubCategory": "fang",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "ancient_arrow": {
@@ -855,7 +855,7 @@
       "Category": "forgery",
       "SubCategory": "fang",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "bygone_bullet": {
@@ -864,7 +864,7 @@
       "Category": "forgery",
       "SubCategory": "fang",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "blade_of_the_present": {
@@ -873,7 +873,7 @@
       "Category": "forgery",
       "SubCategory": "fang",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     },
     "fractured_shell": {
@@ -882,7 +882,7 @@
       "Category": "forgery",
       "SubCategory": "shell",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "aftertune_shell": {
@@ -891,7 +891,7 @@
       "Category": "forgery",
       "SubCategory": "shell",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "remnant_shell": {
@@ -900,7 +900,7 @@
       "Category": "forgery",
       "SubCategory": "shell",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "reverb_shell": {
@@ -909,7 +909,7 @@
       "Category": "forgery",
       "SubCategory": "shell",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     },
     "rainetched_stone": {
@@ -918,7 +918,7 @@
       "Category": "forgery",
       "SubCategory": "stone",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "drizzleetched_stone": {
@@ -927,7 +927,7 @@
       "Category": "forgery",
       "SubCategory": "stone",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "showeretched_stone": {
@@ -936,7 +936,7 @@
       "Category": "forgery",
       "SubCategory": "stone",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "strometched_stone": {
@@ -945,7 +945,7 @@
       "Category": "forgery",
       "SubCategory": "stone",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     },
     "quivering_feather": {
@@ -954,7 +954,7 @@
       "Category": "forgery",
       "SubCategory": "wing",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "tattered_wing": {
@@ -963,7 +963,7 @@
       "Category": "forgery",
       "SubCategory": "wing",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "encroaching_plumes": {
@@ -972,7 +972,7 @@
       "Category": "forgery",
       "SubCategory": "wing",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "blighted_bonewings": {
@@ -981,7 +981,7 @@
       "Category": "forgery",
       "SubCategory": "wing",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     },
     "stilled_muzzle_flash": {
@@ -990,7 +990,7 @@
       "Category": "forgery",
       "SubCategory": "flash",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_1_UI.webp",
-      "tier": 1,
+      "tier": 2,
       "version": "4"
     },
     "shellburst_haze": {
@@ -999,7 +999,7 @@
       "Category": "forgery",
       "SubCategory": "flash",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_2_UI.webp",
-      "tier": 2,
+      "tier": 3,
       "version": "4"
     },
     "thunderous_blast": {
@@ -1008,7 +1008,7 @@
       "Category": "forgery",
       "SubCategory": "flash",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_3_UI.webp",
-      "tier": 3,
+      "tier": 4,
       "version": "4"
     },
     "annihilating_fire": {
@@ -1017,7 +1017,7 @@
       "Category": "forgery",
       "SubCategory": "flash",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_4_UI.webp",
-      "tier": 4,
+      "tier": 5,
       "version": "4"
     }
   },
