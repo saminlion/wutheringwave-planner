@@ -799,8 +799,11 @@
     "element": "fusion",
     "weapon": "rectifier",
     "icon": "https://img.game8.co/e19xrju72drcv7np9z0q367c5ug1",
-    "common": "unknown",
-    "forgery": "unknown"
+    "common": "warborn",
+    "forgery": "stone",
+    "ascension": 30,
+    "boss": 40,
+    "weeklyBoss": 50
   },
   "lucielle": {
     "game_id": 4250600063,
@@ -809,8 +812,11 @@
     "element": "spectro",
     "weapon": "pistol",
     "icon": "https://img.game8.co/um2zfykczi2p2z81ypsce553juup",
-    "common": "unknown",
-    "forgery": "unknown"
+    "common": "storm",
+    "forgery": "shell",
+    "ascension": 30,
+    "boss": 40,
+    "weeklyBoss": 50
   },
   "april": {
     "game_id": 4250000064,

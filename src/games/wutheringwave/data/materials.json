@@ -369,6 +369,114 @@
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_013_4_UI.webp",
       "tier": 5,
       "version": "3"
+    },
+    "low_frequency_warborn_core": {
+      "game_id": 4110110001,
+      "label": "Low Frequency Warborn Core",
+      "Category": "common",
+      "SubCategory": "warborn",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "mid_frequency_warborn_core": {
+      "game_id": 4110110002,
+      "label": "Mid Frequency Warborn Core",
+      "Category": "common",
+      "SubCategory": "warborn",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "high_frequency_warborn_core": {
+      "game_id": 4110110003,
+      "label": "High Frequency Warborn Core",
+      "Category": "common",
+      "SubCategory": "warborn",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "full_frequency_warborn_core": {
+      "game_id": 4110110004,
+      "label": "Full Frequency Warborn Core",
+      "Category": "common",
+      "SubCategory": "warborn",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_016_4_UI.webp",
+      "tier": 4,
+      "version": "4"
+    },
+    "low_frequency_storm_core": {
+      "game_id": 4110120001,
+      "label": "Low Frequency Storm Core",
+      "Category": "common",
+      "SubCategory": "storm",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "mid_frequency_storm_core": {
+      "game_id": 4110120002,
+      "label": "Mid Frequency Storm Core",
+      "Category": "common",
+      "SubCategory": "storm",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "high_frequency_storm_core": {
+      "game_id": 4110120003,
+      "label": "High Frequency Storm Core",
+      "Category": "common",
+      "SubCategory": "storm",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "full_frequency_storm_core": {
+      "game_id": 4110120004,
+      "label": "Full Frequency Storm Core",
+      "Category": "common",
+      "SubCategory": "storm",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_014_4_UI.webp",
+      "tier": 4,
+      "version": "4"
+    },
+    "low_frequency_artificial_core": {
+      "game_id": 4110130001,
+      "label": "Low Frequency Artificial Core",
+      "Category": "common",
+      "SubCategory": "artificial",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "mid_frequency_artificial_core": {
+      "game_id": 4110130002,
+      "label": "Mid Frequency Artificial Core",
+      "Category": "common",
+      "SubCategory": "artificial",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "high_frequency_artificial_core": {
+      "game_id": 4110130003,
+      "label": "High Frequency Artificial Core",
+      "Category": "common",
+      "SubCategory": "artificial",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "full_frequency_artificial_core": {
+      "game_id": 4110130004,
+      "label": "Full Frequency Artificial Core",
+      "Category": "common",
+      "SubCategory": "artificial",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_015_4_UI.webp",
+      "tier": 4,
+      "version": "4"
     }
   },
   "forgery": {
@@ -731,6 +839,186 @@
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_008_4_UI.webp",
       "tier": 5,
       "version": "2"
+    },
+    "primal_fang": {
+      "game_id": 4120110001,
+      "label": "Primal Fang",
+      "Category": "forgery",
+      "SubCategory": "fang",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "ancient_arrow": {
+      "game_id": 4120110002,
+      "label": "Ancient Arrow",
+      "Category": "forgery",
+      "SubCategory": "fang",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "bygone_bullet": {
+      "game_id": 4120110003,
+      "label": "Bygone Bullet",
+      "Category": "forgery",
+      "SubCategory": "fang",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "blade_of_the_present": {
+      "game_id": 4120110004,
+      "label": "Blade of the Present",
+      "Category": "forgery",
+      "SubCategory": "fang",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_018_4_UI.webp",
+      "tier": 4,
+      "version": "4"
+    },
+    "fractured_shell": {
+      "game_id": 4120120001,
+      "label": "Fractured Shell",
+      "Category": "forgery",
+      "SubCategory": "shell",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "aftertune_shell": {
+      "game_id": 4120120002,
+      "label": "Aftertune Shell",
+      "Category": "forgery",
+      "SubCategory": "shell",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "remnant_shell": {
+      "game_id": 4120120003,
+      "label": "Remnant Shell",
+      "Category": "forgery",
+      "SubCategory": "shell",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "reverb_shell": {
+      "game_id": 4120120004,
+      "label": "Reverb Shell",
+      "Category": "forgery",
+      "SubCategory": "shell",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_019_4_UI.webp",
+      "tier": 4,
+      "version": "4"
+    },
+    "rainetched_stone": {
+      "game_id": 4120130001,
+      "label": "Rain-Etched Stone",
+      "Category": "forgery",
+      "SubCategory": "stone",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "drizzleetched_stone": {
+      "game_id": 4120130002,
+      "label": "Drizzle-Etched Stone",
+      "Category": "forgery",
+      "SubCategory": "stone",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "showeretched_stone": {
+      "game_id": 4120130003,
+      "label": "Shower-Etched Stone",
+      "Category": "forgery",
+      "SubCategory": "stone",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "strometched_stone": {
+      "game_id": 4120130004,
+      "label": "Strom-Etched Stone",
+      "Category": "forgery",
+      "SubCategory": "stone",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_4_UI.webp",
+      "tier": 4,
+      "version": "4"
+    },
+    "quivering_feather": {
+      "game_id": 4120140001,
+      "label": "Quivering Feather",
+      "Category": "forgery",
+      "SubCategory": "wing",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "tattered_wing": {
+      "game_id": 4120140002,
+      "label": "Tattered Wing",
+      "Category": "forgery",
+      "SubCategory": "wing",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "encroaching_plumes": {
+      "game_id": 4120140003,
+      "label": "Encroaching Plumes",
+      "Category": "forgery",
+      "SubCategory": "wing",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "blighted_bonewings": {
+      "game_id": 4120140004,
+      "label": "Blighted Bonewings",
+      "Category": "forgery",
+      "SubCategory": "wing",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_020_4_UI.webp",
+      "tier": 4,
+      "version": "4"
+    },
+    "stilled_muzzle_flash": {
+      "game_id": 4120150001,
+      "label": "Stilled Muzzle Flash",
+      "Category": "forgery",
+      "SubCategory": "flash",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_1_UI.webp",
+      "tier": 1,
+      "version": "4"
+    },
+    "shellburst_haze": {
+      "game_id": 4120150002,
+      "label": "Shellburst Haze",
+      "Category": "forgery",
+      "SubCategory": "flash",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_2_UI.webp",
+      "tier": 2,
+      "version": "4"
+    },
+    "thunderous_blast": {
+      "game_id": 4120150003,
+      "label": "Thunderous Blast",
+      "Category": "forgery",
+      "SubCategory": "flash",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_3_UI.webp",
+      "tier": 3,
+      "version": "4"
+    },
+    "annihilating_fire": {
+      "game_id": 4120150004,
+      "label": "Annihilating Fire",
+      "Category": "forgery",
+      "SubCategory": "flash",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_017_4_UI.webp",
+      "tier": 4,
+      "version": "4"
     }
   },
   "boss": {
@@ -925,6 +1213,22 @@
       "SubCategory": "boss",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_L_030_UI.webp",
       "tier": 4
+    },
+    "cagebreakers_slough": {
+      "game_id": 4140040025,
+      "label": "Cagebreaker's Slough",
+      "Category": "boss",
+      "SubCategory": "boss",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_L_033_UI.webp",
+      "tier": 4
+    },
+    "slient_iron_heart": {
+      "game_id": 4140040026,
+      "label": "Slient Iron Heart",
+      "Category": "boss",
+      "SubCategory": "boss",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_L_034_UI.webp",
+      "tier": 4
     }
   },
   "weekly": {
@@ -1014,6 +1318,14 @@
       "Category": "weekly",
       "SubCategory": "weeklyboss",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_L_031_UI.webp",
+      "tier": 4
+    },
+    "to_tomorrow": {
+      "game_id": 4150040012,
+      "label": "To Tomorrow",
+      "Category": "weekly",
+      "SubCategory": "weeklyboss",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_L_032_UI.webp",
       "tier": 4
     }
   },
@@ -1312,6 +1624,30 @@
       "Category": "ascension",
       "SubCategory": "ascension",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconC/T_IconC_090_UI.webp",
+      "tier": 3
+    },
+    "blood_and_marrow": {
+      "game_id": 4130010038,
+      "label": "Blood and Marrow",
+      "Category": "ascension",
+      "SubCategory": "ascension",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconC/T_IconC_99_UI.webp",
+      "tier": 3
+    },
+    "lucky_gold": {
+      "game_id": 4130010039,
+      "label": "Lucky Gold",
+      "Category": "ascension",
+      "SubCategory": "ascension",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconC/T_IconC_93_UI.webp",
+      "tier": 3
+    },
+    "inverse_crystal": {
+      "game_id": 4130010040,
+      "label": "Inverse Crystal",
+      "Category": "ascension",
+      "SubCategory": "ascension",
+      "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconC/T_IconC_98_UI.webp",
       "tier": 3
     }
   },

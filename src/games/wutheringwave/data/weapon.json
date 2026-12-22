@@ -1013,8 +1013,8 @@
     "rarity": 5,
     "type": "rectifier",
     "icon": "https://img.game8.co/got56xookuaz638vtby53jmyvj3l",
-    "common": "unknown",
-    "forgery": "unknown"
+    "common": "artificial",
+    "forgery": "stone"
   },
   "meow": {
     "game_id": 4350000114,
@@ -1022,8 +1022,8 @@
     "rarity": 5,
     "type": "pistol",
     "icon": "https://img.game8.co/070gq5m8yh6m157feb4sovfzdfnh",
-    "common": "unknown",
-    "forgery": "unknown"
+    "common": "artificial",
+    "forgery": "shell"
   },
   "weapon": {
     "game_id": 4350000115,
