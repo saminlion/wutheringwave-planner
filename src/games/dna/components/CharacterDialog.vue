@@ -2,7 +2,7 @@
     <div v-if="visible" class="ui-scrim dlg-scrim dialog-overlay" @click.self="closeDialog">
         <div class="ui-dialog ui dlg" role="dialog" aria-modal="true" :aria-label="characterName">
             <div class="ui-dialog-head dialog-header">
-                <img :src="character?.icon || ''" alt="" class="dlg-avatar" />
+                <img :src="character?.icon || ''" :data-name="characterName" alt="" class="dlg-avatar" />
                 <h2 class="dlg-name">{{ characterName }}</h2>
                 <div class="header-spacer ui-spacer"></div>
                 <MaxButton @click="setAllMax" />
@@ -36,11 +36,11 @@
                     <dl class="dlg-facts weapon-slots">
                         <div class="dlg-fact">
                             <dt class="ui-label">{{ tUI('dialog.melee') }}</dt>
-                            <dd><b>{{ formatWeaponType(character?.weapon_type) }}</b></dd>
+                            <dd><b>{{ termOf(character?.weapon_type) }}</b></dd>
                         </div>
                         <div class="dlg-fact">
                             <dt class="ui-label">{{ tUI('dialog.ranged') }}</dt>
-                            <dd><b>{{ formatWeaponType(character?.weapon_type_ranged) }}</b></dd>
+                            <dd><b>{{ termOf(character?.weapon_type_ranged) }}</b></dd>
                         </div>
                     </dl>
                     <DialogMaterials :materials="levelMaterials" />
@@ -128,6 +128,7 @@
  * progression engine already reads.
  */
 import { ref, computed } from 'vue';
+import { useGameTerm } from '@/composables/useGameTerm';
 import { useLocale } from '@/composables/useLocale';
 import { calculateLevelMaterials, calculateSkillMaterials, calculatePassiveMaterials } from '@/services/materialHelper/character';
 import MaxButton from '@/components/common/MaxButton.vue';
@@ -181,12 +182,7 @@ const skillMaterials = computed(() => {
     }
 });
 
-// weapon_type ids are snake_case; show them as words
-const formatWeaponType = (type) => {
-    if (!type) return '—';
-    if (type === 'all') return tUI('common.all');
-    return type.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-};
+const termOf = useGameTerm();
 
 const closeDialog = () => emit('close');
 const updateCharacter = () => emit('updateCharacter');

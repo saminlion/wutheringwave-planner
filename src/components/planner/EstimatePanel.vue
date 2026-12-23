@@ -15,7 +15,7 @@
           <template v-if="row.e.isTierSeparated">
             <span v-if="row.e.tier2.need > 0" class="tier-estimate tier2-estimate">T2 ({{ fmt(row.e.tier2.need) }}) {{ runs(row.e.tier2.runs) }}<template v-if="m.hasStamina"> · {{ stamina(row.e.tier2.resin) }}</template></span>
             <span v-if="row.e.tier3.need > 0" class="tier-estimate tier3-estimate">T3 ({{ fmt(row.e.tier3.need) }}) {{ runs(row.e.tier3.runs) }}<template v-if="m.hasStamina"> · {{ stamina(row.e.tier3.resin) }}</template></span>
-            <b class="tier-total">{{ runs(row.e.run) }}<template v-if="m.hasStamina"> · {{ days(row.e) }}</template></b>
+            <b class="tier-total"><template v-if="m.hasStamina">{{ days(row.e) }} · </template>{{ runs(row.e.run) }}</b>
           </template>
           <template v-else-if="row.e.isChoiceSeparated">
             <span v-if="row.e.early.need > 0" class="tier-estimate early-estimate">Lv.1-60 {{ fmt(row.e.early.need) }} EXP {{ runs(row.e.early.runs) }}</span>
@@ -23,14 +23,15 @@
               <span v-if="row.e.late.requiresLevel" class="estimate-note">{{ tUI('final.exp_requires_dungeon_level').replace('{level}', row.e.late.requiresLevel) }}</span>
               <template v-else>{{ runs(row.e.late.runs) }}</template>
             </span>
-            <b v-if="row.e.run > 0 || !row.e.late?.requiresLevel" class="tier-total">{{ runs(row.e.run) }}<template v-if="m.hasStamina"> · {{ days(row.e) }}</template></b>
+            <b v-if="row.e.run > 0 || !row.e.late?.requiresLevel" class="tier-total"><template v-if="m.hasStamina">{{ days(row.e) }} · </template>{{ runs(row.e.run) }}</b>
           </template>
           <span v-else-if="row.e.noRoute" class="estimate-unobtainable">{{ unobtainable(row.e) }}</span>
           <template v-else-if="!row.e.blocked">
-            <b class="er-runs">{{ runs(row.e.run) }}</b>
-            <template v-if="m.hasStamina"> · {{ stamina(row.e.resin) }} · <b>{{ days(row.e) }}</b></template>
+            <!-- one run of text, in the cards' order (time · runs · stamina): as flex items its dots were left
+                 hanging at the end of a line -->
+            <span><template v-if="m.hasStamina"><b>{{ days(row.e) }}</b> · </template><b class="er-runs">{{ runs(row.e.run) }}</b><template v-if="m.hasStamina"> · {{ stamina(row.e.resin) }}</template></span>
           </template>
-          <span v-if="row.e.note" class="estimate-note">{{ noteText(row.e.note, tUI) }}</span>
+          <span v-if="row.e.note && !row.e.noRoute" class="estimate-note">{{ noteText(row.e.note, tUI) }}</span>
         </span>
       </li>
     </ul>

@@ -178,8 +178,9 @@ main {
   .theme-toggle { order: 3; width: 44px; height: 44px; }
   header .header-content .game-tabs { order: 4; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   header .header-content .game-tab { flex: none; min-height: 44px; }
-  nav { order: 5; flex: 1 1 100%; margin: 0 -12px; padding: 0 2px; overflow-x: auto; scrollbar-width: none; }
-  nav a { flex: none; height: 44px; }
+  /* the seven pages fit a 360px screen, first and last name on the page's own edges; longer names (English) scroll */
+  nav { order: 5; flex: 1 1 100%; justify-content: space-between; gap: 0; margin: 0 -6px; overflow-x: auto; scrollbar-width: none; }
+  nav a { flex: none; height: 44px; padding: 0 6px; }
   main { padding: 12px; }
 }
 </style>

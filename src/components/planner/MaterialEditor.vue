@@ -59,7 +59,7 @@
         <li v-if="!users.length" class="none muted">{{ tUI('planner.users.none') }}</li>
         <li v-for="u in users" :key="u.key" :class="[u.ok ? 'ok' : 'bad', { me: u.key === ui.focusKey }]">
           <span class="prio">{{ u.gi + 1 }}</span>
-          <img :src="u.icon" class="face" :class="u.type" alt="" />
+          <img :src="u.icon" :data-name="u.name" class="face" :class="u.type" alt="" />
           <span class="uname">{{ u.name }}</span>
           <span class="uqty">{{ u.need }}</span>
           <span class="ustate"><Icon v-if="u.ok" name="check" :size="14" :stroke="3" /><template v-else>{{ tUI('planner.state.short') }} {{ u.shortText }}</template></span>

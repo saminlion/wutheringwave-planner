@@ -18,8 +18,7 @@
 <script setup>
 import { useId } from 'vue';
 import Icon from '@/components/common/Icon.vue';
-import { useLocale } from '@/composables/useLocale';
-import { useGameStore } from '@/store/game';
+import { useGameTerm } from '@/composables/useGameTerm';
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -32,16 +31,8 @@ const props = defineProps({
   star: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
-const { tUI } = useLocale();
-const gameStore = useGameStore();
-// a game term (element, weapon type) in the UI's language: `filter.<gameId>.<value>` from the
-// locales (base, or the sheet's i18n), else the config's English label
-const nameOf = (opt) => {
-  if (opt.value === 'all') return tUI('common.all');
-  const key = `filter.${gameStore.currentGameId}.${opt.value}`;
-  const t = tUI(key);
-  return t && t !== key ? t : opt.label;
-};
+const termOf = useGameTerm();
+const nameOf = (opt) => termOf(opt.value, opt.label);
 const labelId = `cat-${props.name}-${useId()}`;
 
 const pick = (value) => emit('update:modelValue', value === props.modelValue && value !== 'all' ? 'all' : value);

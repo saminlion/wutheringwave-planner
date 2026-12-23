@@ -703,6 +703,11 @@ One look for the whole app — the Planner page set it, every page and dialog fo
 - **Icons**: `src/components/common/Icon.vue` (one SVG stroke set) only. An action whose icon isn't
   obvious (hide, edit, to top…) is a word, not an icon with a tooltip. No emoji, no
   `<i class="fas …">` (no icon font is loaded — they render blank).
+- **Broken pictures**: `src/utils/brokenImages.js` catches every `<img>` error once (GFL2's portraits are dead
+  URLs). A portrait carries `data-name` and becomes the first letter of the name; anything else is hidden.
+  Put `data-name` on any new portrait. Catalog cards, event covers and game icons have their own fallback.
+- **Wrapping**: `.ui` and `.pl` are `word-break: keep-all` (Korean wraps between words). A name takes a second
+  line rather than `…` wherever the row can grow.
 - **Materials**: the 64px tile (planner, inventory) or `.ui-item` (48px) in dialogs. Never an input
   inside a tile: a click opens an editor.
 - **Header** (`App.vue`): one row — title, pages (current one underlined in gold), games, theme;
@@ -757,6 +762,7 @@ Returns one `reactive({...})` (read `m.total`, not `m.total.value`):
 - `total.est.byCard` / `perGoal[key].est.byCard` — the farming time of each card (key = the card's
   key: `<Category>::<SubCategory>`, the EXP category, a single material's id); `sectionEta(sec)` — a
   heading's total, only when two or more of its cards have one.
+- The estimate panel's rows read like the cards: time · runs · stamina; "stage N" only where there is a run count.
 - `drafts` — `useStockDrafts()`; `unsavedNote()` — '' or why another stock change has to wait.
 - actions: `completeGoal(key, deduct)`, `moveGoal`, `removeGoal`,
   `setHidden`, `openBoxes`, `revertEntry`, `beginEdit`/`flushEdit` (one log entry per dialog session).
@@ -782,8 +788,12 @@ less than a whole row stands **side by side** with others (`.sec-row.strip`, fir
 on the board's card-column lines; `cols` is measured with the same sums as the CSS auto-fill. A card
 column is two tracks: several single materials go two to a column (`narrow`), any other card takes a
 whole one (`full`). The name is over the tiles in every card; a card named like its heading (coins, EXP)
-says what is needed there instead. `tests/components/material-categories.test.js` reads every game's
-Planner and Inventory heading by heading (it fails on the merged version); `tests/services/boardRows.test.js`.
+says what is needed there instead. Search results that no goal
+needs stand under their own category too (not under one joined "not needed" heading), and the currency has
+one name (`coinName`: the material's translation, else `category.credit`).
+`tests/components/material-categories.test.js` reads every game's
+Planner and Inventory heading by heading (it fails on the merged version); `tests/components/every-screen.test.js`
+reads the other pages in Korean with the real `useLocale` (no keys, filters, group counts, banners' track); `tests/services/boardRows.test.js`.
 
 ### The editor (one card)
 
@@ -861,8 +871,8 @@ where it can be shown again or deleted. Tab Complete inside a growth dialog keep
 `src/components/catalog/` (`FilterChips`, `CatalogCard`, `useCatalog`, `catalog.css` under `.cat`):
 `PageHead` with the count and a name search (`/` focuses, Enter opens the first match), filter chip
 rows from `config.filters.*` (search and filters are kept per game in the tab; a kept value the data no longer has goes back to All; a row with only "All" is hidden; pressing a pressed chip = All; a chip
-reads `filter.<gameId>.<value>` from the locales — WW's in the base locales, other games' from the
-sheet's i18n — else the config's English label), the
+reads `filter.<gameId>.<value>` through `useGameTerm()` — every game's are in the base locales, the sheet's
+UI_i18n wins — else the config's English label; add them for a new game), the
 cards as buttons with a gold check on anything already a goal (hidden goals too). The growth dialog
 opened here works as on the Planner: a goal already in the plan is one log entry per dialog session
 (`beginEdit` → `flushEdit` on close), and **tab Complete is `useTabComplete()`** — the same confirm,
@@ -1002,7 +1012,7 @@ optional or derived.
 | `eventID` | formula | `<gameCode> 4 CC YY NNNN` — the i18n key (gameCode: ww 4 … dna 9). A legacy `id` column still works |
 | `name` | input **required** | English display name — the only required column |
 | `description` | input | Blurb on cards (hidden in compact mode) |
-| `category` | input | `banner` or `event` (default). Drives track separation in the gantt |
+| `category` | input | Anything that says banner (`banner`, `Character Banner`, `Kay Banner`, `배너`) → `banner`, everything else → `event` (`scripts/lib/eventCategory.js`; an exact match with `banner` once put every banner in the events' track). Drives track separation in the gantt |
 | `cover` | input | Full image URL. **Blank or broken → automatic color-tile fallback** |
 | `color` | input | Hex accent color (default `#667eea`) |
 | `sourceUrl` | input | Official announcement link; card becomes clickable when set |
@@ -1068,6 +1078,10 @@ View preferences — the gantt/list tab plus both filter checkboxes — persist 
   cap with no way to open it — so the home widget passes `limit` and the timeline page passes
   `collapsible`.
 
+The number on a group's heading is **how many there are** (`total`), not how many cards the limit or View
+less leaves. A gantt bar's label sticks to the visible left edge and is as wide as the part of the bar
+still on screen (`--from` / `--to` / `--seen`), so a bar scrolling off cuts the end of its name.
+
 An opened list stays open in the tab (`useViewState`, `keep: 'tab'`) — going to another page and back
 must not undo what the user set; a new tab starts folded.
 
@@ -1094,6 +1108,10 @@ must not undo what the user set; a new tab starts folded.
 tab and only the two `ko` columns are typed. `transformI18n` writes the name under the eventID and
 the blurb under `<eventID>.desc` in the `events` section of each locale file; `useEvents` resolves
 both through `tEvent()`, so either can stay blank and fall back to the sheet's English text.
+A blank cell is filled where no translator is needed (`src/services/eventText.js`): a weapon banner is
+named like its weapon, and a description that only says the kind ("LoginEvent", "Nitsa Ark Banner")
+reads from `timeline.kind.*`; a sentence stays the sheet's. `tEvent(key, '')` returns `''` for a missing
+key — it used to return the key, and `9402990040.desc` stood on the page.
 Because localization happens inside `useEvents`, every consumer (cards, gantt bars, tooltips, the
 home widget) picks it up with no per-component work.
 

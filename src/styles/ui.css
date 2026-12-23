@@ -39,6 +39,7 @@
   --ui-band-none: #f1f3f6;
   --ui-band-none-ink: #8a919d;
   --ui-tile: #e8ebf0;
+  --ui-weapon: #dfe3ea; /* behind a weapon's cut-out: a black gun and a silver sword both show on it */
   --ui-warn-bg: #fff6e0;
   --ui-warn-ink: #8a5a00;
   --ui-warn-line: #d9a23a;
@@ -76,6 +77,7 @@
   --ui-band-none: #19233f;
   --ui-band-none-ink: #6e7993;
   --ui-tile: #0e1528;
+  --ui-weapon: #5a647d;
   --ui-warn-bg: #2a2416;
   --ui-warn-ink: #f5b942;
   --ui-warn-line: #f5b942;
@@ -85,7 +87,9 @@
 }
 
 /* ── scope: resets the app's old global button / input / heading styles ── */
-.ui { color: var(--ui-text); text-align: left; font-size: 14px; line-height: 1.4; }
+.ui { color: var(--ui-text); text-align: left; font-size: 14px; line-height: 1.4; word-break: keep-all; overflow-wrap: break-word; } /* Korean wraps between words, not inside one */
+/* a picture that failed to load (utils/brokenImages.js): what is around it stays, the browser's broken mark doesn't show */
+img[data-broken] { visibility: hidden; }
 .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
 .ui button { padding: 0; margin: 0; font: inherit; color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; line-height: inherit; }
 .ui button:hover { border-color: inherit; }

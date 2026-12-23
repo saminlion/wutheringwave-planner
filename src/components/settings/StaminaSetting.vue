@@ -40,10 +40,11 @@ import { useLocale } from '@/composables/useLocale';
 
 const userProfileStore = useUserProfileStore();
 const gameStore = useGameStore();
-const { tUI } = useLocale();
+const { tUI, locale } = useLocale();
 
-// The game's own word for it (Waveplates, Sanity…) — config data, not a UI string
-const staminaName = computed(() => userProfileStore.staminaName);
+// The game's own word for it: the config's English one (Waveplates, Sanity…), in another language the
+// sheet's `stamina.name` (플레이트), else that language's plain "stamina"
+const staminaName = computed(() => (locale.value === 'en' ? userProfileStore.staminaName : tUI('stamina.name')));
 const fill = (key) => tUI(key).replace('{name}', staminaName.value);
 
 const defaultValue = computed(() => {

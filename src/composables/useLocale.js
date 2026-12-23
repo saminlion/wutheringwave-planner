@@ -94,19 +94,18 @@ export function useLocale() {
   });
 
   const t = (key, category = 'ui', fallback = null) => {
-    const translations = currentTranslations.value;
-    const categoryData = translations[category];
-    if (!categoryData) return fallback || String(key);
-    const result = categoryData[String(key)] || fallback || String(key);
+    // '' is a fallback too: "show nothing" — it used to end at the key, and a card whose description
+    // the sheet leaves blank read "9402990060.desc"
+    const result = currentTranslations.value[category]?.[String(key)] || (fallback ?? String(key));
     // names come from the sheets, some with a stray space at the end; ui texts keep theirs (" kinds")
     return category === 'ui' || typeof result !== 'string' ? result : result.trim();
   };
 
-  const tCharacter = (gameId, fallback = '') => t(gameId, 'characters', fallback);
-  const tWeapon = (gameId, fallback = '') => t(gameId, 'weapons', fallback);
-  const tMaterial = (gameId, fallback = '') => t(gameId, 'materials', fallback);
+  const tCharacter = (gameId, fallback = null) => t(gameId, 'characters', fallback);
+  const tWeapon = (gameId, fallback = null) => t(gameId, 'weapons', fallback);
+  const tMaterial = (gameId, fallback = null) => t(gameId, 'materials', fallback);
   /** Events_i18n 탭의 eventID → 현재 언어 이름. 번역이 없으면 시트의 영어 이름을 그대로 씁니다. */
-  const tEvent = (eventId, fallback = '') => t(eventId, 'events', fallback);
+  const tEvent = (eventId, fallback = null) => t(eventId, 'events', fallback);
   const tUI = (key) => t(key, 'ui', key);
 
   const setLocale = async (newLocale) => {

@@ -2,7 +2,7 @@
     <div v-if="visible" class="ui-scrim dlg-scrim dialog-overlay" @click.self="closeDialog">
         <div class="ui-dialog ui dlg" role="dialog" aria-modal="true" :aria-label="characterName">
             <div class="ui-dialog-head dialog-header">
-                <img :src="character?.icon || ''" alt="" class="dlg-avatar" />
+                <img :src="character?.icon || ''" :data-name="characterName" alt="" class="dlg-avatar" />
                 <h2 class="dlg-name">{{ characterName }}</h2>
                 <div class="header-spacer ui-spacer"></div>
                 <MaxButton @click="setAllMax" />

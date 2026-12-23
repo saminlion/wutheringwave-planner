@@ -119,13 +119,23 @@ export function usePlannerModel() {
     if (locale.value === 'en') return '';
     const items = Object.values(byId.value).filter((m) => m.SubCategory === sub);
     if (items.length < 2 || new Set(items.map((m) => m.tier)).size !== items.length) return '';
-    const names = items.sort((a, b) => (a.tier || 0) - (b.tier || 0)).map((m) => label(m.game_id));
-    return commonSuffix(names) || names[0];
+    items.sort((a, b) => (a.tier || 0) - (b.tier || 0));
+    // (a tier still in English shares no word with the others: "초급 / 중급 무기 부품: 장식" name the line)
+    const names = items.map((m) => tMaterial(m.game_id, '')).filter(Boolean);
+    return names.length ? commonSuffix(names) || label(items[0].game_id) : '';
+  };
+  // A SubCategory that is all its category holds (Silver Palace's weeklyBoss → `skill_boss`) says no
+  // more than the category does: without a name of its own it goes by the category's
+  const onlyOneIn = (sub) => {
+    const cats = Object.entries(db.value).filter(([, items]) => Object.values(items || {}).some((m) => m?.SubCategory === sub));
+    if (cats.length !== 1 || !Object.values(cats[0][1]).every((m) => m?.SubCategory === sub)) return '';
+    const key = `category.${cats[0][0]}`;
+    return tUI(key) !== key ? tUI(key) : '';
   };
   const plainName = (name) => {
     const key = `category.${name}`;
     const t = tUI(key);
-    return t !== key ? t : lineName(name) || pretty(name);
+    return t !== key ? t : onlyOneIn(name) || lineName(name) || pretty(name);
   };
   // A Category's name goes through sectionName (it may borrow its SubCategory's); anything else
   // (a SubCategory, an estimate line) is its own translation
@@ -162,7 +172,16 @@ export function usePlannerModel() {
   const craftNeedsOf = (materials) => Object.fromEntries(Object.entries(materials || {})
     .filter(([id, qty]) => id !== 'processed' && !isExp(id) && qty > 0));
   const expValueOf = (inv, cat) => (expCats.value[cat] || []).reduce((s, it) => s + (Number(inv[it.id]) || 0) * it.value, 0);
-  const label = (id) => (isExp(id) ? catName(id) : tMaterial(id, fieldOf(id, 'label') || String(id)));
+  // The currency is all its category holds, so the heading and the coin are one name: whichever of the
+  // two the sheet translates (DNA only the coin, GFL2 only the category: "크레딧" stood over "쿠퍼")
+  const coinName = computed(() => {
+    const items = Object.values(db.value.credit || {});
+    if (items.length !== 1) return null;
+    const text = tUI('category.credit');
+    return { id: String(items[0].game_id), name: tMaterial(items[0].game_id, '') || (text !== 'category.credit' ? text : items[0].label) };
+  });
+  const label = (id) => (isExp(id) ? catName(id)
+    : String(id) === coinName.value?.id ? coinName.value.name : tMaterial(id, fieldOf(id, 'label') || String(id)));
 
   const charById = computed(() => Object.fromEntries(Object.values(gameStore.getData('characters') || {}).map((c) => [String(c.game_id), c])));
   const weapById = computed(() => Object.fromEntries(Object.values(gameStore.getData('weapons') || {}).map((w) => [String(w.game_id), w])));
@@ -369,6 +388,7 @@ export function usePlannerModel() {
   // `player_exp`), its name would say both: the words every item's name ends in say which one
   // ("Elementary / Advanced Cognitive Carrier" → "Cognitive Carrier").
   const sectionName = (cat, items) => {
+    if (cat === 'credit' && coinName.value) return coinName.value.name;
     const own = tUI(`category.${cat}`);
     if (own !== `category.${cat}`) return own;
     const list = Object.values(items || {});
@@ -387,7 +407,12 @@ export function usePlannerModel() {
     const label = sectionName(cat, items);
     return { key: cat, label, families: familiesOf(cat, items, label, true) };
   }).filter((s) => s.families.length));
-  const catalog = computed(() => Object.entries(db.value).flatMap(([cat, items]) => familiesOf(cat, items, sectionName(cat, items), false)));
+  // every material of the game, needed or not (the board's search)
+  const catalogSections = computed(() => Object.entries(db.value).map(([cat, items]) => {
+    const label = sectionName(cat, items);
+    return { key: cat, label, families: familiesOf(cat, items, label, false) };
+  }));
+  const catalog = computed(() => catalogSections.value.flatMap((s) => s.families));
 
   // who uses a family, with that goal's state for it (priority allocation)
   const usersOf = (fam) => calcGoals.value.map((g, gi) => {
@@ -638,7 +663,7 @@ export function usePlannerModel() {
     // data
     config, db, tiers, ratio, hasStamina, supportsDecomposition, inventory, byId, expCats, isExp, label, catName, sectionName, fill, hasOwnedSubstitute,
     goals, hiddenGoals, calcGoals, allGoals, perGoal, goalState, readyCount, total, totalEta, sectionEta, totalNeeds,
-    sections, catalog, usersOf, shortAfter, expValueOf, boxPlan, substitutePlan, craftSteps,
+    sections, catalog, catalogSections, usersOf, shortAfter, expValueOf, boxPlan, substitutePlan, craftSteps,
     // actions
     drafts, unsavedNote, openBoxes, moveGoal, removeGoal, setHidden, completionOf, completeGoal, validate, paidStock, diff,
     settingsOf, writeSettings, recalcGoal, goalOpOf, beginEdit, flushEdit, restartEdit, revertEntry,

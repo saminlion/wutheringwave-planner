@@ -2,20 +2,23 @@
   <div class="ui ui-page home-view">
     <PageHead :title="gameName">
       <template v-if="hasEvents" #actions>
-        <!-- Expands in place and folds back — it used to navigate away, which left
-             no control on screen to return to the 3-per-group summary. -->
-        <button
-          v-if="canExpand"
-          type="button"
-          class="ui-btn events-more"
-          :aria-expanded="expanded"
-          @click="expanded = !expanded"
-        >
-          <Icon :name="expanded ? 'chevronUp' : 'chevronDown'" />{{ expanded ? tUI('home.eventsLess') : tUI('home.eventsMore') }}
-        </button>
-        <router-link to="/timeline" class="ui-btn events-link">
-          <Icon name="gantt" />{{ tUI('nav.timeline') }}<Icon name="arrowRight" :size="14" />
-        </router-link>
+        <!-- one block: beside a long title on a phone both go to the next line, not only the last -->
+        <div class="head-acts">
+          <!-- Expands in place and folds back — it used to navigate away, which left
+               no control on screen to return to the 3-per-group summary. -->
+          <button
+            v-if="canExpand"
+            type="button"
+            class="ui-btn events-more"
+            :aria-expanded="expanded"
+            @click="expanded = !expanded"
+          >
+            <Icon :name="expanded ? 'chevronUp' : 'chevronDown'" />{{ expanded ? tUI('home.eventsLess') : tUI('home.eventsMore') }}
+          </button>
+          <router-link to="/timeline" class="ui-btn events-link">
+            <Icon name="gantt" />{{ tUI('nav.timeline') }}<Icon name="arrowRight" :size="14" />
+          </router-link>
+        </div>
       </template>
     </PageHead>
 
@@ -86,7 +89,7 @@ const gameName = computed(() => {
   if (!game) return tUI('nav.home');
   const key = `game.name.${game.id}`;
   const translated = tUI(key);
-  return translated && translated !== key ? translated : (game.displayName || game.name || tUI('nav.home'));
+  return translated && translated !== key ? translated : (game.name || game.displayName || tUI('nav.home'));
 });
 
 // Ongoing first (soonest deadline), topped up with upcoming so the widget is
@@ -114,6 +117,11 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.head-acts {
+  display: flex;
+  gap: 8px;
+}
+
 /* a link dressed as a button: the button's ink, not the link gold */
 .events-link {
   color: var(--ui-text);

@@ -3,7 +3,7 @@
     <div v-if="focusGoal" class="focus-bar">
       <!-- first, on the rail's side: the cursor comes from there -->
       <button class="fb-all" @click="ui.focusKey = null"><Icon name="arrowLeft" :size="15" /> {{ tUI('planner.focus.show_all') }}</button>
-      <img :src="focusGoal.icon" class="face" :class="focusGoal.type" alt="" />
+      <img :src="focusGoal.icon" :data-name="focusGoal.name" class="face" :class="focusGoal.type" alt="" />
       <b class="fb-name">{{ focusGoal.name }}</b>
       <span class="fb-desc">{{ tUI('planner.focus.desc') }}</span>
     </div>
@@ -23,9 +23,9 @@
       <div class="plan-steps">
         <span v-for="(s, i) in m.craftSteps" :key="i" class="plan-step" :title="`${m.label(s.fromId)} ×${s.fromQty} → ${m.label(s.toId)} ×${s.toQty}`">
           <Icon :name="s.type === 'decomposition' ? 'breakdown' : 'craft'" :size="13" :stroke="2.5" class="craft" />
-          <img :src="iconOf(s.fromId)" alt="" /><b>×{{ fmt(s.fromQty) }}</b>
+          <img :src="iconOf(s.fromId)" alt="" /><span class="ps-name">{{ m.label(s.fromId) }}</span><b>×{{ fmt(s.fromQty) }}</b>
           <Icon name="arrowRight" :size="13" class="muted" />
-          <img :src="iconOf(s.toId)" alt="" /><b class="ok">×{{ fmt(s.toQty) }}</b>
+          <img :src="iconOf(s.toId)" alt="" /><span class="ps-name">{{ m.label(s.toId) }}</span><b class="ok">×{{ fmt(s.toQty) }}</b>
         </span>
       </div>
     </details>
@@ -64,7 +64,7 @@
     <!-- every category has its own heading over its own cards; small ones stand side by side -->
     <div v-for="row in rows" :key="row.key" class="sec-row" :class="{ strip: row.strip }" :style="row.strip ? { '--tracks': cols * trackSet } : null">
     <section v-for="sec in row.secs" :key="sec.key" class="sec-box" :style="row.strip ? { gridColumn: `${sec.at * trackSet + 1} / ${sec.last ? -1 : `span ${sec.span * trackSet}`}` } : null">
-      <h3 class="sec" :data-sec="sec.key" :class="{ unused: sec.key === 'unused' }"><span>{{ sec.label }}<span v-if="sec.key === 'unused'" class="muted"> · {{ tUI('planner.board.unused_note') }}</span></span>
+      <h3 class="sec" :data-sec="sec.key"><span>{{ sec.label }}</span>
         <!-- the whole category's days, beside its name -->
         <span v-if="etaOfSection(sec).length" class="sec-est"><span v-for="p in etaOfSection(sec)" :key="p.icon" :title="p.title"><Icon :name="p.icon" :size="13" />{{ p.text }}</span></span>
         <span v-else-if="plain && sec.families[0]?.exp" class="sec-est">{{ compactNum(m.expValueOf(m.inventory, sec.key)) }} EXP</span></h3>
@@ -82,7 +82,7 @@
             <div v-if="!plain || named(fam, sec)" class="fam-head">
               <span v-if="named(fam, sec)" class="fam-name" :title="fam.label">{{ fam.label }}</span>
               <span v-else class="fam-need">{{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ needText(fam) }}</span>
-              <span v-if="!plain && !narrow(sec)" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" /><template v-if="named(fam, sec) || s.famState(fam).cls !== 'bad'">{{ s.famState(fam).text }}</template><b v-if="s.famState(fam).num">{{ fam.exp ? `-${compactNum(s.expShortOf(fam))}` : s.famState(fam).num }}</b></span>
+              <span v-if="!plain && !narrow(sec) && !fam.unused" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" /><template v-if="named(fam, sec) || s.famState(fam).cls !== 'bad'">{{ s.famState(fam).text }}</template><b v-if="s.famState(fam).num">{{ fam.exp ? `-${compactNum(s.expShortOf(fam))}` : s.famState(fam).num }}</b></span>
             </div>
           </div>
           <div class="fam-body">
@@ -114,18 +114,18 @@
           <div v-else class="users-bar">
             <span v-if="s.usersLabel(fam)" class="muted">{{ s.usersLabel(fam) }}</span>
             <span v-else class="fms">
-              <span v-for="u in m.usersOf(fam)" :key="u.key" class="fm"><img :src="u.icon" class="face-mini" :class="[u.type, u.ok ? 'ok' : 'bad', { me: u.key === ui.focusKey }]"
+              <span v-for="u in m.usersOf(fam)" :key="u.key" class="fm"><img :src="u.icon" :data-name="u.name" class="face-mini" :class="[u.type, u.ok ? 'ok' : 'bad', { me: u.key === ui.focusKey }]"
                     :alt="u.name + (u.ok ? ' ' + tUI('planner.state.enough') : ' ' + tUI('planner.state.short') + ' ' + u.shortText)" :title="u.name + (u.ok ? ' · ' + tUI('planner.state.enough') : ' · ' + tUI('planner.state.short') + ' ' + u.shortText)" /></span>
             </span>
-            <span class="ub-count" :class="s.badUsers(fam) ? 'bad' : 'ok'"><template v-if="s.badUsers(fam)">{{ tUI('planner.state.short') }}<b>{{ s.badUsers(fam) }}</b><span class="of">/{{ m.usersOf(fam).length }}</span></template><template v-else><Icon name="check" :size="13" :stroke="3" /> {{ tUI('planner.users.all_enough') }}</template></span>
+            <span class="ub-count" :class="s.badUsers(fam) ? 'bad' : 'ok'" :title="s.badUsers(fam) ? `${tUI('planner.state.short')} ${s.badUsers(fam)}/${m.usersOf(fam).length}` : null"><template v-if="s.badUsers(fam)"><template v-if="!(narrow(sec) && s.usersLabel(fam))">{{ tUI('planner.state.short') }}</template><b>{{ s.badUsers(fam) }}</b><span class="of">/{{ m.usersOf(fam).length }}</span></template><template v-else><Icon name="check" :size="13" :stroke="3" /> {{ tUI('planner.users.all_enough') }}</template></span>
           </div>
           </template>
         </article>
       </div>
       </template>
-      <p v-if="sec.more" class="muted more">{{ m.fill('planner.board.more_matches', { n: sec.more }) }}</p>
     </section>
     </div>
+    <p v-if="unusedMatches.more" class="muted more">{{ m.fill('planner.board.more_matches', { n: unusedMatches.more }) }}</p>
 
     <div v-if="editor" class="ed-scrim" @click="closeEditor()"></div>
     <MaterialEditor v-if="editor" ref="editorRef" :key="editor.fam.key" :fam="editor.fam" :start-id="editor.startId" :pos="editorStyle" :plain="plain"
@@ -209,14 +209,30 @@ const withBlocks = (sec) => ({
     ...(sec.folds || []).flatMap((f) => [{ key: f.key, fold: f }, ...(f.open && f.families.length ? [{ key: `${f.key}:cards`, foldKey: f.key, families: f.families }] : [])]),
   ],
 });
-// searching also reaches materials no goal uses (to record stock picked up anyway)
+// searching also reaches materials no goal uses (to record stock picked up anyway): { category: cards }
 const UNUSED_MAX = 24;
 const unusedMatches = computed(() => {
   const q = ui.query.trim().toLowerCase();
-  if (!q || props.mode !== 'planner') return [];
+  const byCat = {};
+  let n = 0;
+  if (!q || props.mode !== 'planner') return { byCat, more: 0 };
   const used = new Set(m.sections.flatMap((sec) => sec.families.map((f) => f.key)));
-  return m.catalog.filter((f) => !used.has(f.key) && matches(f, q)).map((f) => ({ ...f, unused: true }));
+  m.catalogSections.forEach((sec) => sec.families.filter((f) => !used.has(f.key) && matches(f, q)).forEach((f) => {
+    n += 1;
+    if (n <= UNUSED_MAX) (byCat[sec.key] ||= []).push({ ...f, unused: true });
+  }));
+  return { byCat, more: Math.max(0, n - UNUSED_MAX) };
 });
+// They stand under their own category like every other card, after the ones a goal uses (they were
+// one list of common, boss and gathering materials under "not used by any goal")
+const withUnused = (list) => {
+  const { byCat } = unusedMatches.value;
+  if (!Object.keys(byCat).length) return list;
+  return m.catalogSections.map((sec) => {
+    const shownSec = list.find((s) => s.key === sec.key);
+    return { ...sec, ...shownSec, families: [...(shownSec?.families || []), ...(byCat[sec.key] || [])] };
+  }).filter((sec) => sec.families.length);
+};
 // ── the rows ──
 // Card columns the board has room for: the same sums as the grids' auto-fill in planner.css (a card
 // column is two 147px tracks in the Planner, four 64px tile tracks in the Inventory, 12px gaps)
@@ -239,18 +255,15 @@ const isTwo = (fam) => fam.items.length > 4 && !isWide(fam);
 // several single materials and nothing wider: two to a card column
 const narrow = (sec) => !plain.value && sec.families.length > 1 && sec.families.every((f) => f.single);
 const columnsOf = (sec) => {
-  if (sec.key === 'unused' || sec.folds?.length || sec.families.some(isWide)) return Infinity;
+  if (sec.folds?.length || sec.families.some(isWide)) return Infinity;
   if (narrow(sec)) return Math.ceil(sec.families.length / 2);
   return sec.families.reduce((n, f) => n + (plain.value && isTwo(f) ? 2 : 1), 0);
 };
 const rows = computed(() => {
-  const out = [...visibleSections.value];
-  const un = unusedMatches.value;
-  if (un.length) out.push({ key: 'unused', label: m.fill('planner.board.unused', { n: un.length }), families: un.slice(0, UNUSED_MAX), more: Math.max(0, un.length - UNUSED_MAX) });
-  return boardRows(out.map(withBlocks), cols.value, columnsOf);
+  return boardRows(withUnused(visibleSections.value).map(withBlocks), cols.value, columnsOf);
 });
 // (while searching the cards are only a part of the category, so its total would mislead)
-const etaOfSection = (sec) => (plain.value || focusGoal.value || ui.query.trim() || sec.key === 'unused' ? [] : m.sectionEta(sec));
+const etaOfSection = (sec) => (plain.value || focusGoal.value || ui.query.trim() ? [] : m.sectionEta(sec));
 // a card named like the heading over it (coins, an EXP kind) doesn't say it twice
 const named = (fam, sec) => fam.label !== sec.label || !(plain.value || (sec.families.length === 1 && (fam.single || fam.exp)));
 const needText = (fam) => (fam.exp ? `${compactNum(s.expNeed(fam))} EXP` : compactNum((focusGoal.value ? focusGoal.value.materials : m.totalNeeds)[fam.items[0].id] || 0));

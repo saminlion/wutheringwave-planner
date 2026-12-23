@@ -2,7 +2,7 @@
     <div v-if="visible" class="ui-scrim dlg-scrim dialog-overlay" @click.self="closeDialog">
         <div class="ui-dialog ui dlg dlg-narrow" role="dialog" aria-modal="true" :aria-label="weaponName">
             <div class="ui-dialog-head dialog-header">
-                <img :src="weapon?.icon || ''" alt="" class="dlg-avatar weapon" />
+                <img :src="weapon?.icon || ''" :data-name="weaponName" alt="" class="dlg-avatar weapon" />
                 <h2 class="dlg-name">{{ weaponName }}</h2>
                 <div class="header-spacer ui-spacer"></div>
                 <MaxButton @click="setAllMax" />

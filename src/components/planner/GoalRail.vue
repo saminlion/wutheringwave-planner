@@ -22,7 +22,7 @@
           <div class="goal-main" role="gridcell">
           <span class="handle" aria-hidden="true" @pointerdown.stop="startDrag($event, gi)" @click.stop><Icon name="grip" :size="16" /></span>
           <span class="prio">{{ gi + 1 }}</span>
-          <img v-if="g.icon" :src="g.icon" class="face" :class="g.type" :alt="g.type === 'weapon' ? tUI('planner.weapon') : tUI('planner.character')" />
+          <img v-if="g.icon" :src="g.icon" :data-name="g.name" class="face" :class="g.type" :alt="g.type === 'weapon' ? tUI('planner.weapon') : tUI('planner.character')" />
           <span v-else class="face" :class="g.type"></span>
           <div class="ginfo">
             <!-- line 1: name + how many kinds are short (right-aligned: the counts form one column) -->
@@ -65,7 +65,7 @@
         </button>
         <ul v-if="ui.hiddenOpen" class="hidden-list">
           <li v-for="g in m.hiddenGoals" :key="g.key">
-            <img v-if="g.icon" :src="g.icon" class="face" :class="g.type" alt="" />
+            <img v-if="g.icon" :src="g.icon" :data-name="g.name" class="face" :class="g.type" alt="" />
             <span class="gname" :title="g.name">{{ g.name }}</span>
             <button class="mini-btn" :aria-label="act(g, 'planner.rail.reveal')" @click="reveal(g.key)">{{ tUI('planner.rail.reveal') }}</button>
             <button class="mini-btn danger" :aria-label="act(g, 'planner.rail.delete')" @click="remove(g.key)">{{ tUI('planner.rail.delete') }}</button>
@@ -80,7 +80,7 @@
     <div v-if="done" class="dm-scrim" @click="closeDone"></div>
     <div v-if="done" class="done-menu" role="dialog" :aria-label="m.fill('planner.done.title', { name: done.goal.name })" :style="{ top: donePos.top + 'px', left: donePos.left + 'px' }"
          @keydown.esc.stop="closeDone" @keydown.tab="trapDone">
-      <div class="dm-head"><img :src="done.goal.icon" class="face" :class="done.goal.type" alt="" /><b>{{ m.fill('planner.done.title', { name: done.goal.name }) }}</b></div>
+      <div class="dm-head"><img :src="done.goal.icon" :data-name="done.goal.name" class="face" :class="done.goal.type" alt="" /><b>{{ m.fill('planner.done.title', { name: done.goal.name }) }}</b></div>
       <div v-if="m.unsavedNote()" class="dm-opt off">
         <b><Icon name="lock" :size="14" /> {{ tUI('planner.done.deduct') }}</b><span class="dm-sub">{{ m.unsavedNote() }}</span>
       </div>

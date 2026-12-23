@@ -27,7 +27,7 @@
       </button>
       <button v-if="scrolledPastSearch" class="find-btn" :aria-label="tUI('planner.search_label')" @click="toSearch"><Icon name="search" :size="18" /></button>
       <button v-if="focusGoal" class="focus-chip" @click="ui.focusKey = null">
-        <img :src="focusGoal.icon" class="face" :class="focusGoal.type" alt="" /><span class="fc-name">{{ focusGoal.name }}</span><Icon name="x" :size="16" class="x" />
+        <img :src="focusGoal.icon" :data-name="focusGoal.name" class="face" :class="focusGoal.type" alt="" /><span class="fc-name">{{ focusGoal.name }}</span><Icon name="x" :size="16" class="x" />
       </button>
     </div>
 

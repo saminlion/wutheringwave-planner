@@ -130,6 +130,40 @@ describe.each(supportedGames.map((g) => g.id))('headings over the materials — 
     checkHeadings('one goal');
   });
 
+  it('Planner search: what no goal needs stands under its own category too, and is found', async () => {
+    seed(1);
+    await open(PlannerView);
+    const m = wrapper.vm.$.setupState.m;
+    // a letter many names hold, so that several categories answer, needed and not
+    const names = Object.values(m.db).flatMap((items) => Object.values(items)).map((x) => m.label(x.game_id));
+    const count = {};
+    names.forEach((n) => new Set(n.replace(/[^가-힣a-z]/gi, '')).forEach((c) => { count[c] = (count[c] || 0) + 1; }));
+    const query = Object.entries(count).sort((x, y) => y[1] - x[1])[0][0];
+    await wrapper.find('.pl-head input.search').setValue(query);
+    await nextTick();
+    checkHeadings(`search "${query}"`);
+  });
+
+  it('the estimate says "days · runs · stamina" as the cards do, and no stage for what no stage drops', async () => {
+    seed(3);
+    await open(PlannerView);
+    await wrapper.find('.summary').trigger('click');
+    const rows = wrapper.findAll('.est-row');
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((r) => {
+      const runs = r.find('.er-runs');
+      if (runs.exists() && current.game.config.stamina?.dailyLimit) expect(runs.element.parentElement.textContent.trim()).toMatch(/^(~[\d,]+일|[\d,]+주) · [\d,]+회 · 스태미나 [\d,]+$/);
+      if (r.find('.estimate-unobtainable').exists()) expect(r.find('.estimate-note').exists(), r.text()).toBe(false);
+    });
+  });
+
+  it('the currency is called the same in its heading and on its card', async () => {
+    await open(InventoryView);
+    const m = wrapper.vm.$.setupState.m;
+    const [coin] = Object.values(m.db.credit);
+    expect(m.sectionName('credit', m.db.credit)).toBe(m.label(coin.game_id));
+  });
+
   it('Inventory: one category under each heading, every category there', async () => {
     await open(InventoryView);
     expect(checkHeadings('inventory')).toHaveLength(Object.keys(current.game.getData('materials')).length);

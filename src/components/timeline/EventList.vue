@@ -11,7 +11,7 @@
       <div class="group-head">
         <h2 class="group-title">
           {{ group.label }}
-          <span class="ui-badge group-count">{{ group.items.length }}</span>
+          <span class="ui-badge group-count">{{ group.total }}</span>
         </h2>
         <!-- One toggle for the whole list, on the first heading (normally Ongoing):
              a per-group button ended up far below the ongoing cards. -->
@@ -145,7 +145,9 @@ const showToggle = computed(() => props.collapsible && hiddenCount.value > 0);
 
 const groups = computed(() => {
   const byStatus = { ongoing: [], upcoming: [], tba: [], ended: [] };
+  const totals = { ongoing: 0, upcoming: 0, tba: 0, ended: 0 };
   for (const event of props.events) {
+    totals[event.status] += 1;
     if (simplifying.value && isSimplifiedAway(event)) continue;
     byStatus[event.status]?.push(event);
   }
@@ -158,13 +160,12 @@ const groups = computed(() => {
 
   const showEnded = props.showEnded && !props.compact;
 
+  // `total` heads the group: how many there are, not how many cards the limit or View less leaves
+  // (the home page said "Ongoing 3" with 21 running)
+  const group = (key) => ({ key, label: tUI(`timeline.${key}`), items: applyLimit(byStatus[key]), total: totals[key] });
   return [
-    { key: 'ongoing', label: tUI('timeline.ongoing'), items: applyLimit(byStatus.ongoing) },
-    { key: 'upcoming', label: tUI('timeline.upcoming'), items: applyLimit(byStatus.upcoming) },
-    { key: 'tba', label: tUI('timeline.tba'), items: applyLimit(byStatus.tba) },
-    ...(showEnded
-      ? [{ key: 'ended', label: tUI('timeline.ended'), items: applyLimit(byStatus.ended) }]
-      : []),
+    ...['ongoing', 'upcoming', 'tba'].map(group),
+    ...(showEnded ? [group('ended')] : []),
   ].filter((group) => group.items.length > 0);
 });
 

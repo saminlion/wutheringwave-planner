@@ -66,17 +66,15 @@ export const setGradientStyle = (rawData, isBorder = false) => {
     rarityColor: rarityColors[rawData.rarity],
   });
 
+  // Rarity into element colour, or (a weapon has none) into its own dark shade like the material
+  // tiles. No white stop: it showed as a white band behind every see-through portrait and icon.
   if (!isBorder) {
-    if (rawData.element) {
-      const elementColor = elementColors[rawData.element] || '#808080';
-      return {
-        backgroundImage: `linear-gradient(180deg, ${rarityColors[rawData.rarity] || '#808080'} 40%, #FFFFFF 1%, ${elementColor} 59%)`,
-      };
-    } else {
-      return {
-        backgroundImage: `linear-gradient(180deg, ${rarityColors[rawData.rarity] || '#808080'} 60%, #FFFFFF 1%)`,
-      };
-    }
+    const rarity = rarityColors[rawData.rarity] || '#808080';
+    return {
+      backgroundImage: rawData.element
+        ? `linear-gradient(180deg, ${rarity} 40%, ${elementColors[rawData.element] || '#808080'} 59%)`
+        : `linear-gradient(160deg, ${rarity}, color-mix(in srgb, ${rarity} 45%, #14161c))`,
+    };
   } else {
     if (rawData.element) {
       const elementColor = elementColors[rawData.element] || '#808080';

@@ -22,6 +22,7 @@ import { useGameRegistryStore } from './store/gameRegistry';
 import { initCloudSync } from './services/cloudSync';
 import { initImageCache } from './services/imageCache';
 import { measureScrollbar } from './utils/scrollbar';
+import { hideBrokenImages } from './utils/brokenImages';
 
 const app = createApp(App);
 
@@ -57,6 +58,7 @@ app.use(Toast, {
 });
 
 measureScrollbar(); // --ui-sbw, before the first paint
+hideBrokenImages();
 app.mount('#app');
 
 // Google Drive sync — inert until the user signs in once in Settings

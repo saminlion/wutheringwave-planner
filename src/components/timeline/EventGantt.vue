@@ -62,7 +62,7 @@
       </span>
     </div>
 
-    <div ref="scroller" class="gantt-scroll">
+    <div ref="scroller" class="gantt-scroll" :style="{ '--seen': `${seenLeft}px` }" @scroll.passive="onScroll">
       <div class="gantt-canvas" :style="{ width: `${canvasWidth}px` }">
         <!-- Month header -->
         <div class="axis-months">
@@ -106,6 +106,8 @@
           >
             <span class="today-dot" />
           </div>
+          <!-- over the bars only a trace of it: the line at full strength ran through their names -->
+          <div v-if="todayLeft !== null" class="today-line over" :style="{ left: `${todayLeft}px` }" />
 
           <template v-for="track in tracks" :key="track.key">
             <!-- the row spans the canvas so the label can stick to the visible left edge -->
@@ -125,11 +127,13 @@
               :style="{
                 left: `${barLeft(event)}px`,
                 width: `${barWidth(event)}px`,
+                '--from': `${barLeft(event)}px`,
+                '--to': `${barLeft(event) + barWidth(event)}px`,
                 height: `${barHeight}px`,
                 top: `${track.top + TRACK_HEADER + event.lane * (barHeight + BAR_GAP)}px`,
                 ...tintStyle(event),
               }"
-              :title="`${event.name}\n${formatRange(event)}`"
+              :title="[event.name, event.description, formatRange(event)].filter(Boolean).join('\n')"
             >
               <component
                 :is="event.sourceUrl ? 'a' : 'span'"
@@ -138,13 +142,16 @@
                 :target="event.sourceUrl ? '_blank' : null"
                 :rel="event.sourceUrl ? 'noopener noreferrer' : null"
               >
-                <EventCover
-                  class="bar-cover"
-                  :src="event.cover"
-                  :alt="event.name"
-                  :color="event.color"
-                />
-                <span class="bar-name">{{ event.name }}</span>
+                <!-- sticks to the visible left edge: a bar that started weeks ago still says what it is -->
+                <span class="bar-stick">
+                  <EventCover
+                    class="bar-cover"
+                    :src="event.cover"
+                    :alt="event.name"
+                    :color="event.color"
+                  />
+                  <span class="bar-name">{{ event.name }}</span>
+                </span>
               </component>
               <button
                 type="button"
@@ -414,6 +421,10 @@ function scrollToToday() {
   el.scrollTo({ left: Math.max(0, x - el.clientWidth / 3), behavior: 'smooth' });
 }
 
+/** How far the chart is scrolled: a bar's label may only be as wide as the part of the bar on screen. */
+const seenLeft = ref(0);
+const onScroll = (e) => { seenLeft.value = Math.round(e.target.scrollLeft); };
+
 onMounted(async () => {
   await nextTick();
   scrollToToday();
@@ -617,8 +628,13 @@ a.chip-link:hover .chip-name {
   width: 2px;
   margin-left: -1px;
   background: var(--ui-accent-fill);
-  z-index: 3;
+  z-index: 1;
   pointer-events: none;
+}
+
+.today-line.over {
+  z-index: 3;
+  opacity: 0.3;
 }
 
 .today-dot {
@@ -665,7 +681,7 @@ a.chip-link:hover .chip-name {
   display: flex;
   align-items: stretch;
   border-radius: 8px;
-  overflow: hidden;
+  overflow: clip; /* not hidden: that would be the label's scroll box and break its sticky */
   white-space: nowrap;
   background: var(--ui-band);
   outline: 1px solid var(--ui-line-2);
@@ -702,13 +718,25 @@ a.chip-link:hover .chip-name {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 6px;
+  align-items: stretch;
   color: var(--ui-text);
   font-weight: 600;
   text-decoration: none;
+  overflow: clip;
+}
+
+.bar-stick {
+  position: sticky;
+  left: 0;
+  min-width: 0;
+  /* the part of the bar still on screen, less the tick: a bar about to scroll off cuts the end of its
+     name ("Undefined S…"), never the start ("…ctrum") */
+  max-width: max(0px, calc(var(--to) - max(var(--from), var(--seen, 0px)) - var(--tick, 38px)));
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
 }
 
 .bar-link:focus-visible {
@@ -755,6 +783,7 @@ a.bar-link:hover .bar-name {
 }
 
 /* A narrow bar has no room for the icon or the tick — the tooltip still names it. */
+.gantt-bar.is-narrow { --tick: 2px; }
 .gantt-bar.is-narrow .bar-check,
 .gantt-bar.is-narrow .bar-cover {
   display: none;
@@ -776,5 +805,7 @@ a.bar-link:hover .bar-name {
   .bar-check {
     width: 44px;
   }
+
+  .gantt-bar:not(.is-narrow) { --tick: 46px; }
 }
 </style>

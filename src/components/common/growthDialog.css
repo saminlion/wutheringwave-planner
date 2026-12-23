@@ -13,7 +13,8 @@
 .dlg .ui-dialog-head { flex: none; gap: 12px; }
 .dlg .ui-dialog-head .header-spacer { flex: 1; }
 .dlg .dlg-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--ui-band); }
-.dlg .dlg-avatar.weapon { border-radius: 8px; object-fit: contain; box-shadow: inset 0 0 0 1px var(--ui-line-2); }
+.dlg .dlg-avatar[data-broken] { display: none; } /* no gap before the name */
+.dlg .dlg-avatar.weapon { border-radius: 8px; background: var(--ui-weapon); object-fit: contain; box-shadow: inset 0 0 0 1px var(--ui-line-2); }
 .dlg .dlg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dlg .dlg-tabs { flex: none; padding: 0 4px; }
 .dlg .ui-dialog-body { padding: 16px calc(16px - var(--ui-sbw, 0px)) 16px 16px; }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { reactive, nextTick } from 'vue';
@@ -215,5 +216,18 @@ describe('goal Complete', () => {
     });
     expect(s.attributes).toEqual({ attribute_1: false, attribute_2: false });
     expect(s.attributeLevel).toEqual({ current_level: 2, target_level: 2 });
+  });
+});
+
+describe('on a phone', () => {
+  // (no layout here to measure, so the rules are read: a rule that puts something from the second column on
+  // outranked the phone's "whole row" one, and Endfield's and NTE's skill names were crushed to a letter)
+  it('every cell takes the whole row, a row’s only control too', () => {
+    const css = readFileSync('src/components/common/SkillTable.vue', 'utf8').split('<style>')[1].replace(/\/\*[\s\S]*?\*\//g, '');
+    const [wide, phone] = css.split('@container (max-width: 460px)');
+    const placed = [...wide.matchAll(/([^{}]+)\{([^}]*grid-column:\s*2[^}]*)\}/g)].map((m) => m[1].trim());
+    expect(placed).toContain('.skt-cell.only');
+    const whole = [...phone.matchAll(/([^{}]+)\{([^}]*grid-column:\s*1 \/ -1[^}]*)\}/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
+    placed.forEach((selector) => expect(whole).toContain(selector));
   });
 });

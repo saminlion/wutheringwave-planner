@@ -114,7 +114,7 @@ const set = (cell, type, value) => {
 .skt-arr { color: var(--skt-muted); }
 .skt-max { min-width: 22px; font-size: 13px; color: var(--skt-muted); }
 .skt-dots { display: inline-flex; gap: 4px; min-width: 24px; }
-.skt-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--skt-input-line); }
+.skt-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--skt-input-line); }
 .skt-dot.own { background: var(--skt-text-2); border-color: var(--skt-text-2); }
 .skt-dot.plan { border: 2px solid var(--skt-accent); background: var(--skt-accent-soft); }
 
@@ -125,7 +125,8 @@ const set = (cell, type, value) => {
   .skt-ch { display: none; }
   .skt-nm { grid-column: 1 / -1; min-height: 0; padding-top: 12px; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 8px; }
   .skt-nm.child .skt-sub { padding-left: 0; }
-  .skt-cell { grid-column: 1 / -1; min-height: 52px; }
+  /* `.only` too: its `2 / -1` outranks a plain .skt-cell and made extra columns that crushed the names */
+  .skt-cell, .skt-cell.only { grid-column: 1 / -1; min-height: 52px; }
   .skt-tag { display: inline-block; width: 64px; font-size: 13px; color: var(--skt-muted); }
   .skt-sel { height: 44px; }
 }

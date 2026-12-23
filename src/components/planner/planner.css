@@ -9,6 +9,8 @@
  * control borders 1.4.11 (3:1).
  */
 .pl {
+  word-break: keep-all; /* Korean wraps between words */
+  overflow-wrap: break-word;
   color: var(--ui-text);
   text-align: left;
   font-size: 14px;
@@ -52,13 +54,14 @@
 .pl .sheet-row, .pl .find-btn, .pl .sheet-go, .pl .ed-grab { display: none; }
 
 /* ── estimate breakdown (opens from the summary) ── */
-.pl .est-panel { margin: -4px 0 14px; padding: 10px 12px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; }
+.pl .est-panel { margin: 0 0 14px; padding: 10px 12px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; }
 .pl .est-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
 .pl .est-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 16px; }
 .pl .est-row { display: grid; grid-template-columns: 28px minmax(90px, 0.8fr) minmax(0, 1.6fr); gap: 8px; align-items: center; min-height: 34px; padding: 3px 6px; border-radius: 6px; background: var(--ui-panel-2); font-size: 13px; }
 .pl .est-row img { width: 28px; height: 28px; object-fit: contain; }
-.pl .er-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl .er-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+.pl .er-name { font-weight: 600; line-height: 1.25; } /* two lines rather than cut */
+.pl .er-val { padding-left: 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+.pl .er-val .tier-estimate, .pl .er-val .tier-total { flex-basis: 100%; } /* one line per tier, the total under them */
 .pl .est-row.noroute .er-val { color: var(--ui-muted); }
 .pl .estimate-note { color: var(--ui-warn-ink); font-size: 12px; }
 .pl .estimate-unobtainable { color: var(--ui-muted); }
@@ -101,7 +104,7 @@
 .pl .handle { display: flex; align-items: center; justify-content: center; width: 24px; min-height: 36px; margin: -6px 0 -6px -4px; cursor: grab; color: var(--ui-muted); touch-action: none; }
 .pl .prio { color: var(--ui-muted); font-size: 12px; min-width: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .pl .face { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--ui-band); flex: none; display: inline-block; }
-.pl .face.weapon { object-fit: contain; border-radius: 7px; background: var(--ui-band); box-shadow: inset 0 0 0 1px var(--ui-line-2); }
+.pl .face.weapon { object-fit: contain; border-radius: 7px; background: var(--ui-weapon); box-shadow: inset 0 0 0 1px var(--ui-line-2); }
 .pl .compact .face { width: 26px; height: 26px; }
 .pl .compact .goal-main { min-height: 34px; padding: 3px 8px; }
 .pl .ginfo { flex: 1; min-width: 0; }
@@ -114,8 +117,10 @@
 .pl .gtop b, .pl .gstate b { font-weight: 700; }
 .pl .gstate { margin-top: 1px; font-size: 12.5px; line-height: 18px; display: flex; column-gap: 8px; color: var(--ui-muted); }
 .pl .gstate .part { flex: none; display: inline-flex; align-items: center; white-space: nowrap; }
-/* one line always, so a row is as tall selected as not: the last part gives way (its title has it all) */
+/* one line: the last part gives way (its title has it all). The selected row has Complete beside it and
+   wraps instead, so "no route: 9 kinds" is never cut to its first words */
 .pl .gstate .part:last-child { flex: 0 1 auto; min-width: 0; }
+.pl .goal.focused .gstate { flex-wrap: wrap; }
 .pl .eta-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pl .gstate .part .ic { margin-right: 2px; color: var(--ui-muted); }
 .pl .gstate .part.ok, .pl .gstate .part.ok .ic { color: var(--ui-ok); font-weight: 600; }
@@ -192,6 +197,9 @@
 .pl .plan-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .pl .plan-step { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 8px; background: var(--ui-panel-2); border: 1px solid var(--ui-line); font-size: 13px; font-variant-numeric: tabular-nums; }
 .pl .plan-step img, .pl .plan-row img { width: 28px; height: 28px; object-fit: contain; }
+/* a step is read by its pictures; one that didn't load is replaced by the material's name */
+.pl .plan-step .ps-name, .pl .plan-step img[data-broken] { display: none; }
+.pl .plan-step img[data-broken] + .ps-name { display: inline; }
 .pl .plan-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .pl .plan-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 4px 8px; border-radius: 8px; background: var(--ui-panel-2); }
 .pl .pr-name { font-weight: 600; }
@@ -216,7 +224,6 @@
 .pl .sec-est > span { display: inline-flex; align-items: center; gap: 4px; }
 .pl .sec-est .ic { color: var(--ui-muted); }
 .pl .legend + .sec-row, .pl .focus-bar + .sec-row, .pl .plan-panel + .sec-row { margin-top: 18px; }
-.pl .sec.unused { color: var(--ui-text-2); }
 .pl .more { margin: 8px 0 0; font-size: 13px; }
 /* each card spans four rows of the cards grid (name · tiles · farming time · users) and uses them as its own
    rows, so those lines start at the same y in every card of a grid row and the cards end on the same
@@ -289,7 +296,7 @@
 .pl .fms { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .pl .face-mini { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--ui-band); border: 2px solid var(--ui-bad); display: inline-block; }
 .pl .face-mini.ok { border: 1px solid var(--ui-line-2); opacity: .5; }
-.pl .face-mini.weapon { object-fit: contain; border-radius: 6px; }
+.pl .face-mini.weapon { object-fit: contain; border-radius: 6px; background: var(--ui-weapon); }
 .pl .face-mini.me { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .pl .fm { display: inline-flex; }
 .pl .ub-count { grid-column: 2; display: inline-flex; align-items: center; white-space: nowrap; color: var(--ui-muted); }
@@ -444,14 +451,19 @@
 /* ── phone: one column; the rail is a full-screen sheet opened from a button ── */
 @media (max-width: 700px) {
   .pl .pl-head { position: static; gap: 8px; padding: 0 0 10px; }
-  .pl .pl-head h1 { display: none; }
+  .pl .pl-head h1 { display: none; } /* the summary is the Planner's title */
+  .pl.inventory .pl-head h1 { display: block; line-height: 44px; }
+  .pl.inventory .pl-head .summary { width: auto; }
   .pl .summary { width: 100%; font-size: 12px; gap: 4px 8px; }
   .pl .summary .scope { flex-basis: 100%; }
   .pl .spacer { display: none; }
+  .pl kbd { display: none; } /* no keyboard to press */
   .pl .search { flex: 1; width: auto; min-width: 0; }
   .pl .search, .pl .log-btn, .pl .sheet-btn, .pl .find-btn, .pl .check { min-height: 44px; }
   .pl .find-btn { display: grid; place-items: center; flex: none; width: 44px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; color: var(--ui-text-2); }
   .pl .est-list { grid-template-columns: 1fr; }
+  .pl .est-row { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 2.2fr); }
+  .pl .er-val { padding-left: 0; }
   .pl .sheet-row { position: sticky; top: var(--pl-top, 0px); z-index: 15; display: flex; gap: 8px; padding: 8px 12px; margin: 0 -12px 10px; background: var(--bg, #f5f5f7); border-bottom: 1px solid var(--ui-line); box-shadow: 0 6px 12px #0003; }
   .pl .sheet-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; font-weight: 600; white-space: nowrap; }
   .pl .sheet-btn .caret { margin-left: auto; }

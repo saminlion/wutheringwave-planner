@@ -18,6 +18,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { reportMaterialIdChanges } from './lib/materialIdChanges.js';
 import { transformBoxes, materialGroupExpander } from './lib/boxes.js';
+import { eventCategory } from './lib/eventCategory.js';
 import { parseCSV } from './lib/csv.js';
 import { uniqueKey } from './lib/uniqueKey.js';
 import { transformFarmingRates } from './lib/farmingRates.js';
@@ -683,7 +684,8 @@ function transformI18n(rows, lang) {
  *                 auto-generated from name+startDate when both are blank
  *   name        - required — the only required column
  *   description - optional blurb shown on cards
- *   category    - "banner" or "event" (defaults to "event")
+ *   category    - what kind of event: any kind of "banner" goes to the banner track, the rest
+ *                 (Login, Combat, Double… or blank) to the event track
  *   cover       - full image URL; blank falls back to a color tile in the UI
  *   color       - hex accent color (defaults to #667eea)
  *   sourceUrl   - link to the official announcement
@@ -735,7 +737,7 @@ function transformEvents(rows) {
       console.log(`    Event has no schedule yet, syncing as TBA: ${name}`);
     }
 
-    const category = get('category').toLowerCase() === 'banner' ? 'banner' : 'event';
+    const category = eventCategory(get('category'));
     const utcOffsetRaw = get('utcoffset');
     const utcOffset = utcOffsetRaw === '' ? 8 : Number(utcOffsetRaw);
 

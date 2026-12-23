@@ -35,6 +35,7 @@
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';
+import { createEventText } from '@/services/eventText';
 import { loadFromStorage, saveToStorage } from '@/utils/storage';
 import logger from '@/utils/logger';
 
@@ -155,7 +156,7 @@ export function useEvents(options = {}) {
   const { tickMs = 60000 } = options;
   const gameStore = useGameStore();
   // Event names live in the `Events_i18n` sheet tab, keyed by the same id.
-  const { tEvent } = useLocale();
+  const { tEvent, tUI, tCharacter, tWeapon } = useLocale();
 
   // Ticks so "ongoing/ended" and progress bars stay live without a reload.
   const now = ref(Date.now());
@@ -216,6 +217,11 @@ export function useEvents(options = {}) {
    */
   const allEvents = computed(() => {
     const result = [];
+    const game = gameStore.currentGame;
+    const text = createEventText({ tUI, named: [
+      { items: game?.getData?.('weapons'), t: tWeapon },
+      { items: game?.getData?.('characters'), t: tCharacter },
+    ] });
 
     for (const row of rawEvents.value) {
       const utcOffset = row.utcOffset ?? DEFAULT_UTC_OFFSET;
@@ -241,9 +247,10 @@ export function useEvents(options = {}) {
       result.push({
         ...row,
         id,
-        // Falls back to the sheet's English text while a ko row is still blank.
-        name: tEvent(id, row.name ?? ''),
-        description: tEvent(`${id}.desc`, row.description ?? ''),
+        // While a ko row is still blank: what the sheet translates elsewhere (services/eventText.js),
+        // else its English text. A blank description stays blank.
+        name: tEvent(id, '') || text.name(row.name) || row.name,
+        description: tEvent(`${id}.desc`, '') || text.description(row.description) || row.description || '',
         category: row.category === 'banner' ? 'banner' : 'event',
         cover: row.cover || '',
         color: row.color || '#667eea',
