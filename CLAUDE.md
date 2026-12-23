@@ -468,8 +468,9 @@ When a sheet renames a type, update the config value to match.
   every load (boot, game switch, cloud download) re-derives them from the current game data. A
   material that was missing or a placeholder when the goal was added picks up the synced id/icon
   without re-saving the goal. Goals whose character/weapon or settings are gone (or a weapon with no
-  rarity) are kept as saved. `PlannerView` calls it again on mount, since `App.vue` hydrates *after*
-  the child view's `onMounted` on a direct load. Tested in `tests/store/planner-recalculate.test.js`.
+  rarity) are kept as saved. `App.vue` hydrates planner, inventory and profile **in its setup, before any page
+  is set up** (it used to wait for the locale files: a number saved until then was lost to the load
+  that followed); `PlannerView` recalculates again on mount for changes made on other pages. Tested in `tests/store/planner-recalculate.test.js`.
 - `characterSettings{}` - Per-character level/skill configurations
 - `weaponSettings{}` - Per-weapon level configurations
 - Storage keys: `wwplanner_goals_${gameId}`, `wwplanner_character_${gameId}`, `wwplanner_weapon_${gameId}`
@@ -482,10 +483,10 @@ When a sheet renames a type, update the config value to match.
 - `InventoryView` is the Planner's material board in `mode="inventory"` (`.mats.plain`, editor
   `plain`): **every** material of the game and **the stock only** — no shortage bands, goals,
   crafting or estimate (the Planner's job); the head counts owned kinds, an EXP card shows its owned
-  EXP. Every change goes through the same undo / change log (`usePlannerPage`, `UndoToast`).
+  EXP. Same unsaved numbers, Save, undo and change log as the Planner (below).
 - **Its editor edits the owned count itself**, not what was received (that is the Planner's box):
-  one box a row, filled with the count and selected; type over it, Enter saves and goes on, Tab next.
-  Blank or Esc keeps the count, `0` clears it, anything but a whole number from 0 is refused
+  one box a row, filled with the count and selected; type over it, Enter / Tab next, **Save** applies.
+  Blank keeps the count, `0` clears it, anything but a whole number from 0 is refused
   (`parseTotal`). While typing the row shows `50 → 0`. It opens two card columns wide from the
   clicked tile's column line, its row level with the tile; a long group scrolls inside.
 - **One set of tile columns for the whole page** (`.mats.plain .cards`, in fours; `subgrid` down to the
@@ -672,21 +673,35 @@ One look for the whole app — the Planner page set it, every page and dialog fo
 - **Colour roles** (one meaning each): gold accent = selected / focus / primary action only ·
   red = shortage / danger · sky = crafting · green = enough / ready / done. Text 4.5:1 in both
   themes (gold fill takes `--ui-accent-ink`, never white).
+- **Same lines on every page** (measured): page edges = the header's edges, the h1's centre and the
+  first block's top at the same height on all pages — a page adds no margin of its own above or below
+  its head. The header band itself spans the window (`App.vue`).
+- **Scrollbars**: a scrolling box subtracts `--ui-sbw` (a thin scrollbar's width, measured at boot by
+  `src/utils/scrollbar.js`) from its right padding, so its content ends on the same line whether the
+  bar takes space or not.
 - **Page**: root `<div class="ui ui-page …">`, first child `<PageHead :title>`
   (`src/components/common/PageHead.vue`: 20px title, a summary slot, actions on the right). Pages use
   the full width of `main` — no centred narrow columns — so every page's head starts on the
-  header's left edge. Groups of panels: `.ui-grid` of `.ui-panel` (+ `.ui-panel-head`).
+  header's left edge. Groups of panels: `.ui-grid` of `.ui-panel` (+ `.ui-panel-head`). Settings is one CSS grid with
+  named areas (1 / 2 / 3 columns, `:has()` variants for games without stages or stamina), so panels in
+  a row share their top and bottom.
 - **Controls** (inside `.ui` the old global button/input/h1 styles are reset): `.ui-btn`
   (`primary` / `go` / `danger` / `quiet` / `icon` / `sm`), `.ui-chip` with `aria-pressed` for
   filters, `.ui-seg` for one-of-few, `.ui-tabs` with `aria-selected`, `.ui-input` / `.ui-select` /
   `.ui-search`, `.ui-check`, `.ui-badge` (`ok` / `bad` / `accent` / `craft` / `warn`), `.ui-empty`,
   `.ui-note`. Dialogs: `.ui-scrim > .ui-dialog.ui > .ui-dialog-head / -body / -foot` (a bottom
   sheet on a phone).
+- **Growth dialogs**: mounted at the page's root, **never inside `.pl`** — `.pl .art` is the board's
+  64px tile and made the dialog's 48px tiles overlap (2026-12-23; it only showed when the dialog was
+  opened from the Planner, so check a dialog from every page that opens it). The page calls
+  `useDialogKeys(open, close)` (`src/composables/useDialogKeys.js`): focus goes into the dialog, Tab
+  stays in it, Esc closes it (not while a confirm is open) and focus returns.
 - **Sizes**: body 14px, secondary 12.5–13px, nothing under 12px. Controls 36px at a desktop (chips
   and `.ui-btn.sm` 32px), 44px on a phone (ui.css does it for these classes). Icons 16–18px.
 - **CSS order**: `main.js` imports `style.css` and `ui.css` before `App.vue` / the router, so a
   component's own rule wins a tie with ui.css (it used to load after every view and win instead).
-- **Icons**: `src/components/common/Icon.vue` (one SVG stroke set) only. No emoji, no
+- **Icons**: `src/components/common/Icon.vue` (one SVG stroke set) only. An action whose icon isn't
+  obvious (hide, edit, to top…) is a word, not an icon with a tooltip. No emoji, no
   `<i class="fas …">` (no icon font is loaded — they render blank).
 - **Materials**: the 64px tile (planner, inventory) or `.ui-item` (48px) in dialogs. Never an input
   inside a tile: a click opens an editor.
@@ -704,18 +719,22 @@ everything is derived from the data (Category / SubCategory / tier / value / rar
 ```
 src/views/PlannerView.vue                 # page shell: head, toast + undo, growth dialogs, Tab Complete
 src/composables/usePlannerModel.js        # everything the page computes and does (provide('planner'))
-src/composables/usePlannerPage.js         # view state, undo toast, ⌘Z, `/`, sticky offsets (Planner + Inventory)
-src/composables/usePlannerHistory.js      # undo stack + change log
+src/composables/useStockDrafts.js         # stock numbers typed but not saved (whole app), Save / Cancel
+src/composables/useViewState.js           # what the user set on a page, kept
+src/components/common/StockSave.vue       # Cancel + Save: the editor's foot and …
+src/components/common/StockSaveBar.vue    # … the floating bar (App.vue, every page), ⌘S / ⌘Enter
+src/composables/usePlannerPage.js         # view state, undo toast, ⌘Z / ⇧⌘Z, `/`, sticky offsets (Planner + Inventory)
+src/composables/usePlannerHistory.js      # undo + redo stacks, change log
 src/composables/useTabComplete.js         # a growth dialog's tab Complete (Planner, Character, Weapon alike)
 src/composables/useMaterialStates.js      # card / tile / row states and wording
 src/services/plannerEstimates.js          # farming estimate (pure; whole plan and per goal)
 src/services/inventoryInput.js            # what a stock box accepts
-src/components/planner/GoalRail.vue       # goals in priority order, action strip, done menu
+src/components/planner/GoalRail.vue       # goals in priority order, the selected goal's actions, done menu
 src/components/planner/MaterialBoard.vue  # sections → cards → 64px tiles, plans, editor placement; mode="inventory" (every material, version folds)
 src/components/planner/MaterialEditor.vue # the editor one card opens
 src/components/planner/EstimatePanel.vue  # the breakdown behind the head summary
 src/components/planner/ChangeLog.vue      # the change log drawer
-src/components/planner/UndoToast.vue      # the newest change + Undo, opens the log
+src/components/planner/UndoToast.vue      # what just happened, for 8 s: Undo / Cancel undo, Log
 src/components/planner/planner.css        # every rule under .pl; light defaults, :root.dark .pl overrides
 ```
 
@@ -735,7 +754,11 @@ Returns one `reactive({...})` (read `m.total`, not `m.total.value`):
   come to one card each (credits, each EXP kind…) share one block where the first of them is,
   headed with their names joined. A heading is `category.<Category>`, else the translation of its
   only SubCategory (WW `weekly` → `category.weeklyboss`), else the key.
-- actions: `setOwned(id, n, 'add'|'set')`, `completeGoal(key, deduct)`, `moveGoal`, `removeGoal`,
+- `total.est.byCard` / `perGoal[key].est.byCard` — the farming time of each card (key = the card's
+  key: `<Category>::<SubCategory>`, the EXP category, a single material's id); `sectionEta(sec)` — a
+  heading's total, only when two or more of its cards have one.
+- `drafts` — `useStockDrafts()`; `unsavedNote()` — '' or why another stock change has to wait.
+- actions: `completeGoal(key, deduct)`, `moveGoal`, `removeGoal`,
   `setHidden`, `openBoxes`, `revertEntry`, `beginEdit`/`flushEdit` (one log entry per dialog session).
 
 ### Cards and tiles
@@ -743,7 +766,12 @@ Returns one `reactive({...})` (read `m.total`, not `m.total.value`):
 A tile is the item: 64px icon on its rarity colour, owned count on the icon, a band under it —
 red `-N` short (the engine's shortage, shortened like `-9.38M`), sky `⇈N` covered by crafting /
 breakdown, green ✓ enough, grey — not needed. Under the tiles, the goals that use the card: a red
-ring = still short for that goal, faded = enough. **No inputs on the board** (they shrank icons and
+ring = still short for that goal, faded = enough. Between them **how long the card takes to farm**
+(`.fam-est`, `estimateOf`: `~6 days · 34 runs · 1,360 stamina`, weeks for a weekly boss, "no route",
+or why not at this stage; nothing when nothing is short), and at the right end of the heading the
+category's total — hidden while searching or with one goal selected. The three parts of a card sit on
+subgrid rows, so they are level across a row of cards. A tile with a number waiting for Save shows
+it in gold on the icon (`→70`); its band stays the saved state's. **No inputs on the board** (they shrank icons and
 text); a click opens the editor. Card columns come in pairs so rows end on the board's right edge; a
 single material sharing a block with wider cards takes a whole card column too (`full`), or every
 card after it would sit off the page's column lines.
@@ -751,21 +779,70 @@ card after it would sit off the page's column lines.
 ### The editor (one card)
 
 Opens over the cards with the clicked tile's row level with it, cursor in that row's box:
-- the box is **what was just received**, added to the stock — `20` + Enter. `=339` overwrites the
-  total (the stock button with ✎ does the same with a mouse). There is **no mode toggle**.
+- the box is **what was just received**, added to the stock — `20`. `=339` sets the total (the stock
+  button with ✎ writes `=` + the count into the box, digits selected, and keeps the `=` while they are
+  replaced). There is **no mode toggle**.
+- **Typing never changes the stock; Save does** (next section).
 - `parseAdd` / `parseTotal`: commas and spaces ignored; blank = nothing to do (never 0); a received
   amount is a whole number from 1, a total from 0. Anything else (`0`, `-3`, `1.5`, `abc`) is
-  refused on its own row with the reason, and nothing is saved.
-- Enter saves and moves to the next box (last box → next card); Tab goes box 1 → 2 → 3 → … → close
-  and wraps (the stock buttons are `tabindex=-1`); Esc clears the box, a second Esc closes.
-- While typing, the row shows what Enter would do (`+20 → 70`, and the shortage before → after for
-  the whole plan or the focused goal).
+  refused on its own row with the reason.
+- Enter goes to the next box (last box → next card; last card → Save); Tab goes box 1 → 2 → 3 → … →
+  Cancel → Save → close and wraps (the stock buttons are `tabindex=-1`); Esc puts back what the box held
+  when it was entered, with nothing typed since it closes.
+- With a number typed, the row shows what Save would do (`+20 → 70`, and the shortage before → after
+  everything typed, for the whole plan or the focused goal).
+
+### Entering stock: typed everywhere, saved once (`useStockDrafts`)
+
+The user's rule (2026-12-23): fill in everything, then one **Save**; undo is the last resort. (Each
+Enter used to save on its own, and a slip meant working out how far back to undo.)
+- One text per material in the planner's syntax, shared by the Planner and the Inventory (whose box
+  writes `=70`), per game, in `gameplanner_stock_drafts` (a `DEVICE_KEYS` entry): leaving the page,
+  switching games or reloading neither loses nor applies it.
+- `save()` applies all of it as **one** change — one log entry ("Saved 4 materials", every difference
+  in `deltas`), one undo — and closes the editor. All or nothing: with a wrong number the button is
+  *Fix*, nothing is saved and `fixAt` opens the editor on that row (from another page: `/planner`).
+- `cancel()` drops everything typed; the bar offers *Bring them back* for 10 s.
+- **One Save on screen**: the editor's foot while it is open (`editing`), otherwise the gold-edged bar
+  bottom right, above the sync pill, on every page. ⌘S / ⌘Enter (Ctrl) save from anywhere but a dialog.
+- While something is unsaved, everything else that changes the stock waits (`unsavedNote()`): goal and
+  tab Complete, opening boxes, undo / redo, Revert. A typed total was read off the game with the stock
+  as it is now.
+- Tests: `tests/composables/stock-drafts.test.js`, and the editor flow in `planner-page.test.js`.
+
+### What the user set stays set (`useViewState`)
+
+A page's own `ref` is gone when its route is left, so **anything the user sets on a page belongs in
+`useViewState(name, defaults, { keep, perGame })`**: `device` (default) for how a page is shown (Short
+only, compact, breakdown, crafting plan, hidden goals, gantt zoom), `tab` for what was being looked at
+(searches, catalog filters per game, View all). Key `gameplanner_view_state` in localStorage /
+sessionStorage, not synced. Only the goal picked in the rail and open menus are let go. Saved
+*values* (stamina, stages) are the stores' job: `userProfile` reads the saved profile before its first use
+(`ensure`), or the next change would write defaults over it. The router restores the scroll position on
+back / forward. Tests: `tests/composables/view-state.test.js`, `tests/store/user-profile.test.js`.
 
 ### Goal rail
 
-Click = show only that goal's materials (Esc shows all). Drag the handle or use the action strip
-(top / up / down, Complete, edit, hide, delete); keyboard: ↑↓ select, Alt+↑↓ move, Enter edit,
-Delete remove. Complete opens two choices: **deduct the materials** (crafting / substitutes as the
+Click = show only that goal's materials and open the goal's actions **in the
+row itself, under its name, as words**: Edit · Hide · Delete · To top · ↑ · ↓ (phone: a 3×2 grid of
+44px buttons). There is no floating strip: it stood away from its goal, was icons only, and had a
+second Complete.
+- **Back to every goal** needs no trip across the page: the list's first row (`.rail-all`, pressed while
+  nothing is selected), the first button of the bar over the cards, the same goal again, Esc, or a click
+  on nothing — empty space, the title, the header's Planner link (`onBlank` in `PlannerView`; a click
+  that closes the editor or a menu does only that). Leaving the page lets the goal go too.
+- **One Complete per row**: always there when the goal is ready (green), otherwise only on the
+  selected row (outlined; it still offers "mark as done only"). It doesn't change the selection.
+- ↑ / ↓ keep the row under the cursor (the list scrolls, the rest is held as an offset until the
+  pointer leaves), so pressing again moves the same goal again. Drag the handle for longer moves.
+- An action is ignored for 350 ms after the click that opened the row (`guard`): a double click must
+  not press Hide. Tests wait for it.
+- Hide / Delete with the mouse clears the selection; from the keyboard it goes on to the next goal.
+- Keyboard: ↑↓ select, Alt+↑↓ move, Enter edit, H hide, Delete remove, Esc clear.
+- The done menu opens beside the pressed Complete; `.rail.asking` lifts the sticky rail above the
+  cards and the toast while it is open (it used to be painted under the cards).
+
+Complete opens two choices: **deduct the materials** (crafting / substitutes as the
 plan says; disabled with the missing list when the stock can't pay) or **mark as done only** (stock
 untouched). Either way current = target (`completedSettings`) and the goal moves to Hidden, from
 where it can be shown again or deleted. Tab Complete inside a growth dialog keeps its confirm dialog.
@@ -774,7 +851,7 @@ where it can be shown again or deleted. Tab Complete inside a growth dialog keep
 
 `src/components/catalog/` (`FilterChips`, `CatalogCard`, `useCatalog`, `catalog.css` under `.cat`):
 `PageHead` with the count and a name search (`/` focuses, Enter opens the first match), filter chip
-rows from `config.filters.*` (a row with only "All" is hidden; pressing a pressed chip = All; a chip
+rows from `config.filters.*` (search and filters are kept per game in the tab; a kept value the data no longer has goes back to All; a row with only "All" is hidden; pressing a pressed chip = All; a chip
 reads `filter.<gameId>.<value>` from the locales — WW's in the base locales, other games' from the
 sheet's i18n — else the config's English label), the
 cards as buttons with a gold check on anything already a goal (hidden goals too). The growth dialog
@@ -791,12 +868,18 @@ longer current. Tested in `tests/components/catalog-pages.test.js` and
 ### Undo and the change log
 
 Every change goes through `history.record()` before it is applied:
-- **undo** (`⌘Z` / `Ctrl+Z`, or the toast's button) puts back the inventory, the goals and the
-  settings of the touched goal as they were — in memory, up to 100 steps, per game. A box with
-  unsaved text undoes its own text first. Each step keeps a fingerprint of the state right after
+- **undo** (`⌘Z` / `Ctrl+Z`, the toast or the log) puts back the inventory, the goals and the
+  settings of the touched goal as they were — in memory, up to 100 steps, per game. In a text box ⌘Z
+  is the box's own. Each step keeps a fingerprint of the state right after
   it; when the stores no longer match (stock or goals changed on another page in between), the
   stack is dropped instead of wiping those changes (`dropStale`, also run on mount) and the toast
   points to the log.
+- **redo** (*Cancel undo* in the toast and on the undone entry in the log, `⇧⌘Z` / `Ctrl+Y`): puts back
+  what the undo removed, with its log entry, until the next change; `{ stale: true }` when the state
+  changed since the undo.
+- **the toast** tells what just happened for 8 s (longer under a moving cursor or with the focus),
+  bottom right above the sync pill and the Save bar (`--pl-lift`). Undo is a plain button there — gold is
+  Save's. *Log* is last, where Save was a moment ago: the second click of a double click must not undo.
 - **the log** (`gameplanner_planner_log_<gameId>`, newest 200, cloud-synced) lists each change
   with its stock difference; **Revert** undoes that one change only (later edits stay; a stock
   already spent below it stops at 0 and is named). For a Complete / dialog edit / tab Complete it
@@ -808,9 +891,10 @@ Every change goes through `history.record()` before it is applied:
   there would log the Complete a second time as an edit.
 
 Tests: `tests/components/planner-page.test.js` (real WW data: tiles, editor, Tab, undo, typo,
-focus, Complete, boxes, substitutes), `tests/components/planner-all-games.test.js` (every game
+focus, Save / Cancel / Fix, back to all goals, kept toggles, card times, one Complete per row, word actions, undo → cancel undo, dialog outside `.pl` + Esc, Complete,
+boxes, substitutes), `tests/components/planner-all-games.test.js` (every game
 renders), `tests/composables/planner-model.test.js` (priority, Complete deduct / mark-only, undo,
-revert), `tests/services/inventoryInput.test.js`. The estimate tests below run through the model.
+redo, revert), `tests/services/inventoryInput.test.js`. The estimate tests below run through the model.
 
 ---
 
@@ -975,8 +1059,8 @@ View preferences — the gantt/list tab plus both filter checkboxes — persist 
   cap with no way to open it — so the home widget passes `limit` and the timeline page passes
   `collapsible`.
 
-Fold state is deliberately not persisted: every visit starts folded, so the state before
-`View all` was pressed is always one click away.
+An opened list stays open in the tab (`useViewState`, `keep: 'tab'`) — going to another page and back
+must not undo what the user set; a new tab starts folded.
 
 > ⚠️ **Why the day/time split.** The sync reads the sheet through its CSV export, so it receives the
 > *displayed* string. A raw datetime cell exports in the sheet's locale format
@@ -1148,7 +1232,8 @@ src/services/cloudSync.js    → what to sync and when
   `syncedHash` + `cloudModifiedTime` in `cloudsync_meta` tell which side changed. One side →
   copy it; both → `conflict`, which the user resolves in Settings. A download rewrites
   localStorage and reloads the page, because every store hydrated at boot.
-- **Per-device keys are not synced:** theme, locale, current_game, timeline_prefs, inventory_groups (`DEVICE_KEYS`).
+- **Per-device keys are not synced:** theme, locale, current_game, timeline_prefs, inventory_groups, view_state,
+  stock_drafts (`DEVICE_KEYS`). An edit made while Drive is answering is re-checked before a download is applied.
 - `vercel.json` rewrites every non-`/api` path to `index.html` (history-mode router). Without it a
   direct load or refresh of `/settings`, `/planner`, … returned 404.
 
@@ -1289,6 +1374,13 @@ keeps the first row's key and stores later ones as `<key>_<game_id>`, with a `ke
 than one row` warning in the sync log — except when both rows are unreleased placeholders (`unknown`
 in type/element/weapon), which share a stand-in name on purpose. The app keys by game_id, so nothing else changes; a `key`
 column in the sheet still wins. Tested in `tests/services/uniqueKey.test.js`.
+
+### An event's description stops mid-sentence, or a locale file has sentences as keys
+The cell was typed with line breaks. The sync used to split the CSV into lines before reading the
+quotes, so such a cell ended at its first line and the rest became rows of their own (WW, 4 events,
+fixed 2026-12-23). `scripts/lib/csv.js` reads quotes across line breaks; the next sync repairs the
+locale files. Tested in `tests/services/csv.test.js`. Names with a stray space at the end are trimmed
+when shown (`useLocale` `t()`, every section but `ui`, whose texts carry spaces on purpose).
 
 ### Sync run failed with `! [rejected] master -> master (fetch first)`
 master moved while the sync ran. `sync-data.yml` now rebases onto it before pushing (3 tries) and

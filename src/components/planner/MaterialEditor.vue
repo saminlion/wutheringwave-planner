@@ -6,7 +6,7 @@
       <span class="ed-title"><b>{{ fam.label }}</b>
         <span v-if="!plain" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
         <span v-if="plain" class="ed-est">{{ tUI('inventory.editor.rows') }}</span>
-        <span v-if="!plain && estimateText" class="ed-est" :title="estimateTitle"><Icon :name="estimateIcon" :size="13" />{{ estimateText }}</span>
+        <span v-if="est" class="ed-est"><Icon :name="est.icon" :size="13" />{{ est.full }}</span>
       </span>
       <button class="ed-close" :aria-label="tUI('planner.editor.close')" @click="$emit('close')"><Icon name="x" :size="18" /></button>
     </div>
@@ -14,37 +14,31 @@
       <div v-if="!plain" class="ed-sub left">{{ fam.tiered ? tUI('planner.editor.rows_tiered') : fam.exp ? tUI('planner.editor.rows_exp') : tUI('planner.editor.rows') }}</div>
       <div v-if="!plain" class="ed-sub right">{{ m.fill('planner.editor.users', { n: users.length }) }} <span class="muted">· {{ tUI('planner.rail.by_priority') }}</span></div>
       <div class="ed-rows">
-        <div v-for="(it, i) in fam.items" :key="it.id" class="cell ed-row" :class="{ bumped: bumped === it.id }">
+        <div v-for="(it, i) in fam.items" :key="it.id" class="cell ed-row" :class="{ drafted: drafts.byId[it.id] }">
           <span class="art sm" :class="'r' + (it.rarity || 0)"><img :src="it.icon" alt="" /></span>
-          <!-- the Inventory: one box, the owned count itself (typed over, Enter saves) -->
+          <!-- the Inventory: one box, the owned count itself, typed over -->
           <div v-if="plain" class="ed-qty set">
             <input class="ed-add ed-set" :class="{ invalid: !!previews[it.id]?.err }" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off"
                    :aria-label="m.fill('inventory.editor.set_label', { name: it.label })" aria-describedby="pl-ed-hint" :data-id="it.id"
-                   :value="drafts[it.id] ?? fmt(m.inventory[it.id] || 0)" @input="drafts[it.id] = $event.target.value" @focus="onBoxFocus" @mouseup="onBoxMouseUp"
-                   @keydown.enter.prevent="commitNext(it.id, $event)" @blur="commitAdd(it.id)" @keydown.esc.stop="escBox(it.id, $event)" />
+                   :value="boxText(it.id)" @input="onType(it.id, $event)" @focus="onBoxFocus" @mouseup="onBoxMouseUp"
+                   @keydown.enter="onEnter(it.id, $event)" @blur="leaveBox(it.id)" @keydown.esc.stop="escBox(it.id)" />
           </div>
           <div v-else class="ed-qty">
-            <!-- the stock itself: a separate action that overwrites it. The button keeps its place (and
-                 the column its width) while the total box sits on top of it, so nothing in the row moves -->
-            <span class="own-slot">
-              <input v-if="totalEdit && totalEdit.id === it.id" v-model="totalEdit.text" class="ed-total" :class="{ invalid: !!previews[it.id]?.err }" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off"
-                     :aria-label="m.fill('planner.editor.total_label', { name: it.label })" :data-total="it.id"
-                     @focus="onBoxFocus" @mouseup="onBoxMouseUp" @keydown.enter.prevent="commitTotal(it.id, true)" @keydown.esc.stop.prevent="cancelTotal(it.id)" @blur="commitTotal(it.id, false)" />
-              <button class="ed-own" :class="{ hidden: totalEdit && totalEdit.id === it.id }" tabindex="-1" :data-own="it.id"
-                      :aria-label="m.fill('planner.editor.own_label', { name: it.label, n: fmt(m.inventory[it.id] || 0) })" :title="tUI('planner.editor.own_title')" @click="startTotal(it.id)">
-                <span class="own-txt"><span class="own-k">{{ tUI('planner.owned') }}</span><span class="own-n">{{ fmt(m.inventory[it.id] || 0) }}</span></span><span class="pen"><Icon name="pencil" :size="14" /></span>
-              </button>
-            </span>
+            <!-- the stock itself: pressing it puts "= the total" in the box beside it, to type over -->
+            <button class="ed-own" tabindex="-1" :data-own="it.id"
+                    :aria-label="m.fill('planner.editor.own_label', { name: it.label, n: fmt(m.inventory[it.id] || 0) })" :title="tUI('planner.editor.own_title')" @mousedown.prevent @click="startTotal(it.id)">
+              <span class="own-txt"><span class="own-k">{{ tUI('planner.owned') }}</span><span class="own-n">{{ fmt(m.inventory[it.id] || 0) }}</span></span><span class="pen"><Icon name="pencil" :size="14" /></span>
+            </button>
             <!-- the default: what was just received, added to the stock -->
-            <span class="add-slot"><Icon name="plus" :size="16" :stroke="2.5" class="add-mark" />
-              <input class="ed-add" :class="{ invalid: !!previews[it.id]?.err && !(totalEdit && totalEdit.id === it.id) }" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off"
+            <span class="add-slot"><Icon v-if="!isTotal(it.id)" name="plus" :size="16" :stroke="2.5" class="add-mark" />
+              <input class="ed-add" :class="{ invalid: !!previews[it.id]?.err, total: isTotal(it.id) }" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off"
                      :placeholder="tUI('planner.editor.received')" :aria-label="m.fill('planner.editor.add_label', { name: it.label, n: fmt(m.inventory[it.id] || 0) })" aria-describedby="pl-ed-hint" :data-id="it.id"
-                     :value="drafts[it.id] ?? ''" @input="drafts[it.id] = $event.target.value" @focus="onBoxFocus" @mouseup="onBoxMouseUp"
-                     @keydown.enter.prevent="commitNext(it.id, $event)" @blur="commitAdd(it.id)" @keydown.esc.stop="escBox(it.id, $event)" /></span>
+                     :value="boxText(it.id)" @input="onType(it.id, $event)" @focus="onBoxFocus" @mouseup="onBoxMouseUp"
+                     @keydown.enter="onEnter(it.id, $event)" @blur="leaveBox(it.id)" @keydown.esc.stop="escBox(it.id)" /></span>
           </div>
           <div class="ed-name">
             <div class="ed-label"><b v-if="fam.tiered" class="tier-chip">{{ s.tierName(it, i) }}</b><b v-else-if="fam.exp" class="tier-chip">×{{ shortValue(it.value) }}</b> {{ it.label }}</div>
-            <!-- while typing, these two reserved lines show what Enter would do (nothing moves) -->
+            <!-- with a number typed, these two reserved lines show what Save would do (nothing moves) -->
             <div class="ed-need" :class="{ live: previews[it.id] }">
               <template v-if="previews[it.id]"><b :class="previews[it.id].err ? 'bad' : 'live'">{{ previews[it.id].head }}</b><span v-if="previews[it.id].drop" class="drop"> ({{ previews[it.id].drop }})</span></template>
               <template v-else>
@@ -52,7 +46,6 @@
                 <template v-else-if="fam.exp">{{ fmt(it.value) }} EXP</template>
                 <template v-else-if="fam.unused">{{ tUI('planner.users.none') }}</template>
                 <template v-else>{{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ fmt(focusGoal ? focusGoal.materials[it.id] || 0 : m.totalNeeds[it.id] || 0) }} · <StateMark :st="s.cellState(it.id)" /></template>
-                <button v-if="recent && recent.id === it.id" class="cell-undo" tabindex="-1" :title="m.fill('planner.editor.undo_title', { key: undoKey })" @click="doUndo"><Icon name="undo" :size="13" /> {{ fmt(recent.prev) }}</button>
               </template>
             </div>
             <div v-if="!plain" class="ed-flow" :class="{ live: previews[it.id] }" :title="previews[it.id]?.sub || s.flow(fam, it.id, i)">{{ (previews[it.id] ? previews[it.id].sub : (!fam.unused ? s.flow(fam, it.id, i) : '')) || ' ' }}</div>
@@ -73,9 +66,13 @@
         </li>
       </ul>
     </div>
-    <div v-if="plain" id="pl-ed-hint" class="ed-hint">{{ tUI('inventory.editor.hint') }}</div>
-    <div v-else-if="coarse" id="pl-ed-hint" class="ed-hint">{{ tUI('planner.editor.hint_touch_1') }} <Icon name="pencil" :size="12" /> {{ tUI('planner.editor.hint_touch_2') }}</div>
-    <div v-else id="pl-ed-hint" class="ed-hint"><b>20</b> {{ tUI('planner.editor.hint_add') }} · <b>=339</b> {{ tUI('planner.editor.hint_set') }} (<Icon name="pencil" :size="12" /> {{ tUI('planner.editor.hint_click') }}) · {{ tUI('planner.editor.hint_keys') }}</div>
+    <!-- nothing above changes the stock: Save does, for every card typed into so far -->
+    <div class="ed-foot">
+      <div v-if="plain" id="pl-ed-hint" class="ed-hint">{{ tUI('inventory.editor.hint') }}</div>
+      <div v-else-if="coarse" id="pl-ed-hint" class="ed-hint">{{ tUI('planner.editor.hint_touch_1') }} <Icon name="pencil" :size="12" /></div>
+      <div v-else id="pl-ed-hint" class="ed-hint"><b>20</b> {{ tUI('planner.editor.hint_add') }} · <b>=339</b> {{ tUI('planner.editor.hint_set') }} (<Icon name="pencil" :size="12" />) · {{ tUI('planner.editor.hint_keys') }}</div>
+      <StockSave><span v-if="elsewhere" class="ed-elsewhere">{{ m.fill('planner.save.elsewhere', { n: elsewhere }) }}</span></StockSave>
+    </div>
   </div>
 </template>
 
@@ -84,17 +81,17 @@ import { computed, h, inject, nextTick, onBeforeUnmount, onMounted, reactive, re
 import { useLocale } from '@/composables/useLocale';
 import { fmt, compactNum } from '@/composables/usePlannerModel';
 import { useMaterialStates } from '@/composables/useMaterialStates';
-import { parseAdd, parseTotal } from '@/services/inventoryInput';
-import { noteText } from '@/services/plannerEstimates';
 import Icon from '@/components/common/Icon.vue';
+import StockSave from '@/components/common/StockSave.vue';
 import { attrValue } from '@/utils/attrValue';
 
-// plain: the Inventory's editor — the stock and what Enter does to it, nothing about the plan
+// plain: the Inventory's editor — the stock and what Save does to it, nothing about the plan
 const props = defineProps({ fam: { type: Object, required: true }, startId: { type: String, default: '' }, pos: { type: Object, default: () => ({}) }, plain: { type: Boolean, default: false } });
-const emit = defineEmits(['close', 'step', 'focused', 'committed']);
+const emit = defineEmits(['close', 'step', 'focused']);
 
 const m = inject('planner');
-const { ui, focusGoal, say, doUndo, undoKey } = inject('plannerUi');
+const { ui, focusGoal } = inject('plannerUi');
+const drafts = m.drafts;
 const { tUI } = useLocale();
 const s = useMaterialStates(m, focusGoal);
 const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
@@ -111,48 +108,33 @@ StateMark.props = ['st'];
 
 const users = computed(() => m.usersOf(props.fam));
 
-// ── the family's farming estimate (whole plan, or the focused goal's own) ──
-const subOf = computed(() => (props.fam.exp ? props.fam.key : props.fam.tiered ? props.fam.sub : m.byId[props.fam.items[0].id]?.SubCategory));
-const est = computed(() => {
-  const e = focusGoal.value ? m.perGoal[focusGoal.value.key]?.est : m.total.est;
-  return e?.bySub?.[subOf.value] || null;
-});
-const estimateIcon = computed(() => (est.value?.noRoute ? 'leaf' : est.value?.weekly ? 'crown' : 'calendar'));
-const estimateText = computed(() => {
-  const e = est.value;
-  if (!e) return '';
-  if (e.noRoute) {
-    const key = e.unobtainableSource ? `final.unobtainable.${e.unobtainableSource}` : 'final.unobtainable';
-    return tUI(key) !== key ? tUI(key) : tUI('final.unobtainable');
-  }
-  if (e.blocked) return noteText(e.note, tUI);
-  const parts = [m.fill('planner.est.runs', { n: fmt(Number(e.run) || 0) })];
-  if (m.hasStamina && e.resin) parts.push(m.fill('planner.est.stamina', { n: fmt(e.resin) }));
-  if (m.hasStamina && e.date) parts.push(m.fill(e.weekly ? 'planner.eta.weeks' : 'planner.eta.days', { n: e.date }));
-  return parts.join(' · ');
-});
-const estimateTitle = computed(() => {
-  const e = est.value;
-  if (!e) return '';
-  const shared = props.fam.single ? m.fill('planner.est.shared', { name: m.catName(subOf.value) }) : '';
-  return [shared, e.note && !e.blocked ? noteText(e.note, tUI) : ''].filter(Boolean).join(' · ');
+// the family's farming estimate (whole plan, or the focused goal's own), as on its card
+const est = computed(() => (props.plain ? null : s.estimateOf(props.fam)));
+
+// ── the boxes: what is typed goes to the shared drafts (useStockDrafts) and nowhere else until Save.
+//    Planner: `20` = received, `=339` = the new total. Inventory (plain): the owned count, typed over ──
+const live = ref(null); // the box being typed in: { id, text, shown + before (its text and draft when entered), total }
+const boxText = (id) => {
+  if (live.value?.id === id) return live.value.text;
+  const d = drafts.byId[id];
+  if (!props.plain) return d?.text ?? '';
+  if (!d) return fmt(m.inventory[id] || 0);
+  return d.err ? d.text.replace(/^=/, '') : fmt(d.to);
+};
+const isTotal = (id) => boxText(id).trim().startsWith('=');
+const elsewhere = computed(() => {
+  const here = new Set(props.fam.items.map((it) => it.id));
+  return drafts.changes.filter((d) => !here.has(d.id)).length;
 });
 
-// ── drafts: the box is what was just received (added); "=N" or the stock button overwrites.
-//    In the Inventory (plain) the one box is the owned count: its text, typed over ──
-const drafts = reactive({});
-const totalEdit = ref(null); // { id, text } while the stock of one row is overwritten
-const bumped = ref(null);
-let bumpTimer = null;
-const flashRow = (id) => { bumped.value = id; clearTimeout(bumpTimer); bumpTimer = setTimeout(() => { bumped.value = null; }, 600); emit('committed', id); };
-
+// the shortages once everything typed is saved: one plan run for all the rows
+const afterSave = computed(() => m.shortAfter(drafts.stockAfterSave, focusGoal.value?.key || null));
 // what saving would change, in the same unit as the card header (whole plan, or the focused goal)
-const effectLine = (id, next) => {
+const effectLine = (id) => {
   const fam = props.fam;
   if (fam.unused) return tUI('planner.preview.unused');
-  const fk = focusGoal.value?.key || null;
-  const after = m.shortAfter({ ...m.inventory, [id]: next }, fk);
-  const scope = fk ? tUI('planner.this_goal') + ' ' : '';
+  const after = afterSave.value;
+  const scope = focusGoal.value ? tUI('planner.this_goal') + ' ' : '';
   const ok = tUI('planner.preview.enough');
   if (fam.exp) {
     const a = s.expShortOf(fam);
@@ -168,86 +150,56 @@ const effectLine = (id, next) => {
   const b = after.shortages[id] || 0;
   return a || b ? `${scope}${tUI('planner.state.short')} ${fmt(a)} → ${b ? fmt(b) : ok}` : `${scope}${tUI('planner.preview.still_enough')}`;
 };
-const overwritePreview = (id, n, cur) => (n === cur
-  ? { head: m.fill('planner.preview.same', { n: fmt(cur) }), sub: tUI('planner.preview.no_change') }
-  : { head: m.fill('planner.preview.set', { n: fmt(n) }), drop: n < cur ? fmt(n - cur) : '', sub: effectLine(id, n) });
-// the Inventory's box: blank or unchanged = nothing to do; else a total from 0
-const clean = (t) => String(t ?? '').replace(/[,\s]/g, '');
-const parseSet = (id) => {
-  const t = drafts[id];
-  if (t === undefined || !clean(t)) return { empty: true };
-  const p = parseTotal(t);
-  if (p.err) return p;
-  return p.n === (Number(m.inventory[id]) || 0) ? { empty: true } : p;
-};
-const draftErr = (id) => (props.plain ? parseSet(id).err : parseAdd(drafts[id]).err);
 const previewOf = (id) => {
-  const cur = Number(m.inventory[id]) || 0;
-  if (props.plain) {
-    const p = parseSet(id);
-    if (p.empty) return null;
-    if (p.err) return { err: true, head: tUI(p.err) };
-    return { head: `${fmt(cur)} → ${fmt(p.n)}`, drop: p.n < cur ? fmt(p.n - cur) : '' };
-  }
-  if (totalEdit.value?.id === id) {
-    const p = parseTotal(totalEdit.value.text);
-    if (p.err) return { err: true, head: tUI(p.err), sub: tUI('planner.preview.cant_enter') };
-    return overwritePreview(id, p.n, cur);
-  }
-  const p = parseAdd(drafts[id]);
-  if (p.empty) return null;
-  if (p.err) return { err: true, head: tUI(p.err), sub: tUI('planner.preview.not_saved') };
-  if ('set' in p) return overwritePreview(id, p.set, cur);
-  return { head: m.fill('planner.preview.add', { n: fmt(p.n), to: fmt(cur + p.n) }), sub: effectLine(id, cur + p.n) };
+  const d = drafts.byId[id];
+  if (!d) return null;
+  if (d.err) return { err: true, head: tUI(d.err), sub: tUI('planner.preview.not_saved') };
+  if (props.plain) return d.to === d.from ? null : { head: `${fmt(d.from)} → ${fmt(d.to)}`, drop: d.to < d.from ? fmt(d.to - d.from) : '' };
+  if (d.how === 'add') return { head: m.fill('planner.preview.add', { n: fmt(d.to - d.from), to: fmt(d.to) }), sub: effectLine(id) };
+  return d.to === d.from
+    ? { head: m.fill('planner.preview.same', { n: fmt(d.from) }), sub: tUI('planner.preview.no_change') }
+    : { head: m.fill('planner.preview.set', { n: fmt(d.to) }), drop: d.to < d.from ? fmt(d.to - d.from) : '', sub: effectLine(id) };
 };
-// one plan run per row with something typed, not one per template read
 const previews = computed(() => {
   const out = {};
   props.fam.items.forEach((it) => { const p = previewOf(it.id); if (p) out[it.id] = p; });
   return out;
 });
 
-// false = not saved (invalid): the text stays so the user sees why
-const commitAdd = (id) => {
-  if (props.plain) {
-    const p = parseSet(id);
-    if (p.err) return false;
-    delete drafts[id];
-    if (!p.empty && m.setOwned(id, p.n, 'set')) flashRow(id);
-    return true;
-  }
-  const p = parseAdd(drafts[id]);
-  if (p.empty) { delete drafts[id]; return true; }
-  if (p.err) return false;
-  delete drafts[id];
-  if ('set' in p) { if (m.setOwned(id, p.set, 'set')) flashRow(id); return true; }
-  if (m.setOwned(id, (Number(m.inventory[id]) || 0) + p.n, 'add')) flashRow(id);
-  return true;
-};
 const box = (sel) => document.querySelector(`.pl-editor ${sel}`);
+const draftOf = (id, text) => {
+  if (!props.plain) return text;
+  const n = text.trim().replace(/^=/, '');
+  return n ? `=${n}` : '';
+};
+const onType = (id, e) => {
+  const el = e.target;
+  if (live.value?.id !== id) enterBox(id);
+  let text = el.value;
+  // started from the stock button: the "=" stays, or deleting the digits would turn a total into an amount
+  if (live.value.total && !text.trim().startsWith('=')) { text = `=${text.trim()}`; el.value = text; el.setSelectionRange(text.length, text.length); }
+  live.value.text = text;
+  drafts.put(id, draftOf(id, text));
+};
+const enterBox = (id) => { const text = boxText(id); live.value = { id, text, shown: text, before: drafts.byId[id]?.text ?? '', total: false }; };
+const leaveBox = (id) => { if (live.value?.id === id) live.value = null; drafts.tidy(id); };
+/** Overwrite the total: "=339" in the box, its number selected. */
 const startTotal = (id) => {
-  totalEdit.value = { id, text: fmt(m.inventory[id] || 0) };
-  nextTick(() => { const el = box(`input[data-total="${attrValue(id)}"]`); el?.focus(); el?.select(); });
+  const el = box(`input.ed-add[data-id="${attrValue(id)}"]`);
+  if (!el) return;
+  el.focus();
+  if (!isTotal(id)) live.value.text = `=${fmt(m.inventory[id] || 0)}`;
+  live.value.total = true;
+  nextTick(() => { el._justFocused = false; setTimeout(() => el.setSelectionRange(1, el.value.length), 0); });
 };
-const commitTotal = (id, viaEnter) => {
-  if (totalEdit.value?.id !== id) return;
-  const p = parseTotal(totalEdit.value.text);
-  if (p.err) {
-    if (!viaEnter) { totalEdit.value = null; say(tUI('planner.preview.total_not_saved')); }
-    return;
-  }
-  totalEdit.value = null;
-  if (m.setOwned(id, p.n, 'set')) flashRow(id);
-  if (viaEnter) nextTick(() => box(`input.ed-add[data-id="${attrValue(id)}"]`)?.focus());
-};
-const cancelTotal = (id) => { totalEdit.value = null; nextTick(() => box(`input.ed-add[data-id="${attrValue(id)}"]`)?.focus()); };
 
 // A click after focus would drop the select-all and put the caret mid-number ("340" + "62" → 34,620),
 // so the mouseup that follows the focusing click keeps the selection
 const isPhone = () => window.innerWidth <= 700;
 const onBoxFocus = (e) => {
   const el = e.target;
-  if (el.dataset.id) emit('focused', el.dataset.id);
+  enterBox(el.dataset.id);
+  emit('focused', el.dataset.id);
   if (isPhone()) setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 50);
   el.select();
   el._justFocused = true;
@@ -255,31 +207,32 @@ const onBoxFocus = (e) => {
 };
 const onBoxMouseUp = (e) => { if (e.target._justFocused) { e.preventDefault(); e.target._justFocused = false; } };
 const addBoxes = () => [...document.querySelectorAll('.pl-editor input.ed-add')];
-const commitNext = (id, e) => {
-  if (!commitAdd(id)) return; // invalid: stay, the reason is on the same row
+/** Enter: on to the next box (⌘/Ctrl+Enter is Save, handled for the whole app). */
+const onEnter = (id, e) => {
+  if (e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  if (previews.value[id]?.err) return; // stay: the reason is on the same row
   const all = addBoxes();
   const i = all.indexOf(e.target);
   const d = e.shiftKey ? -1 : 1;
-  if (all[i + d]) { all[i + d].focus(); return; }
-  emit('step', d);
+  if (all[i + d]) all[i + d].focus();
+  else emit('step', d);
 };
-const escBox = (id, e) => {
-  if (props.plain && drafts[id] !== undefined) { delete drafts[id]; e.target.value = fmt(m.inventory[id] || 0); e.target.select(); return; }
-  if (drafts[id]) { delete drafts[id]; e.target.value = ''; return; }
-  emit('close'); // second Esc (nothing typed) closes
+/** Esc: the box goes back to what it held when it was entered; with nothing typed since, close. */
+const escBox = (id) => {
+  const l = live.value;
+  if (!l || l.text === l.shown) { emit('close'); return; }
+  drafts.put(id, l.before);
+  live.value = null;
+  enterBox(id);
+  nextTick(() => box(`input[data-id="${attrValue(id)}"]`)?.select());
 };
-// Tab goes through the received-amount boxes 1→2→3→4 and the close button, and stays in the editor
+// Tab goes through the boxes 1→2→3→4, Cancel, Save and the close button, and stays in the editor
 const trapTab = (e) => {
-  const f = [...document.querySelectorAll('.pl-editor input, .pl-editor .ed-close')];
+  const f = [...document.querySelectorAll('.pl-editor input, .pl-editor .ed-close, .pl-editor .stock-save button:not(:disabled)')];
   const i = f.indexOf(document.activeElement);
   if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 };
-
-// the row that was just changed offers its own undo, with the number it had
-const recent = computed(() => {
-  const t = m.history.top();
-  return t?.materialId && !t.revertOf ? { id: t.materialId, prev: Number(t.state.inventory[t.materialId]) || 0 } : null;
-});
 
 // ── phone: bottom sheet, lifted above the keyboard, swipe down to close ──
 const vv = reactive({ kb: 0, h: typeof window !== 'undefined' ? window.innerHeight : 800 });
@@ -296,16 +249,6 @@ const startSheetDrag = (e) => {
   window.addEventListener('pointerup', up, { once: true });
 };
 
-/** Save what is typed (blur commits), and say what could not be saved. */
-const flush = () => {
-  const a = document.activeElement;
-  if (a?.matches?.('.pl-editor input')) a.blur();
-  const bad = Object.keys(drafts).filter((k) => draftErr(k));
-  if (bad.length) say(m.fill('planner.preview.drafts_not_saved', { names: bad.map((k) => m.label(k)).join(', ') }));
-  Object.keys(drafts).forEach((k) => { delete drafts[k]; });
-  totalEdit.value = null;
-};
-const clearDrafts = () => { Object.keys(drafts).forEach((k) => { delete drafts[k]; }); };
 const focusRow = (id) => box(`input[data-id="${attrValue(id)}"]`)?.focus({ preventScroll: true });
-defineExpose({ focusRow, flush, clearDrafts });
+defineExpose({ focusRow });
 </script>

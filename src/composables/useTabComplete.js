@@ -46,6 +46,10 @@ export function useTabComplete(m, { target, onSettings, onDone } = {}) {
     const subject = target();
     if (!subject?.id) return false;
     const { type, id } = subject;
+    if (m.unsavedNote()) { // stock numbers typed on the Planner / Inventory and not saved yet
+      toast.info(m.unsavedNote(), { position: 'top-center', autoClose: 4000 });
+      return false;
+    }
     const goal = m.allGoals.find((g) => g.key === `${type}_${id}`);
     const filtered = Object.fromEntries(Object.entries(materials || {}).filter(([k, v]) => k !== 'processed' && v > 0));
     if (!Object.keys(filtered).length) {

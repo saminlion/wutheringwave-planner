@@ -18,6 +18,8 @@ import logger from '@/utils/logger';
  *   goals changed on another page, or another game's page, in between), putting the snapshot back
  *   would wipe those changes, so the stack is dropped instead (`dropStale`) and the log's
  *   per-entry Undo, which applies only that entry's difference, is what is left.
+ *   An undone change goes onto `redos` with the state it had left, so an undo pressed by mistake
+ *   can be taken back (`redo`) until the next change.
  * - `log` — what changed, newest first, at most MAX_LOG, kept in localStorage per game
  *   (`gameplanner_planner_log_<gameId>`, cloud-synced like the data it describes). Each entry
  *   carries its stock difference (`deltas`) and its goal change (`goalOp`), so one entry can be
@@ -42,6 +44,7 @@ const settingsKey = (type, id) => `${type}:${id}`;
 
 // One history per game, shared by every user of the composable on the page
 const stacks = {};
+const redos = {}; // undone changes, newest last: { item, state, base }
 const dropped = {}; // games whose stack dropStale() threw away, until the next change
 const logs = ref({});
 const version = ref(0); // bumps on every change, so computeds that read the stack update
@@ -61,6 +64,7 @@ const loadLog = (gameId) => {
 /** Forget the in-memory undo stacks and the loaded logs (tests; the stored logs stay). */
 export const resetPlannerHistory = () => {
   Object.keys(stacks).forEach((k) => { delete stacks[k]; });
+  Object.keys(redos).forEach((k) => { delete redos[k]; });
   Object.keys(dropped).forEach((k) => { delete dropped[k]; });
   logs.value = {};
   version.value += 1;
@@ -84,6 +88,7 @@ export function usePlannerHistory() {
   watch(() => gameStore.currentGameId, (id) => { loadLog(id); version.value += 1; });
 
   const stackOf = () => (stacks[gameId()] ||= []);
+  const redoOf = () => (redos[gameId()] ||= []);
   const logOf = () => logs.value[gameId()] || [];
   const nextSeq = () => Math.max(0, ...logOf().map((e) => e.seq || 0), ...stackOf().map((s) => s.seq || 0)) + 1;
 
@@ -126,6 +131,7 @@ export function usePlannerHistory() {
     const seq = nextSeq();
     const stack = stackOf();
     delete dropped[id];
+    redoOf().length = 0; // a new change: what was undone before it can't be put on top of it
     // the change before this one ended where this one starts (two changes can be recorded in
     // one go, before the first one's fingerprint below was taken)
     const prev = stack[stack.length - 1];
@@ -169,6 +175,8 @@ export function usePlannerHistory() {
    * here (another page edited the stock or the goals). Returns true when it did.
    */
   const dropStale = () => {
+    const undone = redoOf();
+    if (undone.length && undone[undone.length - 1].base !== fingerprint()) { undone.length = 0; version.value += 1; }
     const stack = stackOf();
     const last = stack[stack.length - 1];
     if (!last || last.after == null || last.after === fingerprint()) return false;
@@ -188,11 +196,35 @@ export function usePlannerHistory() {
     const stack = stackOf();
     const top = stack.pop();
     if (!top) return dropped[gameId()] ? { stale: true } : null;
+    const touched = Object.keys(top.state.settings || {}).map((key) => {
+      const [type, ...rest] = key.split(':');
+      return { type, id: rest.join(':') };
+    });
+    const state = snapshot(touched);
     restore(top.state);
+    redoOf().push({ item: top, state, base: fingerprint() });
     patchLog(top.seq, { undone: true });
     if (top.revertOf) patchLog(top.revertOf, { reverted: false });
     version.value += 1;
     return top;
+  };
+
+  /**
+   * Take back the newest undo: the change it removed is applied again, with its log entry.
+   * Returns that change, null when nothing was undone, or { stale: true } when the state changed
+   * since the undo.
+   */
+  const redo = () => {
+    const undone = redoOf();
+    if (!undone.length) return null;
+    if (undone[undone.length - 1].base !== fingerprint()) { undone.length = 0; version.value += 1; return { stale: true }; }
+    const { item, state } = undone.pop();
+    restore(state);
+    stackOf().push(item);
+    patchLog(item.seq, { undone: false });
+    if (item.revertOf) patchLog(item.revertOf, { reverted: true });
+    version.value += 1;
+    return item;
   };
 
   const top = () => {
@@ -203,6 +235,16 @@ export function usePlannerHistory() {
   const depth = () => {
     void version.value;
     return stackOf().length;
+  };
+  const redoDepth = () => {
+    void version.value;
+    return redoOf().length;
+  };
+  /** The change redo() would put back. */
+  const redoTop = () => {
+    void version.value;
+    const undone = redoOf();
+    return undone[undone.length - 1]?.item || null;
   };
   const log = () => {
     void version.value;
@@ -241,7 +283,7 @@ export function usePlannerHistory() {
     return { entry, clamped };
   };
 
-  return { record, undo, dropStale, revert, top, depth, log, snapshot, version };
+  return { record, undo, redo, dropStale, revert, top, depth, redoDepth, redoTop, log, snapshot, version };
 }
 
 export default usePlannerHistory;

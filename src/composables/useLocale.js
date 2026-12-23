@@ -96,8 +96,9 @@ export function useLocale() {
     const translations = currentTranslations.value;
     const categoryData = translations[category];
     if (!categoryData) return fallback || String(key);
-    const result = categoryData[String(key)];
-    return result || fallback || String(key);
+    const result = categoryData[String(key)] || fallback || String(key);
+    // names come from the sheets, some with a stray space at the end; ui texts keep theirs (" kinds")
+    return category === 'ui' || typeof result !== 'string' ? result : result.trim();
   };
 
   const tCharacter = (gameId, fallback = '') => t(gameId, 'characters', fallback);

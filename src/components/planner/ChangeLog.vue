@@ -16,7 +16,10 @@
           <div v-if="e.reverted" class="log-state">{{ tUI('planner.log.reverted') }}</div>
           <div v-else-if="e.undone" class="log-state">{{ m.fill('planner.log.undone', { key: undoKey }) }}</div>
         </div>
+        <!-- each change has its own way back; the newest thing taken back can be put back -->
         <button v-if="!e.reverted && !e.undone && !e.revertOf" class="log-revert" @click="revert(e.seq)">{{ tUI('planner.undo') }}</button>
+        <button v-else-if="e.undone && e.seq === m.history.redoTop()?.seq" class="log-revert back" @click="doRedo">{{ tUI('planner.redo') }}</button>
+        <button v-else-if="e.revertOf && !e.undone && e.seq === m.history.top()?.seq" class="log-revert back" @click="doUndo">{{ tUI('planner.redo') }}</button>
       </li>
     </ul>
   </aside>
@@ -29,7 +32,7 @@ import { fmt } from '@/composables/usePlannerModel';
 
 defineEmits(['close']);
 const m = inject('planner');
-const { say, undoKey } = inject('plannerUi');
+const { say, undoKey, doUndo, doRedo } = inject('plannerUi');
 const { tUI } = useLocale();
 
 const query = ref('');
@@ -51,6 +54,7 @@ const filtered = computed(() => {
   return log.filter((e) => e.label.toLowerCase().includes(q) || Object.keys(e.deltas || {}).some((id) => m.label(id).toLowerCase().includes(q)));
 });
 const revert = (seq) => {
+  if (m.unsavedNote()) { say(m.unsavedNote()); return; }
   const res = m.revertEntry(seq);
   if (!res) return;
   const clamped = res.clamped.map((id) => m.label(id)).join(', ');

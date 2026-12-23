@@ -42,6 +42,7 @@ import { getGame } from '@/games';
 import { useInventoryStore } from '@/store/inventory';
 import { usePlannerStore } from '@/store/planner';
 import { resetPlannerHistory } from '@/composables/usePlannerHistory';
+import { resetStockDrafts } from '@/composables/useStockDrafts';
 import InventoryView from '@/views/InventoryView.vue';
 
 const ww = getGame('wutheringwave');
@@ -65,8 +66,10 @@ const settle = async () => { await nextTick(); await nextTick(); await new Promi
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   setActivePinia(createPinia());
   resetPlannerHistory();
+  resetStockDrafts();
   usePlannerStore().currentGameId = 'ww';
   useInventoryStore().currentGameId = 'ww';
 });
@@ -158,7 +161,7 @@ describe('Inventory — real WW data', () => {
     }
   });
 
-  it('a tile opens the editor on its owned count; typing over it + Enter sets the count, ⌘Z takes it back', async () => {
+  it('a tile opens the editor on its owned count; typing over it + Save sets the count, ⌘Z takes it back', async () => {
     const inventory = useInventoryStore();
     const w = await open();
     const tile = w.find('.cards .fam:not(.single) .tile');
@@ -176,8 +179,12 @@ describe('Inventory — real WW data', () => {
     box.dispatchEvent(new Event('input', { bubbles: true }));
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     await settle();
-    expect(inventory.inventory[id]).toBe(1220); // the count itself, not 1234 + 1220
     expect(document.activeElement).not.toBe(box); // on to the next box
+    expect(box.value).toBe('1,220');
+    expect(inventory.inventory[id]).toBe(1234); // not saved yet
+    document.querySelector('.pl-editor .ss-save').click();
+    await settle();
+    expect(inventory.inventory[id]).toBe(1220); // the count itself, not 1234 + 1220
     expect(document.querySelector('.pl-toast').textContent).toContain('1,234 → 1,220');
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }));
     await settle();
@@ -216,6 +223,8 @@ describe('Inventory — real WW data', () => {
       await type(typo, 'Escape');
     }
     expect(await type('0')).toContain('50 → 0');
+    document.querySelector('.pl-editor .ss-save').click();
+    await settle();
     expect(inventory.inventory[id] || 0).toBe(0);
   });
 

@@ -15,7 +15,7 @@
             <span class="skt-nmt" :title="row.label">{{ row.label }}</span>
             <span v-if="row.sub" class="skt-sub">{{ row.sub }}</span>
           </div>
-          <div v-for="(cell, ci) in row.cells" :key="cell.key" class="skt-cell" :data-cell="cell.key">
+          <div v-for="(cell, ci) in row.cells" :key="cell.key" :class="['skt-cell', { only: row.cells.length === 1 }]" :data-cell="cell.key">
             <span class="skt-tag" aria-hidden="true">{{ cell.tag }}</span>
             <select class="skt-sel" :value="cell.current" :aria-label="aria(row, group, ci, cell, 'current')"
                     @change="set(cell, 'current', Number($event.target.value))">
@@ -86,7 +86,7 @@ const set = (cell, type, value) => {
 .skt-grid { display: grid; grid-template-columns: minmax(96px, 168px) auto auto minmax(0, 1fr); column-gap: 16px; align-items: center; }
 /* the title gets its own line: in a 600px dialog the name column is ~120px, too narrow for
    "스킬 · 게임 화면 왼쪽부터" (or any English title), and a wrapped title broke the header row */
-.skt-gt { grid-column: 1 / -1; padding: 14px 0 4px; font-size: 13px; font-weight: 700; color: var(--skt-muted); }
+.skt-gt { grid-column: 1 / -1; padding: 14px 0 4px; font-size: 13px; font-weight: 700; color: var(--skt-text-2); }
 .skt-gt:first-child { padding-top: 0; }
 .skt-ch { padding: 4px 0 6px; font-size: 12px; color: var(--skt-muted); }
 .skt-sep { grid-column: 1 / -1; height: 1px; background: var(--skt-line); }
@@ -97,6 +97,8 @@ const set = (cell, type, value) => {
 .skt-nm.child .skt-sub { padding-left: 18px; }
 .skt-nm.child .skt-nmt::before { content: ""; position: absolute; left: 4px; top: -6px; width: 8px; height: 14px; border-left: 1px solid var(--skt-input-line); border-bottom: 1px solid var(--skt-input-line); }
 .skt-cell { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+/* a row's only control may run on to the right: its dots must not widen the column other rows share */
+.skt-cell.only { grid-column: 2 / -1; }
 .skt-tag { display: none; }
 .skt-sel {
   width: 64px; height: 36px; padding: 0 24px 0 10px; margin: 0;

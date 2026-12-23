@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import EventList from '@/components/timeline/EventList.vue';
 import EventGantt from '@/components/timeline/EventGantt.vue';
@@ -26,6 +26,8 @@ const makeEvent = (overrides = {}) => ({
   durationDays: 7,
   ...overrides,
 });
+
+beforeEach(() => sessionStorage.clear()); // an opened list stays open in the tab
 
 describe('EventCover', () => {
   it('renders an image when a src is provided', () => {
@@ -162,6 +164,15 @@ describe('EventList View all / View less (timeline page)', () => {
 
     expect(wrapper.findAll('.event-card').map((c) => c.text())).toEqual(before);
     expect(wrapper.find('.group-toggle').text()).toBe('timeline.showAll');
+  });
+
+  it('View all is still on after another page', async () => {
+    const props = { events: events(), collapsible: true };
+    const first = mount(EventList, { props });
+    await first.find('.group-toggle').trigger('click');
+    const all = first.findAll('.event-card').length;
+    first.unmount();
+    expect(mount(EventList, { props }).findAll('.event-card')).toHaveLength(all);
   });
 
   it('hides the toggle when View less would hide nothing', () => {

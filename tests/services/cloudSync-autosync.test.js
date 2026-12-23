@@ -25,7 +25,7 @@ const drive = vi.hoisted(() => ({
 }));
 vi.mock('@/services/googleDrive', () => drive);
 
-const { syncState, tick, buildSnapshot, hashSnapshot } = await import('@/services/cloudSync');
+const { syncState, tick, syncNow, buildSnapshot, hashSnapshot } = await import('@/services/cloudSync');
 
 /** A device that is linked and fully in sync with Drive file `f` at time t1. */
 function linkedAndSynced() {
@@ -95,5 +95,24 @@ describe('auto-sync on edit', () => {
     await flushPromises();
     expect(syncState.pending).toBe(false);
     expect(drive.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it('an edit made while Drive was answering is not overwritten by the download', async () => {
+    drive.findSyncFile.mockResolvedValue({ id: 'f', modifiedTime: 't2' }); // the other device uploaded
+    drive.downloadFile.mockImplementation(async () => {
+      localStorage.setItem('gameplanner_inventory_ww', '{"a":77}'); // …and here a number is saved meanwhile
+      return { version: 1, updatedAt: 't2', data: { gameplanner_inventory_ww: '{"a":2}' } };
+    });
+    await syncNow({ force: true });
+    await flushPromises();
+    expect(localStorage.getItem('gameplanner_inventory_ww')).toBe('{"a":77}');
+    expect(syncState.status).toBe('conflict'); // both sides changed: the user picks
+  });
+
+  it('numbers typed but not saved, and how pages are shown, stay on the device', async () => {
+    localStorage.setItem('gameplanner_stock_drafts', '{"ww":{"a":"20"}}');
+    localStorage.setItem('gameplanner_view_state', '{"planner":{"shortOnly":true}}');
+    tick();
+    expect(syncState.pending).toBe(false);
   });
 });

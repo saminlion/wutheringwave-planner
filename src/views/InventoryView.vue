@@ -49,7 +49,7 @@ const { fill } = m;
 const board = ref(null);
 const searchEl = ref(null);
 const headEl = ref(null);
-const { ui, page, headStyle } = usePlannerPage(m, { board, search: searchEl, head: headEl });
+const { ui, page, headStyle } = usePlannerPage(m, { name: 'inventory', board, search: searchEl, head: headEl });
 
 const materials = computed(() => Object.values(m.db).flatMap((category) => Object.values(category || {})).filter((mat) => mat?.game_id != null));
 const groups = computed(() => groupInventory(materials.value));

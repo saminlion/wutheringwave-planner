@@ -18,6 +18,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { reportMaterialIdChanges } from './lib/materialIdChanges.js';
 import { transformBoxes, materialGroupExpander } from './lib/boxes.js';
+import { parseCSV } from './lib/csv.js';
 import { uniqueKey } from './lib/uniqueKey.js';
 import { transformFarmingRates } from './lib/farmingRates.js';
 import {
@@ -297,21 +298,16 @@ async function fetchSheetData(sheetId, tab) {
 
   const text = await response.text();
 
-  // Parse CSV (strip \r to handle \r\n line endings)
-  const lines = text.split('\n').map(l => l.replace(/\r$/, '')).filter(line => line.trim());
+  const lines = parseCSV(text);
   if (lines.length < 2) return [];
 
-  const headers = parseCSVLine(lines[0]);
+  const headers = lines[0];
   console.log(`    Headers: [${headers.join(', ')}]`);
-  if (lines.length >= 2) {
-    const firstValues = parseCSVLine(lines[1]);
-    const preview = {};
-    headers.slice(0, 6).forEach((h, i) => { if (h) preview[h] = firstValues[i] ?? ''; });
-    console.log(`    First row sample: ${JSON.stringify(preview)}`);
-  }
+  const preview = {};
+  headers.slice(0, 6).forEach((h, i) => { if (h) preview[h] = lines[1][i] ?? ''; });
+  console.log(`    First row sample: ${JSON.stringify(preview)}`);
 
-  const rows = lines.slice(1).map(line => {
-    const values = parseCSVLine(line);
+  const rows = lines.slice(1).map(values => {
     const obj = {};
     headers.forEach((header, index) => {
       if (header) {
@@ -328,26 +324,6 @@ async function fetchSheetData(sheetId, tab) {
 
   console.log(`    Found ${rows.length} rows`);
   return rows;
-}
-
-function parseCSVLine(line) {
-  const result = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-      else inQuotes = !inQuotes;
-    } else if (ch === ',' && !inQuotes) {
-      result.push(current);
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  result.push(current);
-  return result;
 }
 
 // Endfield: [character field, sheet name column, sheet id column]

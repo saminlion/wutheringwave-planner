@@ -45,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed } from 'vue';
 import { toast } from 'vue3-toastify';
 import { usePlannerStore } from '../store/planner';
 import { useGameStore } from '@/store/game';
@@ -54,6 +54,7 @@ import { useLocale } from '@/composables/useLocale';
 import { usePlannerModel } from '@/composables/usePlannerModel';
 import { useTabComplete } from '@/composables/useTabComplete';
 import { useBeforeGameSwitch } from '@/composables/useGameSwitch';
+import { useDialogKeys } from '@/composables/useDialogKeys';
 import PageHead from '@/components/common/PageHead.vue';
 import Icon from '@/components/common/Icon.vue';
 import FilterChips from '@/components/catalog/FilterChips.vue';
@@ -91,12 +92,6 @@ const characterLevelItems = computed(() => gameStore.formFields?.characterLevelI
 const characterActiveSkills = computed(() => gameStore.formFields?.characterActiveSkills || []);
 const characterPassiveSkills = computed(() => gameStore.formFields?.characterPassiveSkills || {});
 
-const filters = ref({
-  element: 'all',
-  weapon: 'all',
-  rarity: 'all',
-});
-
 /**
  * A character matches a weapon-type filter if ANY of its slots matches.
  * Most games expose one slot (`weapon` or `weapon_type`); DNA characters equip a
@@ -108,10 +103,10 @@ const matchesWeaponFilter = (character, selected) => {
   return slots.some(slot => slot === selected || slot === 'all');
 };
 
-const passes = (character) => {
-  const elementMatch = filters.value.element === 'all' || character.element === filters.value.element;
-  const weaponMatch = matchesWeaponFilter(character, filters.value.weapon);
-  const rarityMatch = filters.value.rarity === 'all' || character.rarity === parseInt(filters.value.rarity);
+const passes = (character, filters) => {
+  const elementMatch = filters.element === 'all' || character.element === filters.element;
+  const weaponMatch = matchesWeaponFilter(character, filters.weapon);
+  const rarityMatch = filters.rarity === 'all' || character.rarity === parseInt(filters.rarity);
   return elementMatch && weaponMatch && rarityMatch;
 };
 
@@ -120,18 +115,16 @@ const nameOf = (character) => tCharacter(character.game_id, character.display_na
 const dialogVisible = ref(false);
 const selectedCharacter = ref(null);
 
-const { query, searchEl, shown: filteredCharacters, narrowed, isPlanned, plannedCount, clear } = useCatalog({
+const { query, filters, searchEl, shown: filteredCharacters, narrowed, isPlanned, plannedCount, clear } = useCatalog({
   type: 'character',
   items: characters,
   passes,
-  filters,
+  filterKeys: ['element', 'weapon', 'rarity'],
+  optionsOf: (key) => filterOptions.value[{ element: 'elements', weapon: 'weaponTypes', rarity: 'characterRarities' }[key]],
   nameOf,
   goals: () => plannerStore.goals,
   blocked: () => dialogVisible.value,
 });
-
-// 게임 전환 시 필터 리셋
-watch(() => gameStore.currentGameId, clear);
 
 const getGradientStyle = (character) => {
   return setGradientStyle(character)
@@ -182,6 +175,7 @@ const closeDialog = () => {
 };
 // a game switch with the dialog open: its edits are logged in the game they were made in
 useBeforeGameSwitch(() => { if (dialogVisible.value) closeDialog(); });
+useDialogKeys(dialogVisible, closeDialog);
 
 // Enter in the search box opens the first match (only once something is typed)
 // (not while a dialog is open: the box keeps the focus behind it, and Enter there would swap the

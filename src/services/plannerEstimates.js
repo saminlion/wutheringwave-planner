@@ -306,11 +306,45 @@ export function createEstimator({ config = {}, materialsDb = {}, tiers = {}, dun
       return plainEstimate(category, sub);
     };
 
+    // ── per card ──
+    // What the board shows on each card, keyed like its families: `<Category>::<SubCategory>` (a
+    // tier line), an EXP category, or one material's id (a boss is farmed for its own drop, so
+    // each material of a subcategory has its own runs).
+    const byCard = {};
+    const expCard = (category, est) => {
+      if (!est.isChoiceSeparated) return est;
+      // Endfield's shared EXP dungeon: this card's own share of the runs
+      const part = category.name === 'player_exp_late' ? est.late : est.early;
+      return {
+        run: part.runs ?? '',
+        resin: part.resin,
+        date: Math.ceil(part.resin / staminaConfig().dailyLimit),
+        weekly: false,
+        blocked: Boolean(part.requiresLevel),
+        note: part.requiresLevel ? { key: 'final.exp_requires_dungeon_level', vars: { level: part.requiresLevel } } : null,
+      };
+    };
+    categories.forEach((category) => {
+      const exp = isExpCategory(category.name);
+      const choice = config?.uiHandlers?.useChoiceSeparatedEstimates?.(category);
+      category.subCategories.forEach((sub) => {
+        if (!hasRequiredMaterials(category, sub)) return;
+        if (exp) {
+          byCard[category.name] = expCard(category, choice ? choiceSeparatedEstimate() : estimateOf(category, sub));
+          return;
+        }
+        byCard[`${category.name}::${sub.id ?? category.name}`] = estimateOf(category, sub);
+        sub.task.filter((task) => !isTaskComplete(task)).forEach((task) => {
+          byCard[String(task.id)] = estimateOf(category, { ...sub, task: [task] });
+        });
+      });
+    });
+
     // ── per subcategory, then the totals ──
     // totalResin = every stamina cost, weekly bosses included; totalDays = stamina days of
     // everything except weekly bosses, which are counted in weeks (all runs ÷ the weekly cap)
     const bySub = {};
-    let totalResin = 0; let dayResin = 0; let weeklyRuns = 0; let totalRuns = 0;
+    const counted = [];
     const noRoute = [];
     categories.forEach((category) => {
       const choice = config?.uiHandlers?.useChoiceSeparatedEstimates?.(category);
@@ -321,27 +355,23 @@ export function createEstimator({ config = {}, materialsDb = {}, tiers = {}, dun
         bySub[sub.id] = { ...est, category: category.name, subCategory: sub.id };
         if (est.noRoute) { noRoute.push({ category: category.name, subCategory: sub.id, source: est.unobtainableSource }); return; }
         if (choice && !carriesSharedEstimate(category)) return;
-        const resin = Number(est.resin) || 0;
-        totalResin += resin;
-        totalRuns += Number(est.run) || 0;
-        if (est.weekly) weeklyRuns += Number(est.run) || 0;
-        else dayResin += resin;
+        counted.push({ category: category.name, resin: Number(est.resin) || 0, runs: Number(est.run) || 0, weekly: Boolean(est.weekly) });
       });
     });
 
     const sc = staminaConfig();
-    return {
-      categories,
-      bySub,
-      noRoute,
-      hasStamina,
-      totals: {
-        totalResin,
-        totalDays: Math.ceil(dayResin / (sc.dailyLimit || 240)),
-        totalWeeks: weeksForRuns(weeklyRuns, weeklyLimitOf(sc)),
-        totalRuns,
-      },
+    /** The totals of everything, or of some categories (a section heading of the board). */
+    const totalsOf = (categoryNames = null) => {
+      const list = categoryNames ? counted.filter((c) => categoryNames.includes(c.category)) : counted;
+      const sum = (items, field) => items.reduce((n, c) => n + c[field], 0);
+      return {
+        totalResin: sum(list, 'resin'),
+        totalDays: Math.ceil(sum(list.filter((c) => !c.weekly), 'resin') / (sc.dailyLimit || 240)),
+        totalWeeks: weeksForRuns(sum(list.filter((c) => c.weekly), 'runs'), weeklyLimitOf(sc)),
+        totalRuns: sum(list, 'runs'),
+      };
     };
+    return { categories, bySub, byCard, noRoute, hasStamina, totalsOf, totals: totalsOf() };
   };
 }
 

@@ -10,6 +10,7 @@
  * page root or a dialog to get the resets and base type; the `ui-*` classes work inside it.
  */
 :root {
+  color-scheme: light; /* the browser's own parts (scrollbars, checkboxes, lists) follow the theme */
   --ui-bg: #f5f5f7;
   --ui-panel: #ffffff;
   --ui-panel-2: #f4f5f8;
@@ -46,6 +47,7 @@
   --ui-scrim: #1f243055;
 }
 :root.dark {
+  color-scheme: dark;
   --ui-bg: #1a1a2e;
   --ui-panel: #16213e;
   --ui-panel-2: #1b2746;
@@ -104,6 +106,8 @@
 
 /* ── page: every page uses the full width of main, head first ── */
 .ui-page { padding-bottom: 80px; }
+/* 36px of controls at a desktop, 44px on a phone, title centred on them: every page's title and
+   first block start at the same height */
 .ui-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 52px; padding: 4px 0 12px; }
 .ui-head h1 { margin: 0 4px 0 0; font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--ui-text); }
 .ui-head .sub { color: var(--ui-muted); }
@@ -143,13 +147,14 @@
 
 /* ── chips (filters, toggles: aria-pressed) and segmented choice ── */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.ui-chip, .ui .ui-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; background: var(--ui-panel); border: 1px solid var(--ui-line-2); border-radius: 999px; color: var(--ui-text-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ui-chip, .ui .ui-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; background: var(--ui-panel); border: 1px solid var(--ui-line-2); border-radius: 999px; color: var(--ui-text-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .ui-chip:hover { border-color: var(--ui-accent); color: var(--ui-text); }
 .ui-chip[aria-pressed="true"], .ui-chip.on { border-color: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-text); box-shadow: inset 0 0 0 1px var(--ui-accent); }
 .ui-chip img { width: 20px; height: 20px; object-fit: contain; }
 .ui-chip.icon-only { width: 32px; padding: 0; justify-content: center; }
 .ui-chips-label { margin-right: 2px; color: var(--ui-muted); font-size: 12.5px; font-weight: 600; }
-.ui-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--ui-panel-2); border: 1px solid var(--ui-line); border-radius: 10px; }
+/* 36px in all, like the buttons beside it (the line is a shadow: no height of its own) */
+.ui-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--ui-panel-2); box-shadow: inset 0 0 0 1px var(--ui-line); border-radius: 10px; }
 .ui-seg button, .ui .ui-seg button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 7px; color: var(--ui-text-2); font-weight: 600; }
 .ui-seg button:hover { color: var(--ui-text); }
 .ui-seg button[aria-pressed="true"], .ui-seg button.on { background: var(--ui-panel); color: var(--ui-text); box-shadow: inset 0 0 0 1px var(--ui-accent); }
@@ -162,7 +167,7 @@
 
 /* ── fields ── */
 .ui-input, .ui-select, .ui-search, .ui .ui-input, .ui .ui-select, .ui .ui-search { height: 36px; padding: 0 10px; background: var(--ui-input); border: 1px solid var(--ui-input-line); border-radius: 8px; color: var(--ui-text); }
-.ui-select, .ui .ui-select { padding-right: 28px; }
+.ui-select, .ui .ui-select { padding-right: 28px; appearance: none; -webkit-appearance: none; background: var(--ui-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca5b7' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center; }
 .ui-input:focus, .ui-select:focus, .ui-search:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent-soft); outline: none; }
 .ui-search { width: 220px; }
 .ui-label { display: block; margin-bottom: 4px; color: var(--ui-muted); font-size: 12.5px; font-weight: 600; }
@@ -185,9 +190,12 @@
 /* ── dialogs: a scrim, a panel, a head with the title and close ── */
 .ui-scrim { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: var(--ui-scrim); }
 .ui-dialog { display: flex; flex-direction: column; width: min(640px, 100%); max-height: calc(100vh - 48px); background: var(--ui-panel); border: 1px solid var(--ui-line-2); border-radius: 14px; box-shadow: var(--ui-shadow); overflow: hidden; }
+.ui-dialog:focus { outline: none; } /* it takes the focus when it opens; its controls show theirs */
 .ui-dialog-head { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--ui-line); }
 .ui-dialog-head h2, .ui-dialog-head h3 { font-size: 17px; font-weight: 700; }
-.ui-dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
+/* a scrollbar stands in the right padding (--ui-sbw, utils/scrollbar.js): the content ends where
+   the head and the foot end, scrolling or not */
+.ui-dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px calc(16px - var(--ui-sbw, 0px)) 14px 16px; scrollbar-width: thin; scrollbar-gutter: stable; }
 .ui-dialog-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--ui-line); }
 
 /* ── a material / item as a small tile: icon on its rarity colour, a count under it ── */
@@ -203,7 +211,10 @@
   .ui-btn.icon, .ui .ui-btn.icon, .ui-btn.sm.icon { width: 44px; }
   .ui-chip, .ui .ui-chip { height: 44px; min-width: 44px; padding: 0 14px; justify-content: center; }
   .ui-chip.icon-only { width: 44px; }
-  .ui-seg button, .ui .ui-seg button { height: 44px; }
+  .ui-seg { padding: 0; }
+  .ui-seg button, .ui .ui-seg button { height: 44px; border-radius: 10px; }
+  .ui-head { gap: 6px 8px; min-height: 54px; padding: 0 0 10px; }
+  .ui-head h1 { line-height: 44px; }
   .ui-tabs button, .ui .ui-tabs button { height: 44px; }
   .ui-check { min-height: 44px; }
   .ui-search { width: 100%; }

@@ -41,6 +41,7 @@ import { getGame } from '@/games';
 import { usePlannerStore } from '@/store/planner';
 import { useInventoryStore } from '@/store/inventory';
 import { resetPlannerHistory } from '@/composables/usePlannerHistory';
+import { resetStockDrafts } from '@/composables/useStockDrafts';
 import { useConfirm } from '@/composables/useConfirm';
 import PlannerView from '@/views/PlannerView.vue';
 import { compactNum } from '@/composables/usePlannerModel';
@@ -78,8 +79,10 @@ const settle = async () => { await nextTick(); await nextTick(); await new Promi
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   setActivePinia(createPinia());
   resetPlannerHistory();
+  resetStockDrafts();
   current.game = ww;
   planner = usePlannerStore();
   planner.currentGameId = 'wutheringwave';
@@ -118,50 +121,128 @@ describe('Planner page — real WW data', () => {
     exp.forEach((cat) => expect(w.find(`[data-fam="${cat}"]`).exists()).toBe(true));
   });
 
-  it('click a tile → its box has the cursor; a number + Enter adds it and moves on; undo puts it back', async () => {
+  const boxOf = (id) => document.querySelector(`.pl-editor input.ed-add[data-id="${id}"]`);
+  const saveBtn = () => document.querySelector('.pl-editor .ss-save');
+
+  it('numbers typed in every box change nothing until Save; Save is one change, one undo', async () => {
     seed(2);
     const w = await open();
     const fam = w.findAll('.fam:not(.single)')[0];
     const tiles = fam.findAll('.tile[data-tile]');
-    const id = tiles[1].attributes('data-tile');
+    const ids = tiles.map((t) => t.attributes('data-tile'));
     await tiles[1].trigger('click');
     await settle();
-    expect(document.querySelector('.pl-editor')).not.toBeNull();
     let box = document.activeElement;
     expect(box.matches('input.ed-add')).toBe(true);
-    expect(box.dataset.id).toBe(id);
+    expect(box.dataset.id).toBe(ids[1]);
+    expect(saveBtn().disabled).toBe(true); // nothing typed
 
     await typeInto(box, '20');
     expect(document.querySelector('.pl-editor .ed-need.live').textContent).toContain('+20 → 20');
     key(box, 'Enter');
     await settle();
-    expect(inventory.inventory[id]).toBe(20);
-    expect(document.activeElement.dataset.id).toBe(tiles[2].attributes('data-tile')); // next tier
-    expect(w.find('.pl-toast').text()).toContain('+20 (0 → 20)');
-
-    // "=N" overwrites
-    box = document.querySelector(`.pl-editor input.ed-add[data-id="${id}"]`);
+    expect(document.activeElement.dataset.id).toBe(ids[2]); // next tier
+    await typeInto(document.activeElement, '7');
+    // a slip is typed over: no undo needed
+    box = boxOf(ids[1]);
     box.focus();
-    await typeInto(box, '=5');
-    key(box, 'Enter');
-    await settle();
-    expect(inventory.inventory[id]).toBe(5);
+    expect(box.value).toBe('20'); // still there
+    await typeInto(box, '25');
+    expect(inventory.inventory).toEqual({});
+    expect(w.vm.$.setupState.m.history.log()).toEqual([]);
+    expect(fam.findAll('.own.pending').map((o) => o.text())).toEqual(['→25', '→7']);
+    expect(saveBtn().textContent.trim()).toBe('Save 2');
 
-    // ⌘Z / Ctrl+Z: the overwrite, then the add
-    key(document.activeElement, 'z', { metaKey: true, ctrlKey: true });
+    saveBtn().click();
     await settle();
-    expect(inventory.inventory[id]).toBe(20);
+    expect(inventory.inventory).toEqual({ [ids[1]]: 25, [ids[2]]: 7 });
+    expect(document.querySelector('.pl-editor')).toBeNull(); // the entry is done
+    expect(fam.findAll('.own.pending').length).toBe(0);
+    expect(w.find('.pl-toast').text()).toContain('Saved 2 materials');
+    expect(w.vm.$.setupState.m.history.log().length).toBe(1);
+
     await w.find('.undo-btn').trigger('click');
     await settle();
-    expect(inventory.inventory[id]).toBeUndefined();
+    expect(inventory.inventory).toEqual({});
   });
 
-  it('a typo is refused on its own row and nothing is saved', async () => {
+  it('"=N" and the stock button set the total; deleting its digits doesn\'t turn it into an amount', async () => {
     seed(1);
     const w = await open();
-    const tile = w.find('.fam .tile[data-tile]');
+    const tile = w.find('.fam:not(.single) .tile[data-tile]');
+    const id = tile.attributes('data-tile');
+    inventory.inventory = { [id]: 40 };
+    await settle();
+    await tile.trigger('click');
+    await settle();
+    document.querySelector(`.pl-editor .ed-own[data-own="${id}"]`).click();
+    await settle();
+    const box = boxOf(id);
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe('=40');
+    await typeInto(box, '');
+    expect(box.value).toBe('=');
+    await typeInto(box, '=35');
+    expect(document.querySelector('.pl-editor .ed-need.live').textContent).toContain('Total becomes 35');
+    saveBtn().click();
+    await settle();
+    expect(inventory.inventory[id]).toBe(35);
+  });
+
+  it('Esc puts back what the box held, then closes; what was typed stays for the next time', async () => {
+    seed(1);
+    const w = await open();
+    const tile = w.find('.fam:not(.single) .tile[data-tile]');
     const id = tile.attributes('data-tile');
     await tile.trigger('click');
+    await settle();
+    await typeInto(document.activeElement, '20');
+    key(document.activeElement, 'Enter');
+    await settle();
+    boxOf(id).focus();
+    await typeInto(boxOf(id), '999');
+    key(boxOf(id), 'Escape');
+    await settle();
+    expect(boxOf(id).value).toBe('20');
+    key(boxOf(id), 'Escape');
+    await settle();
+    expect(document.querySelector('.pl-editor')).toBeNull();
+    w.unmount();
+    // another page, or a reload: still typed, still not in the stock
+    const again = await open();
+    expect(again.find(`.tile[data-tile="${id}"] .own`).text()).toBe('→20');
+    expect(inventory.inventory).toEqual({});
+  });
+
+  it('with numbers unsaved, nothing else touches the stock: undo and Complete say to save first', async () => {
+    seed(1);
+    const w = await open();
+    const vm = w.vm.$.setupState.m;
+    const id = w.find('.fam:not(.single) .tile[data-tile]').attributes('data-tile');
+    vm.drafts.put(id, '5');
+    vm.drafts.save();
+    vm.drafts.put(id, '9');
+    await settle();
+    key(document.body, 'z', { metaKey: true });
+    await settle();
+    expect(inventory.inventory[id]).toBe(5);
+    expect(w.find('.pl-toast').text()).toBe('1 materials are not saved yet. Save or cancel them first.');
+    expect(w.find('.undo-btn').exists()).toBe(false);
+    await w.findAll('.rail .goal')[0].trigger('click');
+    await w.find('.rail .complete').trigger('click');
+    await settle();
+    const [first, second] = document.querySelectorAll('.done-menu .dm-opt');
+    expect(first.tagName).toBe('DIV'); // not a button
+    expect(first.textContent).toContain('Save or cancel them first');
+    expect(second.textContent).toContain('Mark as done only');
+  });
+
+  it('a typo is refused on its own row, and Save goes to it instead of saving the rest', async () => {
+    seed(1);
+    const w = await open();
+    const tiles = w.findAll('.fam:not(.single)')[0].findAll('.tile[data-tile]');
+    const [id, next] = tiles.map((t) => t.attributes('data-tile'));
+    await tiles[0].trigger('click');
     await settle();
     const box = document.activeElement;
     await typeInto(box, '-3');
@@ -170,7 +251,17 @@ describe('Planner page — real WW data', () => {
     expect(document.activeElement).toBe(box); // stays
     expect(box.classList.contains('invalid')).toBe(true);
     expect(box.closest('.ed-row').textContent).toContain('To lower it, write the total after =');
-    expect(inventory.inventory[id]).toBeUndefined();
+    boxOf(next).focus();
+    await typeInto(boxOf(next), '4');
+    expect(saveBtn().textContent.trim()).toBe('Fix');
+    saveBtn().click();
+    await settle();
+    expect(inventory.inventory).toEqual({});
+    expect(document.activeElement.dataset.id).toBe(id);
+    await typeInto(boxOf(id), '3');
+    saveBtn().click();
+    await settle();
+    expect(inventory.inventory).toEqual({ [id]: 3, [next]: 4 });
   });
 
   it('Tab goes through the received boxes in order and stays in the editor', async () => {
@@ -183,9 +274,14 @@ describe('Planner page — real WW data', () => {
     expect(boxes.length).toBeGreaterThan(2);
     // the stock buttons are skipped by Tab: only boxes and the close button take focus
     expect([...document.querySelectorAll('.pl-editor .ed-own')].every((b) => b.tabIndex === -1)).toBe(true);
-    // what Tab can reach inside the editor, in order: the close button, then box 1, 2, 3…
-    const focusables = [...document.querySelectorAll('.pl-editor button, .pl-editor input')].filter((el) => el.tabIndex !== -1);
+    // what Tab can reach inside the editor, in order: the close button, then box 1, 2, 3… (Cancel and
+    // Save after them once something is typed)
+    const reach = () => [...document.querySelectorAll('.pl-editor button, .pl-editor input')].filter((el) => el.tabIndex !== -1 && !el.disabled);
+    const focusables = reach();
     expect(focusables).toEqual([document.querySelector('.pl-editor .ed-close'), ...boxes]);
+    await typeInto(boxes[0], '1');
+    expect(reach().slice(-2).map((b) => b.textContent.trim())).toEqual(['Cancel', 'Save 1']);
+    await typeInto(boxes[0], '');
     // after the last box Tab wraps round instead of leaving the editor, and Shift+Tab back
     boxes.at(-1).focus();
     const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
@@ -232,6 +328,167 @@ describe('Planner page — real WW data', () => {
     expect(Object.keys(inventory.inventory).length).toBe(0); // exactly what it needed, all used
     expect(vm.hiddenGoals.map((g) => g.key)).toEqual([g0.key]);
     expect(w.find('.hidden-toggle').text()).toContain('Hidden goals 1');
+  });
+
+  // selecting a row ignores its buttons for a moment (the second click of a double click)
+  const pickRow = async (w, i) => {
+    await w.findAll('.rail .goal')[i].trigger('click');
+    await new Promise((r) => setTimeout(r, 380));
+    await settle();
+    return w.findAll('.rail .goal')[i];
+  };
+
+  it('the selected goal: one Complete, its actions in words under its name', async () => {
+    seed(3);
+    const w = await open();
+    expect(w.findAll('.goal-acts').length).toBe(0);
+    expect(w.findAll('.rail .complete').length).toBe(0); // nothing is ready
+    const row = await pickRow(w, 1);
+    expect(w.findAll('.rail .complete').length).toBe(1);
+    expect(row.findAll('.complete').length).toBe(1);
+    expect(w.findAll('.goal-acts').length).toBe(1);
+    const buttons = row.findAll('.goal-acts button');
+    expect(buttons.map((b) => b.text())).toEqual(['Edit', 'Hide', 'Delete', 'To top', '', '']);
+    // the two arrows are the only icons; every button says which goal it acts on
+    const name = row.find('.gname').text();
+    buttons.forEach((b) => expect(b.attributes('aria-label')).toContain(name));
+    // no other row has a second set
+    expect(w.findAll('.rail .goal')[0].find('.goal-acts').exists()).toBe(false);
+  });
+
+  it('a double click on a goal presses none of the buttons that opened under it', async () => {
+    seed(3);
+    const w = await open();
+    const row = w.findAll('.rail .goal')[0];
+    await row.trigger('click');
+    await row.findAll('.goal-acts button')[1].trigger('click'); // Hide, at once
+    await settle();
+    expect(planner.goals.every((g) => !g.isHidden)).toBe(true);
+  });
+
+  it('back to every goal: the list\'s first row, the button over the cards, or a click on nothing', async () => {
+    seed(3);
+    const w = await open();
+    const focused = () => w.find('.focus-bar').exists();
+    const pick = async () => { await w.findAll('.rail .goal')[1].trigger('click'); await settle(); expect(focused()).toBe(true); };
+    const all = w.find('.rail-all');
+    expect(all.text()).toBe('Materials of all 3 goals');
+    expect(all.attributes('aria-pressed')).toBe('true');
+    await pick();
+    expect(all.attributes('aria-pressed')).toBe('false');
+    await all.trigger('click');
+    expect(focused()).toBe(false);
+    await pick();
+    await w.find('.fb-all').trigger('click');
+    expect(focused()).toBe(false);
+    for (const blank of ['.pl-head h1', '.layout', '.mats']) {
+      await pick();
+      await w.find(blank).trigger('pointerdown');
+      await w.find(blank).trigger('click');
+      expect(focused(), blank).toBe(false);
+    }
+    // a card is not nothing
+    await pick();
+    await w.find('.mats .tile').trigger('click');
+    await settle();
+    expect(focused()).toBe(true);
+    // a click that closes the editor does only that
+    await w.find('.pl-head h1').trigger('pointerdown');
+    await w.find('.pl-head h1').trigger('click');
+    await settle();
+    expect(document.querySelector('.pl-editor')).toBeNull();
+    expect(focused()).toBe(true);
+  });
+
+  it('what was set on the page is still set after another page: toggles, opened parts, the search', async () => {
+    seed(3);
+    let w = await open();
+    await w.find('.pl-head .check input').setValue(true);
+    await w.find('.rail .check input').setValue(true);
+    await w.find('.summary').trigger('click');
+    await w.find('input.search').setValue('a');
+    w.unmount();
+    w = await open();
+    expect(w.find('.pl-head .check input').element.checked).toBe(true);
+    expect(w.find('.rail .check input').element.checked).toBe(true);
+    expect(w.find('.summary').attributes('aria-expanded')).toBe('true');
+    expect(w.find('input.search').element.value).toBe('a');
+  });
+
+  it('every card says how long it takes, a section with several the total', async () => {
+    seed(3);
+    const w = await open();
+    const vm = w.vm.$.setupState.m;
+    const fam = w.findAll('.fam').find((f) => /^forgery::/.test(f.attributes('data-fam')));
+    const e = vm.total.est.byCard[fam.attributes('data-fam')];
+    expect(Number(e.run)).toBeGreaterThan(0);
+    expect(fam.find('.fam-est').text()).toBe(`~${e.date} days · ${e.run} runs · ${e.resin.toLocaleString('en-US')} stamina`);
+    const head = w.findAll('h3.sec').find((h) => h.attributes('data-sec').includes('forgery'));
+    expect(head.find('.sec-est').text()).toMatch(/^~\d+ days$/);
+    // each boss material has its own time, the weekly ones in weeks
+    const weekly = w.findAll('.fam').filter((f) => /^weekly/.test(vm.byId[f.find('.tile').attributes('data-tile')]?.Category || ''));
+    weekly.forEach((f) => expect(f.find('.fam-est').text()).toMatch(/wk/));
+  });
+
+  it('Hide, Undo, Cancel undo: each is one press and does what it says', async () => {
+    seed(3);
+    const w = await open();
+    const vm = w.vm.$.setupState.m;
+    const key0 = vm.goals[0].key;
+    const row = await pickRow(w, 0);
+    await row.findAll('.goal-acts button')[1].trigger('click');
+    await settle();
+    expect(vm.hiddenGoals.map((g) => g.key)).toEqual([key0]);
+    expect(w.find('.focus-bar').exists()).toBe(false); // not another goal's materials instead
+    expect(w.find('.redo-btn').exists()).toBe(false);
+
+    await w.find('.undo-btn').trigger('click');
+    await settle();
+    expect(vm.goals[0].key).toBe(key0);
+    expect(w.find('.redo-btn').text()).toBe('Cancel undo');
+    await w.find('.redo-btn').trigger('click');
+    await settle();
+    expect(vm.hiddenGoals.map((g) => g.key)).toEqual([key0]);
+    expect(w.find('.redo-btn').exists()).toBe(false);
+    // the same from the keyboard
+    key(document.body, 'z', { metaKey: true });
+    await settle();
+    expect(vm.hiddenGoals.length).toBe(0);
+    key(document.body, 'z', { metaKey: true, shiftKey: true });
+    await settle();
+    expect(vm.hiddenGoals.map((g) => g.key)).toEqual([key0]);
+  });
+
+  it('Complete on a goal that is not selected leaves the board as it is', async () => {
+    seed(1);
+    const id = realChars[1].game_id;
+    const boss = String(Object.values(ww.getData('materials').boss)[0].game_id);
+    // settings that still cost nothing: ready from the start
+    planner.updateCharacterSettings(id, ww.config.createCharacterInitialSettings());
+    planner.addGoal({ id, type: 'character', materials: {} });
+    inventory.inventory = { [boss]: 1 };
+    const w = await open();
+    const ready = w.findAll('.rail .goal').find((r) => r.classes('ready'));
+    await ready.find('.complete').trigger('click');
+    await settle();
+    expect(document.querySelector('.done-menu')).not.toBeNull();
+    expect(w.find('.focus-bar').exists()).toBe(false);
+  });
+
+  it('the growth dialog opens outside .pl (its own tile sizes) and Esc closes it, not the goal', async () => {
+    seed(2);
+    const w = await open();
+    const row = await pickRow(w, 0);
+    await row.findAll('.goal-acts button')[0].trigger('click'); // Edit
+    await settle();
+    const dialog = document.querySelector('.ui-dialog.dlg');
+    expect(dialog).not.toBeNull();
+    expect(dialog.closest('.pl')).toBeNull(); // .pl .art is the board's 64px tile
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    key(document.activeElement, 'Escape');
+    await settle();
+    expect(document.querySelector('.ui-dialog.dlg')).toBeNull();
+    expect(w.find('.focus-bar').exists()).toBe(true); // the goal behind it is still selected
   });
 
   it('the summary opens the estimate breakdown', async () => {

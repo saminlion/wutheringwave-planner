@@ -7,13 +7,13 @@
         <button
           v-if="canExpand"
           type="button"
-          class="ui-btn sm events-more"
+          class="ui-btn events-more"
           :aria-expanded="expanded"
           @click="expanded = !expanded"
         >
           <Icon :name="expanded ? 'chevronUp' : 'chevronDown'" />{{ expanded ? tUI('home.eventsLess') : tUI('home.eventsMore') }}
         </button>
-        <router-link to="/timeline" class="ui-btn sm events-link">
+        <router-link to="/timeline" class="ui-btn events-link">
           <Icon name="gantt" />{{ tUI('nav.timeline') }}<Icon name="arrowRight" :size="14" />
         </router-link>
       </template>
@@ -58,13 +58,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, toRef } from 'vue';
 import { usePlannerStore } from '@/store/planner';
 import { useInventoryStore } from '@/store/inventory';
 import { useGameStore } from '@/store/game';
 import { useUserProfileStore } from '@/store/userProfile';
 import { useLocale } from '@/composables/useLocale';
 import { useEvents } from '@/composables/useEvents';
+import { useViewState } from '@/composables/useViewState';
 import EventList from '@/components/timeline/EventList.vue';
 import PageHead from '@/components/common/PageHead.vue';
 import Icon from '@/components/common/Icon.vue';
@@ -94,8 +95,8 @@ const homeEvents = computed(() => [...endingSoon.value, ...upcoming.value]);
 
 /** Cards per group in the folded summary. */
 const HOME_LIMIT = 3;
-// Not persisted on purpose: every visit opens on the short summary.
-const expanded = ref(false);
+// still open after another page or a reload; a new tab opens on the short summary
+const expanded = toRef(useViewState('home', { expanded: false }, { keep: 'tab' }), 'expanded');
 /** Only offer "View all" when folding actually hides something. */
 const canExpand = computed(
   () => endingSoon.value.length > HOME_LIMIT || upcoming.value.length > HOME_LIMIT,
@@ -116,10 +117,6 @@ onMounted(async () => {
 /* a link dressed as a button: the button's ink, not the link gold */
 .events-link {
   color: var(--ui-text);
-}
-
-.home-events {
-  margin-top: 4px;
 }
 
 .guide-section {

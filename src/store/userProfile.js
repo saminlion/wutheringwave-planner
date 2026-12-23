@@ -140,18 +140,22 @@ export const useUserProfileStore = defineStore('userProfile', () => {
   // State: 게임별 던전 레벨 설정
   const profiles = ref({});
 
+  /**
+   * The game's saved profile, read the first time it is needed. A default made here instead (the
+   * page that asked had not called hydrate) hid the saved values — Settings after a reload — and
+   * the next change saved it over them.
+   */
+  function ensure(gameId) {
+    if (gameId && !profiles.value[gameId]) hydrate(gameId);
+  }
+
   // Getters
   /**
    * 현재 게임의 프로필
    */
   const currentProfile = computed(() => {
-    const gameId = gameStore.currentGameId;
-    if (!profiles.value[gameId]) {
-      profiles.value[gameId] = {
-        dungeonLevels: { ...DEFAULT_DUNGEON_LEVELS[gameId] },
-      };
-    }
-    return profiles.value[gameId];
+    ensure(gameStore.currentGameId);
+    return profiles.value[gameStore.currentGameId];
   });
 
   /**
@@ -201,12 +205,8 @@ export const useUserProfileStore = defineStore('userProfile', () => {
    */
   function setDungeonLevel(dungeonKey, level) {
     const gameId = gameStore.currentGameId;
-    if (!profiles.value[gameId]) {
-      profiles.value[gameId] = {
-        dungeonLevels: { ...DEFAULT_DUNGEON_LEVELS[gameId] },
-      };
-    }
-    profiles.value[gameId].dungeonLevels[dungeonKey] = level;
+    ensure(gameId);
+    profiles.value[gameId].dungeonLevels = { ...profiles.value[gameId].dungeonLevels, [dungeonKey]: level };
     _saveProfile(gameId);
   }
 
@@ -216,11 +216,7 @@ export const useUserProfileStore = defineStore('userProfile', () => {
    */
   function setDailyStamina(value) {
     const gameId = gameStore.currentGameId;
-    if (!profiles.value[gameId]) {
-      profiles.value[gameId] = {
-        dungeonLevels: { ...DEFAULT_DUNGEON_LEVELS[gameId] },
-      };
-    }
+    ensure(gameId);
     profiles.value[gameId].dailyStamina = value;
     _saveProfile(gameId);
   }

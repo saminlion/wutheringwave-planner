@@ -48,6 +48,8 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  // Back / Forward: where the page was left; a link opens its page at the top
+  scrollBehavior: (_to, _from, saved) => saved || { top: 0 },
 });
 
 export default router;

@@ -1,5 +1,7 @@
 import { computed } from 'vue';
 import { fmt, compactNum } from '@/composables/usePlannerModel';
+import { noteText } from '@/services/plannerEstimates';
+import { useLocale } from '@/composables/useLocale';
 
 /**
  * The state words and numbers the material cards and the editor show, from the planner model.
@@ -9,6 +11,7 @@ import { fmt, compactNum } from '@/composables/usePlannerModel';
  * focus: that goal's own shortage after the goals above it took their share.
  */
 export function useMaterialStates(m, focusGoal) {
+  const { tUI } = useLocale();
   const focusState = computed(() => (focusGoal.value ? m.perGoal[focusGoal.value.key] || { shortages: {}, expShort: {} } : null));
   const shortages = () => (focusState.value ? focusState.value.shortages : m.total.shortages);
   const tierName = (item, i) => `T${item?.tier ?? i + 1}`;
@@ -103,6 +106,28 @@ export function useMaterialStates(m, focusGoal) {
   };
   const badUsers = (fam) => m.usersOf(fam).filter((u) => !u.ok).length;
 
+  /**
+   * How long a card takes to farm, for the whole plan or the focused goal: the days (weeks for a
+   * weekly boss, runs without stamina) first, then what they are made of. Null = nothing to farm.
+   * `short` fits a card; `full` is the sentence behind it (the editor, the tooltip).
+   */
+  const estimateOf = (fam) => {
+    const e = (focusGoal.value ? m.perGoal[focusGoal.value.key]?.est : m.total.est)?.byCard?.[fam.key];
+    if (!e) return null;
+    const textOf = (base, source) => {
+      const key = source ? `${base}.${source}` : base;
+      return tUI(key) !== key ? tUI(key) : tUI(base);
+    };
+    if (e.noRoute) return { icon: 'leaf', cls: 'none', short: textOf('planner.card.noroute', e.unobtainableSource), rest: [], full: textOf('final.unobtainable', e.unobtainableSource) };
+    const note = noteText(e.note, tUI);
+    if (e.blocked) return { icon: 'alert', cls: 'warn', short: m.fill('planner.card.blocked'), rest: [], full: note };
+    if (!Number(e.run)) return null;
+    const runs = m.fill('planner.est.runs', { n: fmt(Number(e.run)) });
+    const time = m.hasStamina && e.date ? m.fill(e.weekly ? 'planner.eta.weeks' : 'planner.eta.days', { n: fmt(e.date) }) : '';
+    const rest = [time ? runs : '', m.hasStamina && e.resin ? m.fill('planner.est.stamina', { n: fmt(e.resin) }) : ''].filter(Boolean);
+    return { icon: e.weekly ? 'crown' : 'calendar', cls: '', short: time || runs, rest, full: [[time || runs, ...rest].join(' · '), note].filter(Boolean).join(' — ') };
+  };
+
   const tileName = (item, fam) => {
     const b = fam.exp ? null : band(item.id);
     const st = !b || b.cls === 'none' ? '' : b.cls === 'bad'
@@ -111,7 +136,7 @@ export function useMaterialStates(m, focusGoal) {
     return `${item.label}, ${m.fill('planner.owned')} ${fmt(m.inventory[item.id] || 0)}${st}`;
   };
 
-  return { tierName, eqShort, expNeed, expShortOf, famState, cellState, band, flow, usersLabel, badUsers, tileName, shortages };
+  return { tierName, eqShort, expNeed, expShortOf, famState, cellState, band, flow, usersLabel, badUsers, estimateOf, tileName, shortages };
 }
 
 export default useMaterialStates;

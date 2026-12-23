@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount, RouterLinkStub } from '@vue/test-utils';
 import HomeView from '@/views/HomeView.vue';
 
@@ -41,6 +41,8 @@ vi.mock('@/store/planner', () => ({ usePlannerStore: store }));
 vi.mock('@/store/inventory', () => ({ useInventoryStore: store }));
 vi.mock('@/store/game', () => ({ useGameStore: store }));
 vi.mock('@/store/userProfile', () => ({ useUserProfileStore: store }));
+
+beforeEach(() => sessionStorage.clear()); // an opened list stays open in the tab
 
 const mountHome = () => mount(HomeView, { global: { stubs: { RouterLink: RouterLinkStub } } });
 

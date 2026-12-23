@@ -51,8 +51,7 @@
 
             <div class="card-body">
               <div class="card-head">
-                <span class="card-name">{{ event.name }}</span>
-                <Icon v-if="event.sourceUrl" name="external" :size="14" class="card-ext" />
+                <span class="card-name">{{ leadOf(event.name) }}<span class="card-last">{{ lastOf(event.name) }}<Icon v-if="event.sourceUrl" name="external" :size="14" class="card-ext" /></span></span>
                 <span class="ui-badge card-badge" :class="[badgeTone(event), `badge-${event.status}`]">
                   {{ badgeText(event) }}
                 </span>
@@ -94,11 +93,12 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, toRef } from 'vue';
 import EventCover from './EventCover.vue';
 import Icon from '@/components/common/Icon.vue';
 import { customColor } from './eventColor';
 import { useLocale } from '@/composables/useLocale';
+import { useViewState } from '@/composables/useViewState';
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -125,8 +125,8 @@ const { tUI, locale } = useLocale();
 
 const applyLimit = (items) => (props.limit > 0 ? items.slice(0, props.limit) : items);
 
-// In memory only, so every visit opens on View less.
-const showAll = ref(false);
+// still open after another page or a reload; a new tab opens on View less
+const showAll = toRef(useViewState('timeline-list', { showAll: false }, { keep: 'tab' }), 'showAll');
 
 /** In View less: ongoing always, upcoming only when it starts within `soonDays`. */
 const isSimplifiedAway = (event) => {
@@ -184,6 +184,10 @@ const recurrenceLabel = (event) => {
 const ENDING_SOON_DAYS = 3;
 
 /** `.ui-badge` tone: green = running, amber = about to end, sky = not started yet. */
+// the name up to its last word, and that word: the link icon wraps with it, never alone
+const lastOf = (name) => { const w = String(name || '').split(' ').at(-1); return w.length <= 14 ? w : ''; };
+const leadOf = (name) => { const text = String(name || ''); const last = lastOf(text); return last ? text.slice(0, -last.length) : text; };
+
 const badgeTone = (event) => {
   if (event.status === 'ongoing') {
     return event.daysLeft !== null && event.daysLeft <= ENDING_SOON_DAYS ? 'warn' : 'ok';
@@ -286,8 +290,8 @@ const formatRange = (event) => {
 .event-row {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center; /* cover, text and the complete button on one middle line */
+  gap: 12px;
   min-width: 0;
   padding: 12px;
   background: var(--ui-panel);
@@ -312,6 +316,7 @@ const formatRange = (event) => {
   flex: 1;
   min-width: 0;
   display: flex;
+  align-items: center;
   gap: 12px;
   color: var(--ui-text);
   font-weight: 400;
@@ -394,9 +399,14 @@ a.event-card:hover .card-name {
 }
 
 .card-ext {
-  flex-shrink: 0;
-  margin-top: 3px;
+  /* part of the name: stays with its last word when it wraps */
+  margin-left: 6px;
+  vertical-align: -2px;
   color: var(--ui-muted);
+}
+
+.card-last {
+  white-space: nowrap;
 }
 
 .card-badge {
@@ -443,6 +453,21 @@ a.event-card:hover .card-name {
   .card-cover {
     width: 48px;
     height: 48px;
+  }
+
+  /* the button in the corner, level with the name: the dates below it use the whole width */
+  .event-card {
+    align-items: flex-start;
+  }
+  .card-check {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+  .event-list:not(.is-compact) .card-head {
+    min-height: 44px;
+    align-items: center;
+    padding-right: 52px;
   }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <aside class="rail" :class="{ sheet: ui.sheet }">
+  <aside class="rail" :class="{ sheet: ui.sheet, asking: !!done }" @pointerleave="onLeave">
     <div class="rail-head">
       <b>{{ m.fill('planner.rail.title', { n: m.goals.length }) }}</b><span class="muted"> · {{ tUI('planner.rail.by_priority') }}</span>
       <label class="check small"><input v-model="ui.compact" type="checkbox" /> {{ tUI('planner.rail.compact') }}</label>
@@ -9,12 +9,17 @@
       <template v-if="sel">{{ tUI('planner.rail.hint_selected') }}</template>
       <template v-else>{{ tUI('planner.rail.hint') }} · <Icon name="grip" :size="13" /> {{ tUI('planner.rail.hint_drag') }}</template>
     </div>
-    <div ref="railScroll" class="rail-list" :class="{ compact: ui.compact }" @scroll="anchorStrip">
-      <div ref="listbox" class="rail-options" tabindex="0" role="listbox" :aria-label="tUI('planner.rail.list_label')"
+    <!-- the first choice of the list, always in the same place: every goal's materials -->
+    <button class="rail-all" :aria-pressed="!sel" @click="showAll"><Icon name="layers" :size="16" />{{ m.fill('planner.rail.all', { n: m.goals.length }) }}</button>
+    <div ref="railScroll" class="rail-list" :class="{ compact: ui.compact }" @wheel.passive="settle">
+      <div class="rail-body" :class="{ held: held !== 0 }" :style="held ? { transform: `translateY(${held}px)` } : null">
+      <!-- a grid, not a listbox: the selected row holds its own buttons -->
+      <div ref="listbox" class="rail-options" tabindex="0" role="grid" :aria-label="tUI('planner.rail.list_label')"
            :aria-activedescendant="sel ? 'goal-' + sel.key : null" @keydown="onRailKey">
-        <div v-for="(g, gi) in m.goals" :id="'goal-' + g.key" :key="g.key" class="goal" :data-index="gi" role="option" :aria-selected="ui.focusKey === g.key"
-             :class="{ ready: state(g)?.ready, missing: !g.exists, focused: ui.focusKey === g.key, dragging: dragFrom === gi, over: dragOver === gi && dragFrom !== null && dragFrom !== gi }"
+        <div v-for="(g, gi) in m.goals" :id="'goal-' + g.key" :key="g.key" class="goal" :data-index="gi" role="row" :aria-selected="ui.focusKey === g.key"
+             :class="{ ready: state(g)?.ready, missing: !g.exists, focused: ui.focusKey === g.key, asking: doneKey === g.key, dragging: dragFrom === gi, over: dragOver === gi && dragFrom !== null && dragFrom !== gi }"
              @click="pick(g.key)">
+          <div class="goal-main" role="gridcell">
           <span class="handle" aria-hidden="true" @pointerdown.stop="startDrag($event, gi)" @click.stop><Icon name="grip" :size="16" /></span>
           <span class="prio">{{ gi + 1 }}</span>
           <img v-if="g.icon" :src="g.icon" class="face" :class="g.type" :alt="g.type === 'weapon' ? tUI('planner.weapon') : tUI('planner.character')" />
@@ -29,11 +34,23 @@
             <div v-if="!ui.compact" class="gstate">
               <span v-if="!g.exists" class="part muted">{{ tUI('planner.rail.missing') }}</span>
               <span v-else-if="state(g)?.ready" class="part ok"><Icon name="checkCircle" :size="13" />{{ tUI('planner.rail.ready') }}</span>
-              <template v-else-if="state(g)"><span v-for="p in state(g).eta" :key="p.icon" class="part eta" :title="p.title"><Icon :name="p.icon" :size="13" />{{ p.text }}</span></template>
+              <template v-else-if="state(g)"><span v-for="p in state(g).eta" :key="p.icon" class="part eta" :title="p.title"><Icon :name="p.icon" :size="13" /><span class="eta-t">{{ p.text }}</span></span></template>
             </div>
           </div>
-          <!-- pointer shortcut; keyboard and screen readers use ✓ in the strip (an option holds no controls) -->
-          <button v-if="state(g)?.ready" class="complete" tabindex="-1" aria-hidden="true" @click.stop="openDone(g.key)"><Icon name="check" :size="13" :stroke="3" />{{ tUI('planner.done.short') }}</button>
+          <!-- the row's one Complete: always there when it can be completed, else once the row is selected -->
+          <button v-if="g.exists && (state(g)?.ready || ui.focusKey === g.key)" class="complete" :class="{ wait: !state(g)?.ready }" :tabindex="ui.focusKey === g.key ? 0 : -1"
+                  :title="tUI('planner.done.button_title')" :aria-label="act(g, 'planner.done.short')" @click.stop="openDone(g.key)"><Icon name="check" :size="13" :stroke="3" />{{ tUI('planner.done.short') }}</button>
+          </div>
+          <!-- what can be done with this goal, in words, under its own name -->
+          <div v-if="ui.focusKey === g.key" class="goal-acts" role="gridcell" @click.stop>
+            <button v-if="g.exists" :title="tUI('planner.rail.edit') + ' (Enter)'" :aria-label="act(g, 'planner.rail.act_edit')" @click="guard(() => openEdit(g.key))">{{ tUI('planner.rail.act_edit') }}</button>
+            <button :title="tUI('planner.rail.hide') + ' (H)'" :aria-label="act(g, 'planner.rail.hide')" @click="guard(hideSel)">{{ tUI('planner.rail.hide') }}</button>
+            <button class="danger" :title="tUI('planner.rail.delete') + ' (Delete)'" :aria-label="act(g, 'planner.rail.delete')" @click="guard(removeSel)">{{ tUI('planner.rail.delete') }}</button>
+            <span class="acts-gap" aria-hidden="true"></span>
+            <button :aria-label="act(g, 'planner.rail.to_top')" :disabled="gi === 0" @click="guard(() => moveSel(-gi, true))">{{ tUI('planner.rail.to_top') }}</button>
+            <button class="arrow" :title="tUI('planner.rail.up') + ' (Alt+↑)'" :aria-label="act(g, 'planner.rail.up')" :disabled="gi === 0" @click="guard(() => moveSel(-1))"><Icon name="up" /></button>
+            <button class="arrow" :title="tUI('planner.rail.down') + ' (Alt+↓)'" :aria-label="act(g, 'planner.rail.down')" :disabled="gi === m.goals.length - 1" @click="guard(() => moveSel(1))"><Icon name="down" /></button>
+          </div>
         </div>
       </div>
       <div class="add-goal">
@@ -42,42 +59,32 @@
       </div>
       <!-- completed / hidden goals: out of the plan, out of the priority order -->
       <div v-if="m.hiddenGoals.length" class="hidden-block">
-        <button class="hidden-toggle" :aria-expanded="showHidden" @click="showHidden = !showHidden">
+        <button class="hidden-toggle" :aria-expanded="ui.hiddenOpen" @click="ui.hiddenOpen = !ui.hiddenOpen">
           <Icon name="eyeOff" :size="15" /> {{ m.fill('planner.rail.hidden', { n: m.hiddenGoals.length }) }}
-          <Icon :name="showHidden ? 'chevronUp' : 'chevronDown'" :size="14" class="caret" />
+          <Icon :name="ui.hiddenOpen ? 'chevronUp' : 'chevronDown'" :size="14" class="caret" />
         </button>
-        <ul v-if="showHidden" class="hidden-list">
+        <ul v-if="ui.hiddenOpen" class="hidden-list">
           <li v-for="g in m.hiddenGoals" :key="g.key">
             <img v-if="g.icon" :src="g.icon" class="face" :class="g.type" alt="" />
             <span class="gname" :title="g.name">{{ g.name }}</span>
-            <button class="mini-btn" :title="tUI('planner.rail.reveal')" :aria-label="tUI('planner.rail.reveal') + ': ' + g.name" @click="reveal(g.key)"><Icon name="eye" :size="15" /></button>
-            <button class="mini-btn danger" :title="tUI('planner.rail.delete')" :aria-label="tUI('planner.rail.delete') + ': ' + g.name" @click="remove(g.key)"><Icon name="trash" :size="15" /></button>
+            <button class="mini-btn" :aria-label="act(g, 'planner.rail.reveal')" @click="reveal(g.key)">{{ tUI('planner.rail.reveal') }}</button>
+            <button class="mini-btn danger" :aria-label="act(g, 'planner.rail.delete')" @click="remove(g.key)">{{ tUI('planner.rail.delete') }}</button>
           </li>
         </ul>
+      </div>
       </div>
     </div>
     <!-- phone: thumb zone, not the top corner -->
     <button v-if="sel && sel.exists" class="sheet-go" @click="ui.sheet = false">{{ m.fill('planner.rail.see_materials', { name: sel.name }) }} <Icon name="chevronRight" :size="16" /></button>
-    <!-- appears beside the clicked row and stays there while the goal moves: ▲ pressed again is the
-         same button on the same goal, and the row stays within one row of it -->
-    <div v-if="sel" class="strip" :style="{ top: stripTop + 'px' }" @click.stop>
-      <span class="strip-rank" :title="sel.name">{{ selIndex + 1 }}</span>
-      <button :title="tUI('planner.rail.to_top')" :aria-label="tUI('planner.rail.to_top')" :disabled="selIndex === 0" @click="moveSel(-selIndex, true)"><Icon name="top" /></button>
-      <button :title="tUI('planner.rail.up') + ' (Alt+↑)'" :aria-label="tUI('planner.rail.up')" :disabled="selIndex === 0" @click="moveSel(-1)"><Icon name="up" /></button>
-      <button :title="tUI('planner.rail.down') + ' (Alt+↓)'" :aria-label="tUI('planner.rail.down')" :disabled="selIndex === m.goals.length - 1" @click="moveSel(1)"><Icon name="down" /></button>
-      <span class="strip-sep" aria-hidden="true"></span>
-      <button class="ok-btn" :class="{ ready: state(sel)?.ready }" :disabled="!sel.exists" :title="tUI('planner.done.button_title')" :aria-label="tUI('planner.done.short')" @click="openDone(sel.key)"><Icon name="check" :stroke="2.5" /></button>
-      <button :title="tUI('planner.rail.edit') + ' (Enter)'" :aria-label="tUI('planner.rail.edit')" :disabled="!sel.exists" @click="openEdit(sel.key)"><Icon name="pencil" /></button>
-      <button :title="tUI('planner.rail.hide')" :aria-label="tUI('planner.rail.hide')" @click="hideSel"><Icon name="eyeOff" /></button>
-      <button class="danger" :title="tUI('planner.rail.delete') + ' (Delete)'" :aria-label="tUI('planner.rail.delete')" @click="removeSel"><Icon name="trash" /></button>
-    </div>
-
     <!-- Complete = a choice of two outcomes, not "are you sure": deduct, or only mark done -->
     <div v-if="done" class="dm-scrim" @click="closeDone"></div>
     <div v-if="done" class="done-menu" role="dialog" :aria-label="m.fill('planner.done.title', { name: done.goal.name })" :style="{ top: donePos.top + 'px', left: donePos.left + 'px' }"
          @keydown.esc.stop="closeDone" @keydown.tab="trapDone">
       <div class="dm-head"><img :src="done.goal.icon" class="face" :class="done.goal.type" alt="" /><b>{{ m.fill('planner.done.title', { name: done.goal.name }) }}</b></div>
-      <button v-if="done.validation.canComplete" class="dm-opt primary" @click="doDone(true)">
+      <div v-if="m.unsavedNote()" class="dm-opt off">
+        <b><Icon name="lock" :size="14" /> {{ tUI('planner.done.deduct') }}</b><span class="dm-sub">{{ m.unsavedNote() }}</span>
+      </div>
+      <button v-else-if="done.validation.canComplete" class="dm-opt primary" @click="doDone(true)">
         <b>{{ tUI('planner.done.deduct') }}</b>
         <span class="dm-sub">{{ deductSummary }}</span>
         <span v-if="!done.priorityReady" class="dm-sub warn"><Icon name="alert" :size="13" /> {{ tUI('planner.done.uses_higher') }}</span>
@@ -96,7 +103,7 @@
 </template>
 
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { fmt, compactNum } from '@/composables/usePlannerModel';
 import Icon from '@/components/common/Icon.vue';
@@ -108,63 +115,91 @@ const { tUI } = useLocale();
 const state = (g) => (g ? m.perGoal[g.key] || null : null);
 const sel = computed(() => m.goals.find((g) => g.key === ui.focusKey) || null);
 const selIndex = computed(() => m.goals.findIndex((g) => g.key === ui.focusKey));
-const showHidden = ref(false);
 const listbox = ref(null);
 const railScroll = ref(null);
 const focusList = () => listbox.value?.focus();
 
-const pick = (key) => { ui.focusKey = ui.focusKey === key ? null : key; if (window.innerWidth > 700) window.scrollTo(0, 0); anchorStrip(); };
+const act = (g, key) => m.fill('planner.rail.act_label', { name: g.name, action: tUI(key) });
 
-// ── the strip beside the selected row ──
-const stripTop = ref(0);
-let holdStrip = false; // the list scrolls to follow a moved row: the strip must not jump under the cursor
-const anchorStrip = () => nextTick(() => {
-  if (holdStrip) return;
-  const row = document.getElementById(`goal-${ui.focusKey}`);
-  const rail = row?.closest('.rail');
-  if (!row || !rail) return;
-  const list = railScroll.value.getBoundingClientRect();
-  const a = rail.getBoundingClientRect();
-  const r = row.getBoundingClientRect();
-  const h = rail.querySelector('.strip')?.offsetHeight || 230;
-  stripTop.value = Math.max(list.top - a.top, Math.min(list.bottom - a.top - h, r.top + r.height / 2 - h / 2 - a.top));
+const rowOf = (key) => document.getElementById(`goal-${key}`);
+/** Scroll the list so the whole row — its buttons too — is inside it. */
+const showRow = (key) => nextTick(() => {
+  const list = railScroll.value?.getBoundingClientRect();
+  const row = rowOf(key)?.getBoundingClientRect();
+  if (!list || !row) return;
+  if (row.bottom > list.bottom - 6) railScroll.value.scrollTop += Math.min(row.bottom - list.bottom + 6, row.top - list.top - 6);
+  else if (row.top < list.top + 6) railScroll.value.scrollTop -= list.top + 6 - row.top;
 });
-const keepInView = (reanchor) => nextTick(() => {
-  document.getElementById(`goal-${ui.focusKey}`)?.scrollIntoView({ block: 'nearest' });
-  if (reanchor) anchorStrip();
-});
-const moveSel = (d, reanchor = false) => {
+
+// Selecting opens the row's buttons, which can bring them under the cursor: the second click of a
+// double click must not press one.
+let pickedAt = 0;
+const guard = (action) => { if (performance.now() - pickedAt > 350) action(); };
+const pick = (key) => {
+  settle();
+  ui.focusKey = ui.focusKey === key ? null : key;
+  pickedAt = performance.now();
+  if (window.innerWidth > 700) window.scrollTo(0, 0);
+  if (ui.focusKey) showRow(key);
+};
+
+const showAll = () => { settle(); ui.focusKey = null; ui.sheet = false; };
+
+// ── ↑ ↓: the row stays under the cursor and its neighbours pass it ──
+// Pressed again, ↑ is the same button on the same goal without moving the mouse: the list scrolls by
+// as much as the row moved, and what it can't scroll is held as an offset until the pointer leaves
+// (touch: until the presses stop).
+const held = ref(0);
+let heldTimer = null;
+const settle = () => { clearTimeout(heldTimer); held.value = 0; };
+const onLeave = (e) => { if (e.pointerType !== 'touch' && held.value) { settle(); if (ui.focusKey) showRow(ui.focusKey); } };
+const moveSel = (d, show = false) => {
   const i = selIndex.value;
   if (i < 0) return;
-  const before = document.getElementById(`goal-${ui.focusKey}`)?.getBoundingClientRect().top;
+  const key = sel.value.key;
+  const before = rowOf(key)?.getBoundingClientRect().top;
+  if (show) settle();
   m.moveGoal(i, Math.max(0, Math.min(m.goals.length - 1, i + d)));
-  if (reanchor) { keepInView(true); return; }
-  // scroll the list by as much as the row moved, so row and strip stay side by side
-  holdStrip = true;
+  if (show) { showRow(key); return; }
   nextTick(() => {
-    const after = document.getElementById(`goal-${ui.focusKey}`)?.getBoundingClientRect().top;
-    if (before != null && after != null && railScroll.value) railScroll.value.scrollTop += after - before;
-    setTimeout(() => { holdStrip = false; }, 150);
+    const after = rowOf(key)?.getBoundingClientRect().top;
+    const list = railScroll.value;
+    if (before == null || after == null || !list) return;
+    const from = list.scrollTop;
+    list.scrollTop += after - before;
+    held.value += before - after + (list.scrollTop - from);
+    clearTimeout(heldTimer);
+    if (window.matchMedia?.('(pointer: coarse)').matches) heldTimer = setTimeout(() => { settle(); showRow(key); }, 1500);
   });
 };
 const nextKeyAfter = (i) => (m.goals[i + 1] || m.goals[i - 1])?.key ?? null;
-const removeSel = () => { const i = selIndex.value; if (i < 0) return; const next = nextKeyAfter(i); m.removeGoal(sel.value.key); ui.focusKey = next; anchorStrip(); };
-const hideSel = () => { const i = selIndex.value; if (i < 0) return; const next = nextKeyAfter(i); m.setHidden(sel.value.key, true); ui.focusKey = next; anchorStrip(); };
+// From the keyboard the selection goes on to the next goal; with the mouse it is cleared — hiding one
+// goal is not asking to see another one's materials.
+const removeSel = (e, next = null) => { if (sel.value) { settle(); m.removeGoal(sel.value.key); ui.focusKey = next; } };
+const hideSel = (e, next = null) => { if (sel.value) { settle(); m.setHidden(sel.value.key, true); ui.focusKey = next; } };
 const reveal = (key) => m.setHidden(key, false);
 const remove = (key) => m.removeGoal(key);
 
+let lastIndex = 0;
+watch(selIndex, (i) => { if (i >= 0) lastIndex = i; });
 const onRailKey = (e) => {
   const i = selIndex.value;
   const n = m.goals.length;
   if (!n) return;
+  if (e.target !== e.currentTarget) { // on one of the row's buttons: the key is the button's
+    if (e.key === 'Escape') { ui.focusKey = null; focusList(); }
+    return;
+  }
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
     const d = e.key === 'ArrowUp' ? -1 : 1;
-    if (e.altKey) { moveSel(d); return; }
-    ui.focusKey = m.goals[i < 0 ? 0 : Math.max(0, Math.min(n - 1, i + d))].key;
-    keepInView(true);
+    if (e.altKey) { moveSel(d, true); return; }
+    // nothing selected: go on from where the selection last was
+    ui.focusKey = m.goals[i < 0 ? Math.max(0, Math.min(n - 1, lastIndex)) : Math.max(0, Math.min(n - 1, i + d))].key;
+    showRow(ui.focusKey);
   } else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); if (sel.value.exists) openEdit(sel.value.key); }
-  else if (e.key === 'Delete' && i >= 0) { e.preventDefault(); removeSel(); }
+  else if (e.key === 'Delete' && i >= 0) { e.preventDefault(); removeSel(e, nextKeyAfter(i)); }
+  else if (e.key.toLowerCase() === 'h' && i >= 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); hideSel(e, nextKeyAfter(i)); }
   else if (e.key === 'Escape') ui.focusKey = null;
 };
 
@@ -187,30 +222,27 @@ const shortNames = computed(() => {
   return names.slice(0, 3).join(', ') + (names.length > 3 ? m.fill('planner.more', { n: names.length - 3 }) : '');
 });
 const openDone = (key) => {
-  if (ui.focusKey !== key) { ui.focusKey = key; anchorStrip(); }
   doneKey.value = key;
   nextTick(() => nextTick(() => {
-    // beside the ✓ that was pressed: the title level with it, the options right under it
-    const st = document.querySelector('.pl .strip')?.getBoundingClientRect();
-    const ok = document.querySelector('.pl .strip .ok-btn')?.getBoundingClientRect();
+    // beside the Complete that was pressed: the title level with it, the options right under it
+    const button = rowOf(key)?.querySelector('.complete')?.getBoundingClientRect();
+    const railBox = railScroll.value?.getBoundingClientRect();
     const menu = document.querySelector('.pl .done-menu');
-    if (st && ok && menu && window.innerWidth > 700) {
-      donePos.value = { left: st.right + 10, top: Math.max(60, Math.min(ok.top - 14, window.innerHeight - menu.offsetHeight - 16)) };
+    if (button && railBox && menu && window.innerWidth > 700) {
+      donePos.value = { left: railBox.right + 8, top: Math.max(60, Math.min(button.top - 14, window.innerHeight - menu.offsetHeight - 16)) };
     }
     menu?.querySelector('button')?.focus();
   }));
 };
-const closeDone = () => { doneKey.value = null; nextTick(() => document.querySelector('.pl .strip .ok-btn')?.focus()); };
+const closeDone = () => { const key = doneKey.value; doneKey.value = null; nextTick(() => (rowOf(key)?.querySelector('.complete') || listbox.value)?.focus()); };
 const doDone = (deduct) => {
   const key = doneKey.value;
   if (!key) return;
   doneKey.value = null;
-  const i = m.goals.findIndex((g) => g.key === key);
-  const next = nextKeyAfter(i);
   const result = m.completeGoal(key, deduct);
   if (!result) { say(tUI('planner.done.failed')); return; }
-  ui.focusKey = next;
-  anchorStrip();
+  settle();
+  if (ui.focusKey === key) ui.focusKey = null; // it is in Hidden now
   nextTick(() => listbox.value?.focus());
 };
 const trapDone = (e) => {
@@ -239,6 +271,7 @@ const onUp = () => {
 };
 const startDrag = (e, gi) => {
   e.preventDefault();
+  settle();
   dragFrom.value = gi;
   dragOver.value = gi;
   lastY = e.clientY;
@@ -251,8 +284,5 @@ const startDrag = (e, gi) => {
   }, 16);
 };
 
-watch(() => ui.compact, () => anchorStrip());
-watch(() => ui.focusKey, () => anchorStrip());
-onMounted(() => window.addEventListener('resize', anchorStrip));
-onBeforeUnmount(() => { window.removeEventListener('resize', anchorStrip); clearInterval(timer); });
+onBeforeUnmount(() => { clearInterval(timer); clearTimeout(heldTimer); });
 </script>

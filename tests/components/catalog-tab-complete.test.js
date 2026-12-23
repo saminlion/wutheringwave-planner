@@ -48,6 +48,7 @@ vi.mock('@/store/game', () => ({
 import { getGame } from '@/games';
 import { usePlannerStore } from '@/store/planner';
 import { useInventoryStore } from '@/store/inventory';
+import { resetStockDrafts } from '@/composables/useStockDrafts';
 import { resetPlannerHistory, usePlannerHistory } from '@/composables/usePlannerHistory';
 import { useConfirm } from '@/composables/useConfirm';
 import { useGameSwitch } from '@/composables/useGameSwitch';
@@ -78,6 +79,7 @@ beforeEach(() => {
   localStorage.clear();
   setActivePinia(createPinia());
   resetPlannerHistory();
+  resetStockDrafts();
   toasts.length = 0;
   current.game = ww;
   planner = usePlannerStore();
@@ -148,6 +150,25 @@ describe('tab Complete outside the Planner', () => {
     expect(planner.weaponSettings[weapon.game_id].currentLevel).toBe('1');
     expect(log()).toEqual([]);
     expect(toasts.map(([kind]) => kind)).toEqual(['error']);
+  });
+
+  it('with stock numbers typed but not saved, Complete says to save them first and pays nothing', async () => {
+    const target = ff.weaponLevelItems[3].value;
+    planner.updateWeaponSettings(weapon.game_id, { currentLevel: '1', targetLevel: target });
+    const materials = planner.calculateAllMaterials(weapon.game_id, 'weapon');
+    planner.addGoal({ id: weapon.game_id, type: 'weapon', materials });
+    const owned = stockFor(materials);
+    inventory.inventory = { ...owned };
+    wrapper = mount(WeaponView, { attachTo: document.body });
+    const { m } = wrapper.vm.$.setupState;
+    m.drafts.put(Object.keys(owned)[0], '=1');
+    wrapper.vm.$.setupState.openDialog(weapon);
+    await settle();
+    await wrapper.find('.complete-tab-btn').trigger('click');
+    await settle();
+    expect(toasts).toEqual([['info', expect.stringContaining('Save or cancel them first')]]);
+    expect(inventory.inventory).toEqual(owned);
+    expect(planner.weaponSettings[weapon.game_id].currentLevel).toBe('1');
   });
 
   it('Character page: editing a goal already in the plan is one log entry, made on close', async () => {

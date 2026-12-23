@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/game';
 import { useUserProfileStore } from '@/store/userProfile';
 import { useLocale } from '@/composables/useLocale';
 import { usePlannerHistory } from '@/composables/usePlannerHistory';
+import { useStockDrafts } from '@/composables/useStockDrafts';
 import { calculateMaterials, planMaterials } from '@/services/materialHelper/plannerCalc';
 import { stockAfter } from '@/services/materialHelper/craftPlan';
 import { planBoxOpening, createShortageEvaluator } from '@/services/materialHelper/boxPlan';
@@ -300,6 +301,13 @@ export function usePlannerModel() {
   const goalState = (key) => perGoal.value[key] || null;
   const readyCount = computed(() => calcGoals.value.filter((g) => perGoal.value[g.key]?.ready).length);
   const totalEta = computed(() => etaOf(total.value.est));
+  /** Days / weeks (runs without stamina) of a board section: the head summary's parts, for its categories only. */
+  const sectionEta = (sec) => {
+    const est = total.value.est;
+    const cards = sec.families.filter((f) => est.byCard[f.key]?.run);
+    if (!sec.cats || cards.length < 2) return []; // one card: it says the same itself
+    return etaOf({ totals: est.totalsOf(sec.cats), noRoute: [], bySub: {} });
+  };
 
   // shortages if the stock were `next`: the whole plan (focusKey null) or one goal after the goals above it
   const shortAfter = (next, focusKey = null) => {
@@ -369,13 +377,14 @@ export function usePlannerModel() {
     const list = Object.entries(db.value).map(([cat, items]) => {
       const label = sectionName(cat, items);
       const families = familiesOf(cat, items, label, true);
-      return { key: cat, label, kind: families.every((f) => f.single) ? 'singles' : 'families', families };
+      return { key: cat, cats: [cat], label, kind: families.every((f) => f.single) ? 'singles' : 'families', families };
     }).filter((s) => s.families.length);
     const lone = list.filter((s) => s.families.length === 1);
     if (lone.length < 2) return list;
     const at = list.indexOf(lone[0]);
     const merged = {
       key: lone.map((s) => s.key).join('+'),
+      cats: lone.map((s) => s.key),
       label: lone.map((s) => s.label).join(' · '),
       kind: 'merged',
       families: lone.flatMap((s) => s.families),
@@ -513,21 +522,13 @@ export function usePlannerModel() {
     return c;
   };
 
-  // ── stock edits ──
-  /** how: 'add' = a received amount added to the stock, 'set' = the stock overwritten */
-  const setOwned = (id, value, how = 'set') => {
-    const n = Math.max(0, Math.floor(Number(value) || 0));
-    const prev = Number(inventory.value[id]) || 0;
-    if (prev === n) return false;
-    const name = label(id);
-    const text = how === 'add'
-      ? fill('planner.log.add', { name, n: fmt(n - prev), from: fmt(prev), to: fmt(n) })
-      : fill('planner.log.set', { name, from: fmt(prev), to: fmt(n) });
-    // an overwrite that drops the stock by more than half is the typical slip: flagged
-    history.record(text, { materialId: id, deltas: { [id]: n - prev }, warn: how !== 'add' && prev >= 20 && n < prev / 2 });
-    inventoryStore.setMaterialQuantity(id, n);
-    return true;
-  };
+  // ── stock edits: typed numbers wait in the shared drafts until Save (useStockDrafts) ──
+  const drafts = useStockDrafts();
+  /**
+   * Anything else that changes the stock (Complete, opening boxes, undo, a revert) waits for them:
+   * a typed total (`=70`) was read off the game with the stock as it is now. '' = nothing waiting.
+   */
+  const unsavedNote = () => (drafts.count.value ? fill('planner.save.first', { n: drafts.count.value }) : '');
 
   const openBoxes = (step) => {
     const owned = Number(inventory.value[step?.boxId]) || 0;
@@ -641,10 +642,10 @@ export function usePlannerModel() {
   return reactive({
     // data
     config, db, tiers, ratio, hasStamina, supportsDecomposition, inventory, byId, expCats, isExp, label, catName, sectionName, fill, hasOwnedSubstitute,
-    goals, hiddenGoals, calcGoals, allGoals, perGoal, goalState, readyCount, total, totalEta, totalNeeds,
+    goals, hiddenGoals, calcGoals, allGoals, perGoal, goalState, readyCount, total, totalEta, sectionEta, totalNeeds,
     sections, catalog, usersOf, shortAfter, expValueOf, boxPlan, substitutePlan, craftSteps,
     // actions
-    setOwned, openBoxes, moveGoal, removeGoal, setHidden, completionOf, completeGoal, validate, paidStock, diff,
+    drafts, unsavedNote, openBoxes, moveGoal, removeGoal, setHidden, completionOf, completeGoal, validate, paidStock, diff,
     settingsOf, writeSettings, recalcGoal, goalOpOf, beginEdit, flushEdit, restartEdit, revertEntry,
     history,
   });

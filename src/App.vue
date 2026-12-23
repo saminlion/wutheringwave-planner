@@ -19,19 +19,23 @@
       <router-view />
     </main>
     <ConfirmDialog />
+    <StockSaveBar />
     <SyncIndicator />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue';
+import { computed, nextTick, onMounted, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { usePlannerStore } from './store/planner.js';
 import { useInventoryStore } from './store/inventory.js';
 import { useGameStore } from './store/game.js';
+import { useUserProfileStore } from './store/userProfile.js';
 import { useLocale } from '@/composables/useLocale';
 import { useTheme } from '@/composables/useTheme';
 import GameSelector from './components/common/GameSelector.vue';
 import ConfirmDialog from './components/common/ConfirmDialog.vue';
+import StockSaveBar from './components/common/StockSaveBar.vue';
 import SyncIndicator from './components/common/SyncIndicator.vue';
 import Icon from './components/common/Icon.vue';
 import logger from '@/utils/logger';
@@ -39,6 +43,7 @@ import logger from '@/utils/logger';
 const plannerStore = usePlannerStore();
 const inventoryStore = useInventoryStore();
 const gameStore = useGameStore();
+const userProfileStore = useUserProfileStore();
 const { initLocale, loadGameLocales, tUI } = useLocale();
 const { theme, toggleTheme, initTheme } = useTheme();
 
@@ -53,6 +58,22 @@ const pages = [
   { to: '/settings', label: 'nav.settings' },
 ];
 
+// Phone: the pages and the games are rows that scroll sideways — keep the current one in sight
+const route = useRoute();
+const showCurrent = () => nextTick(() => {
+  document.querySelectorAll('.app-shell nav a.router-link-exact-active, .app-shell .game-tab.active').forEach((el) => {
+    const row = el.parentElement;
+    if (row && row.scrollWidth > row.clientWidth) row.scrollLeft = el.offsetLeft - row.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+  });
+});
+watch(() => [route.path, gameStore.currentGameId], showCurrent, { flush: 'post' });
+
+// Before any page is set up. It used to wait for the locale files: a number entered until then had no
+// game to be saved under, and was replaced by the load that followed.
+plannerStore.hydrate();
+inventoryStore.hydrate(gameStore.currentGameId);
+userProfileStore.hydrate(gameStore.currentGameId);
+
 const onGameChanged = (gameId) => {
   logger.debug(`[App] Game changed to: ${gameId}`);
 };
@@ -64,10 +85,8 @@ onMounted(async () => {
   await initLocale(allGameIds);
 
   const gameId = gameStore.currentGameId || 'wutheringwave';
-  plannerStore.hydrate();
-  inventoryStore.hydrate(gameId);
-
   await loadGameLocales(gameId);
+  showCurrent();
 
   logger.debug(`[App] Data loaded for game: ${gameId}`);
 });
@@ -82,13 +101,15 @@ onMounted(async () => {
   background-color: var(--ui-bg);
 }
 
-/* The header's left and right edges line up with the pages' content (48px at a desktop). */
+/* The band runs the window's full width (out of #app's 1rem 2rem padding); what stands in it lines up
+   with the pages' content (48px at a desktop). */
 header {
   position: sticky;
   top: 0;
   /* Above every page's own layering, below the dialogs (1000+) that cover it on purpose. */
   z-index: 500;
-  padding: 0 16px;
+  margin: -1rem -2rem 0;
+  padding: 0 calc(2rem + 16px);
   background-color: var(--ui-header);
   border-bottom: 1px solid var(--ui-line);
 }
@@ -150,14 +171,14 @@ main {
    (`.header-content` in the tab selectors outranks GameSelector's scoped `.game-tabs[data-v]`.) */
 @media (max-width: 700px) {
   body #app { padding: 0; }
-  header { position: static; padding: 0 12px; }
+  header { position: static; margin: 0; padding: 0 12px; }
   .header-content { gap: 6px 8px; padding: 6px 0 0; }
   .app-title { order: 1; }
   header .header-spacer { order: 2; }
   .theme-toggle { order: 3; width: 44px; height: 44px; }
   header .header-content .game-tabs { order: 4; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   header .header-content .game-tab { flex: none; min-height: 44px; }
-  nav { order: 5; flex: 1 1 100%; margin: 0 -12px; padding: 0 4px; overflow-x: auto; scrollbar-width: none; }
+  nav { order: 5; flex: 1 1 100%; margin: 0 -12px; padding: 0 2px; overflow-x: auto; scrollbar-width: none; }
   nav a { flex: none; height: 44px; }
   main { padding: 12px; }
 }

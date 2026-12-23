@@ -135,7 +135,6 @@ onMounted(async () => {
 .timeline-view {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   /* Own stacking context: the gantt's layered bars and markers can never paint
      over the app's sticky header, however high their local z-index climbs. */
   isolation: isolate;
@@ -164,11 +163,14 @@ onMounted(async () => {
   line-height: 1.6;
 }
 
-/* phone: the view switch is its two icons (named by aria-label) and sits after the zoom buttons,
-   so the head is title · filters · tools — the chart starts two rows higher */
+/* phone: title and view switch, then the filters, then the gantt's zoom buttons — each row from the
+   page's left edge to its right one */
 @media (max-width: 700px) {
-  .timeline-tabs .lbl { display: none; }
-  .timeline-tabs .tab-btn { width: 44px; padding: 0; justify-content: center; }
-  .timeline-tabs { margin-left: auto; }
+  .timeline-view :deep(.ui-head .sub) { display: none; } /* the list below says the same */
+  .timeline-tabs { order: 1; }
+  .timeline-filters { order: 2; flex: 1 1 100%; }
+  .timeline-filters .ui-chip { flex: 1 1 auto; }
+  .tools-slot :deep(.gantt-tools) { order: 3; flex: 1 1 100%; }
+  .tools-slot :deep(.gantt-tools > .ui-btn) { flex: 1 1 0; width: auto; }
 }
 </style>

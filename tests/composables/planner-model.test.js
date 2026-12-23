@@ -38,6 +38,7 @@ import { usePlannerStore } from '@/store/planner';
 import { useInventoryStore } from '@/store/inventory';
 import { usePlannerModel, completedSettings, revertSettings } from '@/composables/usePlannerModel';
 import { resetPlannerHistory, LOG_KEY_PREFIX } from '@/composables/usePlannerHistory';
+import { resetStockDrafts } from '@/composables/useStockDrafts';
 
 const ww = getGame('wutheringwave');
 const db = ww.getData('materials');
@@ -54,10 +55,17 @@ const setup = ({ goals, owned = {} }) => {
   return usePlannerModel();
 };
 
+// one number typed and saved, as the editor does it: 'add' = the received amount that makes it `total`
+const setOwned = (m, id, total, how) => {
+  m.drafts.put(id, how === 'add' ? String(total - (inventory.inventory[id] || 0)) : `=${total}`);
+  return m.drafts.save();
+};
+
 beforeEach(() => {
   localStorage.clear();
   setActivePinia(createPinia());
   resetPlannerHistory();
+  resetStockDrafts();
   current.game = ww;
   planner = usePlannerStore();
   planner.currentGameId = 'wutheringwave';
@@ -111,7 +119,7 @@ describe('priority: goals take stock top to bottom', () => {
 describe('stock edits', () => {
   it('a received amount is added, logged with before → after, and undone', () => {
     const m = setup({ goals: [{ [boss]: 10 }], owned: { [boss]: 12 } });
-    expect(m.setOwned(boss, 12 + 8, 'add')).toBe(true);
+    expect(setOwned(m, boss, 12 + 8, 'add')).toBe(true);
     expect(inventory.inventory[boss]).toBe(20);
     const entry = m.history.log()[0];
     expect(entry.label).toMatch(/\+8 \(12 → 20\)$/);
@@ -126,20 +134,20 @@ describe('stock edits', () => {
 
   it('the same number is no change; an overwrite that drops a big stock below half is flagged', () => {
     const m = setup({ goals: [{ [boss]: 10 }], owned: { [boss]: 40 } });
-    expect(m.setOwned(boss, 40, 'set')).toBe(false);
+    expect(setOwned(m, boss, 40, 'set')).toBe(false);
     expect(m.history.depth()).toBe(0);
-    m.setOwned(boss, 4, 'set');
+    setOwned(m, boss, 4, 'set');
     expect(m.history.top().warn).toBe(true);
-    m.setOwned(boss, 0, 'set');
+    setOwned(m, boss, 0, 'set');
     expect(inventory.inventory[boss]).toBeUndefined(); // 0 clears the stock
   });
 
   it('reverting one entry undoes only that change; a stock spent below it stops at 0', () => {
     const m = setup({ goals: [{ [boss]: 10 }], owned: { [boss]: 2, [other]: 1 } });
-    m.setOwned(boss, 7, 'add'); // +5
+    setOwned(m, boss, 7, 'add'); // +5
     const first = m.history.log()[0].seq;
-    m.setOwned(other, 4, 'add'); // +3, later
-    m.setOwned(boss, 3, 'set'); // spent 4 of it
+    setOwned(m, other, 4, 'add'); // +3, later
+    setOwned(m, boss, 3, 'set'); // spent 4 of it
     const res = m.revertEntry(first);
     expect(res.clamped).toEqual([boss]);
     expect(inventory.inventory[boss]).toBeUndefined(); // 3 − 5 → 0
@@ -158,7 +166,7 @@ describe('undo when the state changed elsewhere', () => {
 
   it('another page changed the stock and goals: ⌘Z puts nothing back, the log can still revert', async () => {
     let m = setup({ goals: [{ [boss]: 5 }], owned: { [boss]: 1 } });
-    m.setOwned(boss, 3, 'set');
+    setOwned(m, boss, 3, 'set');
     const seq = m.history.top().seq;
     await tick();
     // the Inventory and Character pages, while the planner is closed
@@ -182,10 +190,10 @@ describe('undo when the state changed elsewhere', () => {
 
   it('nothing changed elsewhere: undo still works after coming back, step by step', async () => {
     let m = setup({ goals: [{ [boss]: 5 }], owned: { [boss]: 1, [other]: 1 } });
-    m.setOwned(boss, 3, 'set');
-    m.setOwned(other, 4, 'set'); // two in one go: the first one's end state is the second's start
+    setOwned(m, boss, 3, 'set');
+    setOwned(m, other, 4, 'set'); // two in one go: the first one's end state is the second's start
     await tick();
-    m.setOwned(boss, 9, 'set');
+    setOwned(m, boss, 9, 'set');
     await tick();
     m = usePlannerModel();
     expect(m.history.dropStale()).toBe(false);
@@ -196,6 +204,68 @@ describe('undo when the state changed elsewhere', () => {
     m.history.undo();
     expect(inventory.inventory).toEqual({ [boss]: 1, [other]: 1 });
     expect(m.history.depth()).toBe(0);
+  });
+});
+
+describe('taking an undo back (redo)', () => {
+  const tick = () => Promise.resolve();
+
+  it('stock, goals and the log entry come back as the change had left them, step by step', async () => {
+    const m = setup({ goals: [{ [boss]: 5 }, { [boss]: 5 }], owned: { [boss]: 1 } });
+    const [a, b] = m.goals.map((g) => g.key);
+    setOwned(m, boss, 4, 'add');
+    await tick();
+    m.moveGoal(1, 0);
+    await tick();
+    m.history.undo();
+    m.history.undo();
+    expect(inventory.inventory).toEqual({ [boss]: 1 });
+    expect(m.goals.map((g) => g.key)).toEqual([a, b]);
+    expect(m.history.redoDepth()).toBe(2);
+
+    m.history.redo(); // oldest first: the received amount, then the reorder
+    expect(inventory.inventory).toEqual({ [boss]: 4 });
+    expect(m.goals.map((g) => g.key)).toEqual([a, b]);
+    m.history.redo();
+    expect(m.goals.map((g) => g.key)).toEqual([b, a]);
+    expect(m.history.log().every((e) => !e.undone)).toBe(true);
+    expect(m.history.redo()).toBeNull();
+    // and it can be undone again
+    expect(m.history.undo().stale).toBeUndefined();
+    expect(m.goals.map((g) => g.key)).toEqual([a, b]);
+  });
+
+  it('a Complete taken back by mistake: its settings and payment are applied again', async () => {
+    const m = setup({ goals: [] });
+    const id = chars[0].game_id;
+    planner.updateCharacterSettings(id, { ...ww.config.createCharacterInitialSettings(), currentLevel: '1', targetLevel: '40' });
+    planner.goals = [{ id, type: 'character', materials: { [boss]: 2 }, isHidden: false }];
+    inventory.inventory = { [boss]: 5 };
+    m.completeGoal(`character_${id}`, true);
+    await tick();
+    m.history.undo();
+    expect(planner.characterSettings[id].currentLevel).toBe('1');
+    m.history.redo();
+    expect(planner.characterSettings[id].currentLevel).toBe('40');
+    expect(inventory.inventory).toEqual({ [boss]: 3 });
+    expect(m.hiddenGoals.length).toBe(1);
+  });
+
+  it('a new change, here or on another page, ends it', async () => {
+    const m = setup({ goals: [{ [boss]: 5 }], owned: { [boss]: 1 } });
+    setOwned(m, boss, 4, 'add');
+    await tick();
+    m.history.undo();
+    setOwned(m, other, 2, 'add');
+    expect(m.history.redoDepth()).toBe(0);
+    expect(m.history.redo()).toBeNull();
+    await tick();
+
+    m.history.undo();
+    inventory.setMaterialQuantity(boss, 9); // another page
+    expect(m.history.redo()).toEqual({ stale: true });
+    expect(inventory.inventory[boss]).toBe(9);
+    expect(m.history.redoDepth()).toBe(0);
   });
 });
 

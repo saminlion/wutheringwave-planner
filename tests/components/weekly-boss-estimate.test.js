@@ -78,6 +78,19 @@ describe('planner estimate — weekly bosses', () => {
     expect(row.text()).toContain('3 wk');
   });
 
+  it('each material has its own time on its card; the section adds them up', async () => {
+    const [w1, w2] = Object.values(wwMaterials.weekly);
+    const { m } = await run({ [boss.game_id]: 46, [w1.game_id]: 26, [w2.game_id]: 3 });
+    const { byCard } = m.total.est;
+    expect(byCard[boss.game_id]).toMatchObject({ run: 11, resin: 660, date: 3 });
+    expect(byCard[w1.game_id]).toMatchObject({ weekly: true, run: 9, date: 3 });
+    expect(byCard[w2.game_id]).toMatchObject({ weekly: true, run: 1, date: 1 });
+    const sec = m.sections.find((x) => x.cats.includes('weekly') && x.cats.length === 1);
+    expect(m.sectionEta(sec).map((p) => p.text)).toEqual(['4 wk']); // 10 runs, 3 a week
+    // a section with one estimate says nothing more than its card does
+    expect(m.sectionEta({ ...sec, families: sec.families.slice(0, 1) })).toEqual([]);
+  });
+
   it('reads the weekly cap from the game config (stamina.weeklyLimit)', async () => {
     expect(ww.config.stamina.weeklyLimit).toBe(3);
     current.game = withStamina({ weeklyLimit: 1 });

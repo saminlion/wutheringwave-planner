@@ -45,8 +45,33 @@ const chip = (w, filter, value) => w.find(`[data-filter="${filter}"] [data-value
 
 let wrapper;
 // the pages hold the planner model (tab Complete, change log): its other stores are real
-beforeEach(() => { setActivePinia(createPinia()); state.game = game; state.goals = []; state.settings = {}; });
+beforeEach(() => { sessionStorage.clear(); setActivePinia(createPinia()); state.game = game; state.goals = []; state.settings = {}; });
 afterEach(() => { wrapper?.unmount(); wrapper = null; });
+
+describe('what was set on the page is still set after another page', () => {
+  const element = game.config.filters.elements[1].value;
+  const cards = () => wrapper.findAll('.character-card').length;
+
+  it('search and filters come back with the page', async () => {
+    wrapper = mount(CharacterView);
+    await chip(wrapper, 'element', element).trigger('click');
+    const filtered = cards();
+    expect(filtered).toBeLessThan(characters.length);
+    wrapper.unmount();
+    wrapper = mount(CharacterView);
+    expect(cards()).toBe(filtered);
+    expect(chip(wrapper, 'element', element).attributes('aria-pressed')).toBe('true');
+    wrapper.unmount();
+    wrapper = mount(WeaponView); // the other page has its own
+    expect(wrapper.findAll('.weapon-card')).toHaveLength(weapons.length);
+  });
+
+  it('a kept filter the data no longer has goes back to all', () => {
+    sessionStorage.setItem('gameplanner_view_state', JSON.stringify({ 'character:wutheringwave': { query: '', filters: { element: 'gone', weapon: 'all', rarity: 'all' } } }));
+    wrapper = mount(CharacterView);
+    expect(cards()).toBe(characters.length);
+  });
+});
 
 describe('Character page', () => {
   it('searches by name, case-insensitive; Esc clears', async () => {

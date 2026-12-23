@@ -38,6 +38,8 @@ const DEVICE_KEYS = new Set([
   'gameplanner_current_game',
   'gameplanner_timeline_prefs',
   'gameplanner_inventory_groups',
+  'gameplanner_view_state',
+  'gameplanner_stock_drafts',
 ]);
 
 export const syncState = reactive({
@@ -216,7 +218,11 @@ async function runSync() {
 
   const cloud = await fetchCloud(file);
 
-  if (action === 'download') return download(file, cloud.snapshot);
+  if (action === 'download') {
+    // edited while Drive was answering: writing its copy now would drop that edit — decide again
+    if (hashSnapshot(buildSnapshot()) !== localHash) return runSync();
+    return download(file, cloud.snapshot);
+  }
 
   // conflict — but identical content on both sides is no conflict at all
   if (hashSnapshot(cloud.snapshot) === localHash) {

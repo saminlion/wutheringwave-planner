@@ -4,23 +4,16 @@
       <span class="sub">{{ tUI('settings.data.description') }}</span>
     </PageHead>
 
-    <!-- Three stacks across the full width: what the app shows · what the estimates use · the data.
-         One column on a phone, in the same order. -->
-    <div class="ui-grid settings-grid">
-      <div class="settings-stack">
-        <LanguageSelector />
-        <GameVisibility />
-      </div>
-      <!-- Hidden when the game has neither a stamina resource nor farming stages (:empty sees
-           only the v-if comments then) -->
-      <div class="settings-stack">
-        <StaminaSetting v-if="hasStamina" />
-        <FarmingStageSetting />
-      </div>
-      <div class="settings-stack">
-        <CloudSync />
-        <DataBackup />
-      </div>
+    <!-- One grid, not columns of their own: the panels of a row start and end on the same lines.
+         Columns: what the app shows · what the estimates use · the data. One column on a phone,
+         in this order. -->
+    <div class="settings-grid">
+      <LanguageSelector class="s-lang" />
+      <GameVisibility class="s-games" />
+      <StaminaSetting v-if="hasStamina" class="s-stamina" />
+      <FarmingStageSetting class="s-stage" />
+      <CloudSync class="s-cloud" />
+      <DataBackup class="s-backup" />
     </div>
   </div>
 </template>
@@ -44,15 +37,35 @@ const hasStamina = computed(() => Boolean(gameStore.currentGame?.config?.stamina
 </script>
 
 <style scoped>
-.settings-stack {
-  display: flex;
-  flex-direction: column;
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  min-width: 0;
 }
 
-.settings-stack:empty {
-  display: none;
+@media (min-width: 901px) {
+  .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "lang stamina" "games stage" "cloud backup";
+  }
+  /* a game without farming stages: the games take that place too */
+  .settings-grid:not(:has(> .s-stage)) { grid-template-areas: "lang stamina" "games games" "cloud backup"; }
+  /* a game without stamina (it has no stages either) */
+  .settings-grid:not(:has(> .s-stamina)) { grid-template-areas: "lang cloud" "games backup"; }
+  .s-lang { grid-area: lang; }
+  .s-games { grid-area: games; }
+  .s-stamina { grid-area: stamina; }
+  .s-stage { grid-area: stage; }
+  .s-cloud { grid-area: cloud; }
+  .s-backup { grid-area: backup; }
 }
 
+@media (min-width: 1300px) {
+  .settings-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "lang stamina cloud" "games stage backup";
+  }
+  .settings-grid:not(:has(> .s-stage)) { grid-template-areas: "lang stamina cloud" "games games backup"; }
+  .settings-grid:not(:has(> .s-stamina)) { grid-template-areas: "lang lang cloud" "games games backup"; }
+}
 </style>

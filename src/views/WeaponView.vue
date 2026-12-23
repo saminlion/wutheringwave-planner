@@ -33,7 +33,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed } from 'vue';
 import { toast } from 'vue3-toastify';
 import { usePlannerStore } from '../store/planner';
 import { useGameStore } from '@/store/game';
@@ -43,6 +43,7 @@ import { useLocale } from '@/composables/useLocale';
 import { usePlannerModel } from '@/composables/usePlannerModel';
 import { useTabComplete } from '@/composables/useTabComplete';
 import { useBeforeGameSwitch } from '@/composables/useGameSwitch';
+import { useDialogKeys } from '@/composables/useDialogKeys';
 import PageHead from '@/components/common/PageHead.vue';
 import Icon from '@/components/common/Icon.vue';
 import FilterChips from '@/components/catalog/FilterChips.vue';
@@ -73,14 +74,9 @@ const filterOptions = computed(() => gameStore.filters || {
 // 현재 게임의 폼 필드 (반응형)
 const weaponLevelItems = computed(() => gameStore.formFields?.weaponLevelItems || []);
 
-const filters = ref({
-  type: 'all',
-  rarity: 'all',
-});
-
-const passes = (weapon) => (
-  (filters.value.type === 'all' || weapon.type === filters.value.type) &&
-  (filters.value.rarity === 'all' || weapon.rarity === parseInt(filters.value.rarity))
+const passes = (weapon, filters) => (
+  (filters.type === 'all' || weapon.type === filters.type) &&
+  (filters.rarity === 'all' || weapon.rarity === parseInt(filters.rarity))
 );
 
 const nameOf = (weapon) => tWeapon(weapon.game_id, weapon.display_name);
@@ -88,18 +84,16 @@ const nameOf = (weapon) => tWeapon(weapon.game_id, weapon.display_name);
 const dialogVisible = ref(false);
 const selectedweapon = ref(null);
 
-const { query, searchEl, shown: filteredweapons, narrowed, isPlanned, plannedCount, clear } = useCatalog({
+const { query, filters, searchEl, shown: filteredweapons, narrowed, isPlanned, plannedCount, clear } = useCatalog({
   type: 'weapon',
   items: weapons,
   passes,
-  filters,
+  filterKeys: ['type', 'rarity'],
+  optionsOf: (key) => filterOptions.value[{ type: 'weaponTypes', rarity: 'weaponRarities' }[key]],
   nameOf,
   goals: () => plannerStore.goals,
   blocked: () => dialogVisible.value,
 });
-
-// 게임 전환 시 필터 리셋
-watch(() => gameStore.currentGameId, clear);
 
 const getGradientStyle = (weapon) => {
   return setGradientStyle(weapon)
@@ -149,6 +143,7 @@ const closeDialog = () => {
 };
 // a game switch with the dialog open: its edits are logged in the game they were made in
 useBeforeGameSwitch(() => { if (dialogVisible.value) closeDialog(); });
+useDialogKeys(dialogVisible, closeDialog);
 
 // 무기 업데이트
 const updateweapon = () => {

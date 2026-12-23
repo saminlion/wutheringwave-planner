@@ -45,24 +45,25 @@
     </div>
 
     <UndoToast />
-
-    <component
-      :is="CharacterDialogComponent"
-      v-if="dialogVisible && dialogType === 'character' && selectedCharacter && CharacterDialogComponent"
-      :visible="dialogVisible"
-      :character="selectedCharacter"
-      :settings="currentSettings"
-      :levelItems="characterLevelItems"
-      :activeSkills="characterActiveSkills"
-      :passiveSkills="characterPassiveSkills"
-      @close="closeDialog"
-      @updateCharacter="updateCharacter"
-      @completeTab="handleCompleteTab"
-    />
-    <WeaponDialog v-if="dialogVisible && dialogType === 'weapon' && selectedWeapon" :visible="dialogVisible"
-      :weapon="selectedWeapon" :settings="currentSettings" :levelItems="weaponLevelItems" @close="closeDialog"
-      @updateweapon="updateWeapon" @completeTab="handleCompleteTab" />
   </div>
+
+  <!-- outside .pl: planner.css sizes tiles and resets buttons for the board, not for a dialog -->
+  <component
+    :is="CharacterDialogComponent"
+    v-if="dialogVisible && dialogType === 'character' && selectedCharacter && CharacterDialogComponent"
+    :visible="dialogVisible"
+    :character="selectedCharacter"
+    :settings="currentSettings"
+    :levelItems="characterLevelItems"
+    :activeSkills="characterActiveSkills"
+    :passiveSkills="characterPassiveSkills"
+    @close="closeDialog"
+    @updateCharacter="updateCharacter"
+    @completeTab="handleCompleteTab"
+  />
+  <WeaponDialog v-if="dialogVisible && dialogType === 'weapon' && selectedWeapon" :visible="dialogVisible"
+    :weapon="selectedWeapon" :settings="currentSettings" :levelItems="weaponLevelItems" @close="closeDialog"
+    @updateweapon="updateWeapon" @completeTab="handleCompleteTab" />
 </template>
 
 <script setup>
@@ -74,6 +75,7 @@ import { useLocale } from '@/composables/useLocale';
 import { usePlannerModel } from '@/composables/usePlannerModel';
 import { useTabComplete } from '@/composables/useTabComplete';
 import { useBeforeGameSwitch } from '@/composables/useGameSwitch';
+import { useDialogKeys } from '@/composables/useDialogKeys';
 import { getCharacterField } from '@/services/characterHelper';
 import { getWeaponField } from '@/services/weaponHelper';
 import Icon from '@/components/common/Icon.vue';
@@ -106,6 +108,21 @@ const { ui, focusGoal, say, page, headStyle } = usePlannerPage(m, {
   openEdit: (key) => openDialog(key),
 });
 const logCount = page.logCount;
+
+// A goal picked in the rail is let go by a click on nothing: the page's empty space, its title, the
+// Planner link of the header. A click that closes the editor or a menu does only that.
+const NOT_BLANK = '.goal, .fam, .focus-bar, .plan-panel, .est-panel, .pl-editor, .pl-log, .pl-toast, .done-menu, .dm-scrim, .ui-scrim, .Toastify, button, a, input, select, label, summary';
+let busy = false;
+const onDown = () => { busy = !!document.querySelector('.pl .pl-editor, .pl .done-menu, .pl .pl-log'); };
+const onBlank = (e) => {
+  if (!ui.focusKey || busy || dialogVisible.value || !e.target.closest) return;
+  const here = e.target.closest('nav a.router-link-exact-active');
+  if (!here && (e.target.closest(NOT_BLANK) || window.getSelection?.()?.toString())) return;
+  ui.focusKey = null;
+};
+// capture: before anything the click changes takes its target out of the page
+onMounted(() => { document.addEventListener('pointerdown', onDown, true); document.addEventListener('click', onBlank, true); });
+onBeforeUnmount(() => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('click', onBlank, true); });
 
 const scrolledPastSearch = ref(false);
 const onPageScroll = () => { scrolledPastSearch.value = window.scrollY > 160; };
@@ -151,6 +168,7 @@ const closeDialog = () => {
 };
 // a game switch with the dialog open: its edits are logged in the game they were made in
 useBeforeGameSwitch(() => { if (dialogVisible.value) closeDialog(); });
+useDialogKeys(dialogVisible, closeDialog);
 const updateCharacter = () => {
   if (!selectedCharacter.value) return;
   const id = selectedCharacter.value.game_id;

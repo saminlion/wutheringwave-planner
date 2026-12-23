@@ -6,7 +6,7 @@
       <div class="gantt-tools" role="group" :aria-label="tUI('timeline.zoom')">
         <button
           type="button"
-          class="ui-btn sm icon zoom-btn"
+          class="ui-btn icon zoom-btn"
           :disabled="zoomIndex === 0"
           :aria-label="tUI('timeline.zoomOut')"
           :title="tUI('timeline.zoomOut')"
@@ -14,16 +14,16 @@
         ><Icon name="zoomOut" /></button>
         <button
           type="button"
-          class="ui-btn sm icon zoom-btn"
+          class="ui-btn icon zoom-btn"
           :disabled="zoomIndex === ZOOM_LEVELS.length - 1"
           :aria-label="tUI('timeline.zoomIn')"
           :title="tUI('timeline.zoomIn')"
           @click="zoom(1)"
         ><Icon name="zoomIn" /></button>
-        <button type="button" class="ui-btn sm today-btn reset-btn" :aria-label="tUI('timeline.resetZoom')" :title="tUI('timeline.resetZoom')" @click="resetZoom">
+        <button type="button" class="ui-btn today-btn reset-btn" :aria-label="tUI('timeline.resetZoom')" :title="tUI('timeline.resetZoom')" @click="resetZoom">
           <Icon name="refresh" /><span class="lbl">{{ tUI('timeline.resetZoom') }}</span>
         </button>
-        <button type="button" class="ui-btn sm today-btn" @click="scrollToToday">
+        <button type="button" class="ui-btn today-btn" @click="scrollToToday">
           <Icon name="calendar" />{{ tUI('timeline.today') }}
         </button>
       </div>
@@ -168,12 +168,13 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import EventCover from './EventCover.vue';
 import Icon from '@/components/common/Icon.vue';
 import { customColor } from './eventColor';
 import { packLanes } from '@/composables/useEvents';
 import { useLocale } from '@/composables/useLocale';
+import { useViewState } from '@/composables/useViewState';
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -222,8 +223,10 @@ const barHeight = computed(() => (isPhone.value ? 44 : 36));
 const ZOOM_LEVELS = [8, 12, 16, 22, 30, 40, 60];
 const DEFAULT_ZOOM_INDEX = ZOOM_LEVELS.indexOf(22);
 
-const zoomIndex = ref(DEFAULT_ZOOM_INDEX);
-const dayWidth = computed(() => ZOOM_LEVELS[zoomIndex.value]);
+// kept: the chart opens at the zoom it was left at
+const view = useViewState('timeline-gantt', { zoomIndex: DEFAULT_ZOOM_INDEX });
+const zoomIndex = toRef(view, 'zoomIndex');
+const dayWidth = computed(() => ZOOM_LEVELS[zoomIndex.value] ?? ZOOM_LEVELS[DEFAULT_ZOOM_INDEX]);
 const scroller = ref(null);
 
 const zoom = (direction) => {
@@ -441,11 +444,6 @@ watch(() => props.events.length, async () => {
   justify-content: flex-end;
 }
 
-/* phone: reset zoom is its icon (named by aria-label), so zoom, today and the view switch share a row */
-@media (max-width: 700px) {
-  .reset-btn { width: 44px; padding: 0; }
-  .reset-btn .lbl { display: none; }
-}
 
 /* ── dates-less events, pinned above the chart ── */
 .unscheduled {

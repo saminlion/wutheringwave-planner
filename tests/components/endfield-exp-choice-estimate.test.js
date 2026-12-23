@@ -143,6 +143,20 @@ describe('Endfield EXP — early/late split estimate', () => {
     expect(totalsOf(m).totalDays).toBe(0);
   });
 
+  it('each EXP card carries its own share of the shared dungeon', async () => {
+    const { early, late, stamina } = dungeon(5);
+    const { m } = await run(expNeeds(1000000, 1000000), {});
+    const { byCard } = m.total.est;
+    expect(byCard.player_exp_early.run).toBe(Math.ceil(1000000 / early));
+    expect(byCard.player_exp_late.run).toBe(Math.ceil(1000000 / late));
+    expect(byCard.player_exp_early.resin + byCard.player_exp_late.resin).toBe(estOf(m, 'player_exp_early').resin);
+    expect(byCard.player_exp_early.resin).toBe(byCard.player_exp_early.run * stamina);
+    // below Lv.3 the late card can't be farmed: it says why instead of a time
+    const low = (await run(expNeeds(200000, 500000), {}, 2)).m.total.est.byCard;
+    expect(low.player_exp_late.blocked).toBe(true);
+    expect(low.player_exp_early.run).toBe(Math.ceil(200000 / dungeon(2).early));
+  });
+
   it('Lv.3 (first level with late drops): late gets a run count again', async () => {
     const { late } = dungeon(3);
     const { m, panel } = await run(expNeeds(0, 500000), {}, 3);

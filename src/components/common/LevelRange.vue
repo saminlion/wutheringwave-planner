@@ -44,11 +44,10 @@ const optionLabel = (item) => {
 
 <style>
 .dlg-level-row { display: flex; align-items: flex-end; gap: 12px; }
-.dlg-level-row .ui-field { flex: 1 1 0; max-width: 220px; }
+.dlg-level-row .ui-field { flex: 1 1 0; } /* the pair spans the dialog: its ends are the content's edges */
 .dlg-level-row .ui-select { width: 100%; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dlg-level-arrow { flex: none; margin-bottom: 9px; color: var(--ui-muted); }
 @media (max-width: 700px) {
-  .dlg-level-row .ui-field { max-width: none; }
   .dlg-level-arrow { margin-bottom: 13px; }
 }
 </style>

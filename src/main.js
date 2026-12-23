@@ -21,6 +21,7 @@ import silverpalacePlugin from './games/silverpalace';
 import { useGameRegistryStore } from './store/gameRegistry';
 import { initCloudSync } from './services/cloudSync';
 import { initImageCache } from './services/imageCache';
+import { measureScrollbar } from './utils/scrollbar';
 
 const app = createApp(App);
 
@@ -55,6 +56,7 @@ app.use(Toast, {
     pauseOnFocusLoss: false,
 });
 
+measureScrollbar(); // --ui-sbw, before the first paint
 app.mount('#app');
 
 // Google Drive sync — inert until the user signs in once in Settings
