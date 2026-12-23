@@ -1,17 +1,17 @@
 <template>
-  <div class="pl-editor" :style="{ ...pos, '--kb': `${vv.kb}px`, '--vvh': `${vv.h}px`, '--dy': `${sheetDy}px` }" role="dialog"
+  <div class="pl-editor" :class="{ plain }" :style="{ ...pos, '--kb': `${vv.kb}px`, '--vvh': `${vv.h}px`, '--dy': `${sheetDy}px` }" role="dialog"
        :aria-label="m.fill('planner.editor.label', { name: fam.label })" @keydown.tab="trapTab">
     <div class="ed-grab" aria-hidden="true" @pointerdown="startSheetDrag"></div>
     <div class="ed-head" @pointerdown="startSheetDrag">
       <span class="ed-title"><b>{{ fam.label }}</b>
-        <span class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
-        <span v-if="estimateText" class="ed-est" :title="estimateTitle"><Icon :name="estimateIcon" :size="13" />{{ estimateText }}</span>
+        <span v-if="!plain" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
+        <span v-if="!plain && estimateText" class="ed-est" :title="estimateTitle"><Icon :name="estimateIcon" :size="13" />{{ estimateText }}</span>
       </span>
       <button class="ed-close" :aria-label="tUI('planner.editor.close')" @click="$emit('close')"><Icon name="x" :size="18" /></button>
     </div>
-    <div class="ed-body" :class="{ stack: fam.items.length < 3 }">
+    <div class="ed-body" :class="{ stack: fam.items.length < 3, plain }">
       <div class="ed-sub left">{{ fam.tiered ? tUI('planner.editor.rows_tiered') : fam.exp ? tUI('planner.editor.rows_exp') : tUI('planner.editor.rows') }}</div>
-      <div class="ed-sub right">{{ m.fill('planner.editor.users', { n: users.length }) }} <span class="muted">· {{ tUI('planner.rail.by_priority') }}</span></div>
+      <div v-if="!plain" class="ed-sub right">{{ m.fill('planner.editor.users', { n: users.length }) }} <span class="muted">· {{ tUI('planner.rail.by_priority') }}</span></div>
       <div class="ed-rows">
         <div v-for="(it, i) in fam.items" :key="it.id" class="cell ed-row" :class="{ bumped: bumped === it.id }">
           <span class="art sm" :class="'r' + (it.rarity || 0)"><img :src="it.icon" alt="" /></span>
@@ -41,18 +41,20 @@
               <template v-if="previews[it.id]"><b :class="previews[it.id].err ? 'bad' : 'live'">{{ previews[it.id].head }}</b><span v-if="previews[it.id].drop" class="drop"> ({{ previews[it.id].drop }})</span></template>
               <template v-else>
                 <template v-if="fam.exp">{{ fmt(it.value) }} EXP</template>
+                <template v-else-if="plain"></template>
                 <template v-else-if="fam.unused">{{ tUI('planner.users.none') }}</template>
                 <template v-else>{{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ fmt(focusGoal ? focusGoal.materials[it.id] || 0 : m.totalNeeds[it.id] || 0) }} · <StateMark :st="s.cellState(it.id)" /></template>
                 <button v-if="recent && recent.id === it.id" class="cell-undo" tabindex="-1" :title="m.fill('planner.editor.undo_title', { key: undoKey })" @click="doUndo"><Icon name="undo" :size="13" /> {{ fmt(recent.prev) }}</button>
               </template>
             </div>
-            <div class="ed-flow" :class="{ live: previews[it.id] }" :title="previews[it.id]?.sub || s.flow(fam, it.id, i)">{{ (previews[it.id] ? previews[it.id].sub : (!fam.unused ? s.flow(fam, it.id, i) : '')) || ' ' }}</div>
+            <div class="ed-flow" :class="{ live: previews[it.id] }" :title="previews[it.id]?.sub || (plain ? '' : s.flow(fam, it.id, i))">{{ (previews[it.id] ? previews[it.id].sub : (!fam.unused && !plain ? s.flow(fam, it.id, i) : '')) || ' ' }}</div>
           </div>
         </div>
-        <div v-if="fam.exp" class="exp-line">{{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ fmt(s.expNeed(fam)) }} · {{ tUI('planner.owned') }} {{ fmt(m.expValueOf(m.inventory, fam.key)) }} EXP
+        <div v-if="fam.exp && plain" class="exp-line">{{ tUI('planner.owned') }} {{ fmt(m.expValueOf(m.inventory, fam.key)) }} EXP</div>
+        <div v-else-if="fam.exp" class="exp-line">{{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ fmt(s.expNeed(fam)) }} · {{ tUI('planner.owned') }} {{ fmt(m.expValueOf(m.inventory, fam.key)) }} EXP
           <b :class="s.expShortOf(fam) ? 'bad' : 'ok'"><template v-if="s.expShortOf(fam)">-{{ fmt(s.expShortOf(fam)) }}</template><Icon v-else name="check" :size="14" :stroke="3" /></b></div>
       </div>
-      <ul class="users">
+      <ul v-if="!plain" class="users">
         <li v-if="!users.length" class="none muted">{{ tUI('planner.users.none') }}</li>
         <li v-for="u in users" :key="u.key" :class="[u.ok ? 'ok' : 'bad', { me: u.key === ui.focusKey }]">
           <span class="prio">{{ u.gi + 1 }}</span>
@@ -78,7 +80,8 @@ import { noteText } from '@/services/plannerEstimates';
 import Icon from '@/components/common/Icon.vue';
 import { attrValue } from '@/utils/attrValue';
 
-const props = defineProps({ fam: { type: Object, required: true }, startId: { type: String, default: '' }, pos: { type: Object, default: () => ({}) } });
+// plain: the Inventory's editor — the stock and what Enter does to it, nothing about the plan
+const props = defineProps({ fam: { type: Object, required: true }, startId: { type: String, default: '' }, pos: { type: Object, default: () => ({}) }, plain: { type: Boolean, default: false } });
 const emit = defineEmits(['close', 'step', 'focused', 'committed']);
 
 const m = inject('planner');
@@ -136,6 +139,7 @@ const flashRow = (id) => { bumped.value = id; clearTimeout(bumpTimer); bumpTimer
 // what saving would change, in the same unit as the card header (whole plan, or the focused goal)
 const effectLine = (id, next) => {
   const fam = props.fam;
+  if (props.plain) return '';
   if (fam.unused) return tUI('planner.preview.unused');
   const fk = focusGoal.value?.key || null;
   const after = m.shortAfter({ ...m.inventory, [id]: next }, fk);

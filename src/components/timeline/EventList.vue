@@ -1,97 +1,103 @@
 <template>
-  <div class="event-list">
+  <div class="event-list" :class="{ 'is-compact': compact }">
     <!-- Nothing left to list but something is hidden: keep the toggle reachable. -->
     <div v-if="!groups.length && showToggle" class="group-head is-toolbar-only">
-      <button type="button" class="group-toggle" :aria-expanded="showAll" @click="showAll = !showAll">
-        {{ showAll ? tUI('timeline.showLess') : tUI('timeline.showAll') }}
+      <button type="button" class="ui-btn sm group-toggle" :aria-expanded="showAll" @click="showAll = !showAll">
+        <Icon :name="showAll ? 'chevronUp' : 'chevronDown'" />{{ showAll ? tUI('timeline.showLess') : tUI('timeline.showAll') }}
       </button>
     </div>
 
     <section v-for="(group, index) in groups" :key="group.key" class="event-group">
       <div class="group-head">
-        <h3 class="group-title">
+        <h2 class="group-title">
           {{ group.label }}
-          <span class="group-count">{{ group.items.length }}</span>
-        </h3>
+          <span class="ui-badge group-count">{{ group.items.length }}</span>
+        </h2>
         <!-- One toggle for the whole list, on the first heading (normally Ongoing):
              a per-group button ended up far below the ongoing cards. -->
         <button
           v-if="index === 0 && showToggle"
           type="button"
-          class="group-toggle"
+          class="ui-btn sm group-toggle"
           :aria-expanded="showAll"
           @click="showAll = !showAll"
         >
-          {{ showAll ? tUI('timeline.showLess') : tUI('timeline.showAll') }}
+          <Icon :name="showAll ? 'chevronUp' : 'chevronDown'" />{{ showAll ? tUI('timeline.showLess') : tUI('timeline.showAll') }}
         </button>
       </div>
 
-      <div
-        v-for="event in group.items"
-        :key="event.id"
-        class="event-row"
-        :class="{ 'is-completed': event.completed }"
-      >
-        <component
-          :is="event.sourceUrl ? 'a' : 'div'"
-          class="event-card"
-          :class="`is-${event.status}`"
-          :href="event.sourceUrl || null"
-          :target="event.sourceUrl ? '_blank' : null"
-          :rel="event.sourceUrl ? 'noopener noreferrer' : null"
-          :style="{ '--event-color': event.color }"
+      <ul class="event-cards">
+        <li
+          v-for="event in group.items"
+          :key="event.id"
+          class="event-row"
+          :class="{ 'is-completed': event.completed, 'is-link': !!event.sourceUrl, 'has-tint': !!tintStyle(event) }"
+          :style="tintStyle(event)"
         >
-          <EventCover
-            class="card-cover"
-            :src="event.cover"
-            :alt="event.name"
-            :color="event.color"
-          />
+          <component
+            :is="event.sourceUrl ? 'a' : 'div'"
+            class="event-card"
+            :class="`is-${event.status}`"
+            :href="event.sourceUrl || null"
+            :target="event.sourceUrl ? '_blank' : null"
+            :rel="event.sourceUrl ? 'noopener noreferrer' : null"
+          >
+            <EventCover
+              class="card-cover"
+              :src="event.cover"
+              :alt="event.name"
+              :color="event.color"
+            />
 
-          <div class="card-body">
-            <div class="card-head">
-              <span class="card-name">{{ event.name }}</span>
-              <span class="card-badge" :class="`badge-${event.status}`">
-                {{ badgeText(event) }}
-              </span>
-            </div>
+            <div class="card-body">
+              <div class="card-head">
+                <span class="card-name">{{ event.name }}</span>
+                <Icon v-if="event.sourceUrl" name="external" :size="14" class="card-ext" />
+                <span class="ui-badge card-badge" :class="[badgeTone(event), `badge-${event.status}`]">
+                  {{ badgeText(event) }}
+                </span>
+              </div>
 
-            <p v-if="event.description && !compact" class="card-desc">
-              {{ event.description }}
-            </p>
+              <p v-if="event.description && !compact" class="card-desc">
+                {{ event.description }}
+              </p>
 
-            <div v-if="event.status === 'ongoing' && event.scheduled" class="card-progress">
-              <div class="progress-track">
-                <div class="progress-fill" :style="{ width: `${event.progress}%` }" />
+              <div v-if="event.status === 'ongoing' && event.scheduled" class="card-progress">
+                <div class="progress-track">
+                  <div class="progress-fill" :style="{ width: `${event.progress}%` }" />
+                </div>
+              </div>
+
+              <div class="card-dates">
+                {{ formatRange(event) }}
               </div>
             </div>
+          </component>
 
-            <div class="card-dates">
-              {{ formatRange(event) }}
-            </div>
-          </div>
-        </component>
-
-        <!-- Outside the anchor: a button nested in a link is invalid and unclickable. -->
-        <button
-          v-if="!compact"
-          type="button"
-          class="card-check"
-          :class="{ 'is-on': event.completed }"
-          :title="event.completed ? tUI('timeline.markIncomplete') : tUI('timeline.markComplete')"
-          :aria-pressed="event.completed"
-          @click="emit('toggleComplete', event)"
-        >✓</button>
-      </div>
+          <!-- Outside the anchor: a button nested in a link is invalid and unclickable. -->
+          <button
+            v-if="!compact"
+            type="button"
+            class="ui-btn icon card-check"
+            :class="{ 'is-on': event.completed }"
+            :title="event.completed ? tUI('timeline.markIncomplete') : tUI('timeline.markComplete')"
+            :aria-label="event.completed ? tUI('timeline.markIncomplete') : tUI('timeline.markComplete')"
+            :aria-pressed="event.completed"
+            @click="emit('toggleComplete', event)"
+          ><Icon name="check" :size="18" /></button>
+        </li>
+      </ul>
     </section>
 
-    <p v-if="!groups.length" class="event-empty">{{ tUI('timeline.empty') }}</p>
+    <p v-if="!groups.length" class="ui-empty event-empty">{{ tUI('timeline.empty') }}</p>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
 import EventCover from './EventCover.vue';
+import Icon from '@/components/common/Icon.vue';
+import { customColor } from './eventColor';
 import { useLocale } from '@/composables/useLocale';
 
 const props = defineProps({
@@ -118,8 +124,6 @@ const emit = defineEmits(['toggleComplete']);
 const { tUI, locale } = useLocale();
 
 const applyLimit = (items) => (props.limit > 0 ? items.slice(0, props.limit) : items);
-
-
 
 // In memory only, so every visit opens on View less.
 const showAll = ref(false);
@@ -176,6 +180,23 @@ const recurrenceLabel = (event) => {
     : tUI('timeline.everyDays').replace('{n}', event.recurrence.days);
 };
 
+/** An ongoing event this close to its end gets the warning tone instead of green. */
+const ENDING_SOON_DAYS = 3;
+
+/** `.ui-badge` tone: green = running, amber = about to end, sky = not started yet. */
+const badgeTone = (event) => {
+  if (event.status === 'ongoing') {
+    return event.daysLeft !== null && event.daysLeft <= ENDING_SOON_DAYS ? 'warn' : 'ok';
+  }
+  return event.status === 'upcoming' ? 'craft' : '';
+};
+
+/** The stripe / progress colour: only a colour someone picked in the sheet. */
+const tintStyle = (event) => {
+  const tint = customColor(event.color);
+  return tint ? { '--event-color': tint } : null;
+};
+
 const badgeText = (event) => {
   if (event.status === 'tba') return tUI('timeline.tba');
 
@@ -220,67 +241,67 @@ const formatRange = (event) => {
 .event-list {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 24px;
 }
 
 .event-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
+  min-height: 36px;
 }
 
 .group-head.is-toolbar-only {
   justify-content: flex-end;
 }
 
-.group-toggle {
-  padding: 0;
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--primary, #667eea);
-  background: none;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.group-toggle:hover {
-  text-decoration: underline;
-}
-
 .group-title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted, #888);
+  gap: 8px;
   margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ui-text);
 }
 
-.group-count {
-  font-size: 0.7rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: var(--border, #e0e0e0);
-  color: var(--text-muted, #666);
+/* cards fill the width: three across at 1440, one on a phone */
+.event-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+/* the row is the panel; the link and the complete button sit inside it */
 .event-row {
+  position: relative;
   display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+}
+
+/* an event colour picked in the sheet: a stripe on the left edge */
+.event-row.has-tint {
+  box-shadow: inset 3px 0 0 var(--event-color);
+}
+
+.event-row.is-link:hover {
+  border-color: var(--ui-accent);
 }
 
 .event-row.is-completed .event-card {
@@ -291,20 +312,19 @@ const formatRange = (event) => {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 0.75rem;
-  padding: 0.7rem;
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border, #e0e0e0);
-  border-left: 3px solid var(--event-color);
-  border-radius: 10px;
+  gap: 12px;
+  color: var(--ui-text);
+  font-weight: 400;
   text-decoration: none;
-  color: inherit;
-  transition: border-color 0.15s, transform 0.15s;
+  border-radius: 8px;
 }
 
-a.event-card:hover {
-  border-color: var(--border-focus, #667eea);
-  transform: translateX(2px);
+.event-card:hover {
+  text-decoration: none;
+}
+
+a.event-card:hover .card-name {
+  text-decoration: underline;
 }
 
 .event-card.is-ended {
@@ -313,32 +333,31 @@ a.event-card:hover {
 
 .card-check {
   flex-shrink: 0;
-  width: 34px;
-  align-self: stretch;
-  font-size: 0.95rem;
-  line-height: 1;
-  color: var(--text-muted, #aaa);
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border, #e0e0e0);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  color: var(--ui-muted);
 }
 
-.card-check:hover {
-  color: var(--color-success, #27ae60);
-  border-color: var(--color-success, #27ae60);
+.card-check:hover:not(:disabled) {
+  color: var(--ui-ok);
+  border-color: var(--ui-ok-bar);
 }
 
-.card-check.is-on {
-  color: #fff;
-  background: var(--color-success, #27ae60);
-  border-color: var(--color-success, #27ae60);
+/* done: green fill (green means done) */
+.card-check.is-on,
+.ui .card-check.is-on {
+  color: var(--ui-go-ink);
+  background: var(--ui-go-fill);
+  border-color: var(--ui-go-fill);
 }
 
 .card-cover {
   width: 56px;
   height: 56px;
+  font-size: 18px;
+}
+
+.is-compact .card-cover {
+  width: 48px;
+  height: 48px;
 }
 
 .card-body {
@@ -346,59 +365,50 @@ a.event-card:hover {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 6px;
 }
 
 .card-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 22px;
 }
 
+/* up to two lines: a phone card has no room for a long name on one */
 .card-name {
-  font-size: 0.9rem;
+  min-width: 0;
+  padding-top: 1px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--text, #213547);
+  line-height: 1.4;
+  color: var(--ui-text);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  /* break between words; only a word wider than the card breaks inside */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.card-ext {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--ui-muted);
 }
 
 .card-badge {
   flex-shrink: 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
-.badge-ongoing {
-  background: color-mix(in srgb, #22c55e 18%, transparent);
-  color: #15803d;
-}
-
-.badge-upcoming {
-  background: color-mix(in srgb, #3b82f6 18%, transparent);
-  color: #1d4ed8;
-}
-
-.badge-tba {
-  background: color-mix(in srgb, #a855f7 18%, transparent);
-  color: #7e22ce;
-}
-
-.badge-ended {
-  background: var(--border, #e0e0e0);
-  color: var(--text-muted, #666);
+  margin-left: auto;
 }
 
 .card-desc {
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: var(--text-muted, #666);
   margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -406,30 +416,33 @@ a.event-card:hover {
   overflow: hidden;
 }
 
+/* how far through its window the event is: neutral, or the event's own colour */
 .progress-track {
   height: 4px;
   border-radius: 999px;
-  background: var(--border, #e0e0e0);
+  background: var(--ui-band);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--event-color);
+  background: var(--event-color, var(--ui-muted));
   transition: width 0.3s;
 }
 
 .card-dates {
-  font-size: 0.72rem;
-  color: var(--text-muted, #888);
+  font-size: 12.5px;
+  color: var(--ui-muted);
   font-variant-numeric: tabular-nums;
+  /* wrap between words (오전 04:59), never inside one */
+  word-break: keep-all;
 }
 
-.event-empty {
-  padding: 2rem 1rem;
-  text-align: center;
-  color: var(--text-muted, #888);
-  font-size: 0.9rem;
+@media (max-width: 700px) {
+  .card-cover {
+    width: 48px;
+    height: 48px;
+  }
 }
 </style>

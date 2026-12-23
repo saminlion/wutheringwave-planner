@@ -1,31 +1,33 @@
 <template>
   <div class="event-gantt">
-    <div class="gantt-toolbar">
-      <div class="zoom-controls">
+    <!-- Zoom belongs to the page head (TimelineView passes the target); on its own the
+         component keeps the buttons above the chart. -->
+    <Teleport :to="toolsTo || 'body'" :disabled="!toolsTo" defer>
+      <div class="gantt-tools" role="group" :aria-label="tUI('timeline.zoom')">
         <button
           type="button"
-          class="zoom-btn"
+          class="ui-btn sm icon zoom-btn"
           :disabled="zoomIndex === 0"
           :aria-label="tUI('timeline.zoomOut')"
+          :title="tUI('timeline.zoomOut')"
           @click="zoom(-1)"
-        >−</button>
+        ><Icon name="zoomOut" /></button>
         <button
           type="button"
-          class="zoom-btn"
+          class="ui-btn sm icon zoom-btn"
           :disabled="zoomIndex === ZOOM_LEVELS.length - 1"
           :aria-label="tUI('timeline.zoomIn')"
+          :title="tUI('timeline.zoomIn')"
           @click="zoom(1)"
-        >+</button>
-      </div>
-      <div class="toolbar-actions">
-        <button type="button" class="today-btn" @click="resetZoom">
-          {{ tUI('timeline.resetZoom') }}
+        ><Icon name="zoomIn" /></button>
+        <button type="button" class="ui-btn sm today-btn reset-btn" :aria-label="tUI('timeline.resetZoom')" :title="tUI('timeline.resetZoom')" @click="resetZoom">
+          <Icon name="refresh" /><span class="lbl">{{ tUI('timeline.resetZoom') }}</span>
         </button>
-        <button type="button" class="today-btn" @click="scrollToToday">
-          {{ tUI('timeline.today') }}
+        <button type="button" class="ui-btn sm today-btn" @click="scrollToToday">
+          <Icon name="calendar" />{{ tUI('timeline.today') }}
         </button>
       </div>
-    </div>
+    </Teleport>
 
     <!-- Recurring-with-no-window and TBA events have no bar to draw: pin them above the chart. -->
     <div v-if="unscheduled.length" class="unscheduled">
@@ -34,8 +36,8 @@
         v-for="event in unscheduled"
         :key="event.id"
         class="unscheduled-chip"
-        :class="[`is-${event.status}`, { 'is-completed': event.completed }]"
-        :style="{ '--event-color': event.color }"
+        :class="[`is-${event.status}`, { 'is-completed': event.completed, 'has-tint': !!tintStyle(event) }]"
+        :style="tintStyle(event)"
       >
         <component
           :is="event.sourceUrl ? 'a' : 'span'"
@@ -43,14 +45,20 @@
           :href="event.sourceUrl || null"
           :target="event.sourceUrl ? '_blank' : null"
           :rel="event.sourceUrl ? 'noopener noreferrer' : null"
-        >{{ event.name }}</component>
+        >
+          <span class="chip-name">{{ event.name }}</span>
+          <span v-if="chipWhen(event)" class="chip-when">{{ chipWhen(event) }}</span>
+          <Icon v-if="event.sourceUrl" name="external" :size="14" class="chip-ext" />
+        </component>
         <button
           type="button"
           class="chip-check"
+          :class="{ 'is-on': event.completed }"
           :title="event.completed ? tUI('timeline.markIncomplete') : tUI('timeline.markComplete')"
+          :aria-label="event.completed ? tUI('timeline.markIncomplete') : tUI('timeline.markComplete')"
           :aria-pressed="event.completed"
           @click="emit('toggleComplete', event)"
-        >✓</button>
+        ><Icon name="check" :size="16" /></button>
       </span>
     </div>
 
@@ -64,7 +72,7 @@
             class="axis-month"
             :style="{ left: `${month.left}px`, width: `${month.width}px` }"
           >
-            {{ month.label }}
+            <span class="month-label">{{ month.label }}</span>
           </div>
         </div>
 
@@ -100,8 +108,9 @@
           </div>
 
           <template v-for="track in tracks" :key="track.key">
-            <div class="track-label" :style="{ top: `${track.top}px` }">
-              {{ track.label }}
+            <!-- the row spans the canvas so the label can stick to the visible left edge -->
+            <div class="track-row" :style="{ top: `${track.top}px`, height: `${TRACK_HEADER}px` }">
+              <span class="track-label">{{ track.label }}</span>
             </div>
 
             <div
@@ -111,12 +120,14 @@
               :class="[`is-${event.status}`, {
                 'is-narrow': barWidth(event) < 90,
                 'is-completed': event.completed,
+                'has-tint': !!tintStyle(event),
               }]"
               :style="{
                 left: `${barLeft(event)}px`,
                 width: `${barWidth(event)}px`,
-                top: `${track.top + TRACK_HEADER + event.lane * (BAR_HEIGHT + BAR_GAP)}px`,
-                '--event-color': event.color,
+                height: `${barHeight}px`,
+                top: `${track.top + TRACK_HEADER + event.lane * (barHeight + BAR_GAP)}px`,
+                ...tintStyle(event),
               }"
               :title="`${event.name}\n${formatRange(event)}`"
             >
@@ -138,31 +149,40 @@
               <button
                 type="button"
                 class="bar-check"
+                :class="{ 'is-on': event.completed }"
                 :title="event.completed ? tUI('timeline.markIncomplete') : tUI('timeline.markComplete')"
+                :aria-label="event.completed ? tUI('timeline.markIncomplete') : tUI('timeline.markComplete')"
                 :aria-pressed="event.completed"
                 @click="emit('toggleComplete', event)"
-              >✓</button>
+              ><Icon name="check" :size="16" /></button>
             </div>
           </template>
         </div>
       </div>
     </div>
 
-    <p v-if="!tracks.length && !unscheduled.length" class="gantt-empty">
+    <p v-if="!tracks.length && !unscheduled.length" class="ui-empty gantt-empty">
       {{ tUI('timeline.empty') }}
     </p>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import EventCover from './EventCover.vue';
+import Icon from '@/components/common/Icon.vue';
+import { customColor } from './eventColor';
 import { packLanes } from '@/composables/useEvents';
 import { useLocale } from '@/composables/useLocale';
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
   now: { type: Number, default: () => Date.now() },
+  /**
+   * Where the zoom / reset / today buttons go: a selector for the page head's actions.
+   * Unset (the component on its own, e.g. in tests) they render above the chart.
+   */
+  toolsTo: { type: String, default: '' },
 });
 
 const emit = defineEmits(['toggleComplete']);
@@ -174,10 +194,21 @@ const scheduledEvents = computed(() => props.events.filter((e) => e.start !== nu
 const unscheduled = computed(() => props.events.filter((e) => e.start === null || e.end === null));
 
 const MS_PER_DAY = 86400000;
-const BAR_HEIGHT = 34;
 const BAR_GAP = 6;
-const TRACK_HEADER = 24;
+const TRACK_HEADER = 28;
 const TRACK_GAP = 16;
+
+/**
+ * A bar holds a link and the complete button, so it is a control: 36px at a desktop, 44px on a
+ * phone (the same breakpoint as ui.css). The lane maths below reads it, so it is reactive.
+ */
+const PHONE_QUERY = '(max-width: 700px)';
+const phoneQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(PHONE_QUERY) : null;
+const isPhone = ref(!!phoneQuery?.matches);
+const onPhoneChange = (e) => { isPhone.value = e.matches; };
+phoneQuery?.addEventListener?.('change', onPhoneChange);
+onBeforeUnmount(() => phoneQuery?.removeEventListener?.('change', onPhoneChange));
+const barHeight = computed(() => (isPhone.value ? 44 : 36));
 /**
  * Fixed zoom ladder, stepped by index.
  *
@@ -207,8 +238,10 @@ const zoom = (direction) => {
  * cannot undo a scroll. Always clickable: gating it on "zoom differs from default"
  * left a button that looked ordinary but ignored clicks, which reads as missing.
  */
-const resetZoom = () => {
+const resetZoom = async () => {
   zoomIndex.value = DEFAULT_ZOOM_INDEX;
+  // the canvas has to take its new width first, or the scroll is clamped to the old one
+  await nextTick();
   scrollToToday();
 };
 
@@ -326,7 +359,7 @@ const tracks = computed(() => {
 
     const { events, laneCount } = packLanes(group.items, minGap);
     result.push({ key: group.key, label: group.label, events, top });
-    top += TRACK_HEADER + laneCount * (BAR_HEIGHT + BAR_GAP) + TRACK_GAP;
+    top += TRACK_HEADER + laneCount * (barHeight.value + BAR_GAP) + TRACK_GAP;
   }
 
   return result;
@@ -336,7 +369,7 @@ const bodyHeight = computed(() => {
   const last = tracks.value[tracks.value.length - 1];
   if (!last) return 80;
   const laneCount = Math.max(...last.events.map((e) => e.lane)) + 1;
-  return last.top + TRACK_HEADER + laneCount * (BAR_HEIGHT + BAR_GAP) + TRACK_GAP;
+  return last.top + TRACK_HEADER + laneCount * (barHeight.value + BAR_GAP) + TRACK_GAP;
 });
 
 // Follows the app's language picker rather than the browser locale, so switching
@@ -347,6 +380,25 @@ const dateFormat = computed(() => new Intl.DateTimeFormat(locale.value, {
   hour: '2-digit',
   minute: '2-digit',
 }));
+
+/** The bar's colour: only a colour someone picked in the sheet (else the neutral bar). */
+const tintStyle = (event) => {
+  const tint = customColor(event.color);
+  return tint ? { '--event-color': tint } : null;
+};
+
+/**
+ * What a chip without dates says about its schedule: the repeat period, "Always on", or TBA.
+ * Always the raw day count, like the list's badge.
+ */
+const chipWhen = (event) => {
+  if (event.recurrence) {
+    return event.recurrence.days === 0
+      ? tUI('timeline.always')
+      : tUI('timeline.everyDays').replace('{n}', event.recurrence.days);
+  }
+  return event.status === 'tba' ? tUI('timeline.tba') : '';
+};
 
 const formatRange = (event) =>
   `${dateFormat.value.format(new Date(event.start))} — ${dateFormat.value.format(new Date(event.end))}`;
@@ -375,51 +427,113 @@ watch(() => props.events.length, async () => {
 .event-gantt {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 12px;
 }
 
-.gantt-toolbar {
+/* zoom, reset, today — in the page head when there is one */
+.gantt-tools {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 6px;
 }
 
-.zoom-controls,
-.toolbar-actions {
+.event-gantt > .gantt-tools {
+  justify-content: flex-end;
+}
+
+/* phone: reset zoom is its icon (named by aria-label), so zoom, today and the view switch share a row */
+@media (max-width: 700px) {
+  .reset-btn { width: 44px; padding: 0; }
+  .reset-btn .lbl { display: none; }
+}
+
+/* ── dates-less events, pinned above the chart ── */
+.unscheduled {
   display: flex;
-  gap: 0.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.zoom-btn,
-.today-btn {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.8rem;
+.unscheduled-label {
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--text, #213547);
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border, #e0e0e0);
-  border-radius: 6px;
-  cursor: pointer;
-  transition: border-color 0.15s;
+  color: var(--ui-muted);
 }
 
-.zoom-btn:hover:not(:disabled),
-.today-btn:hover {
-  border-color: var(--border-focus, #667eea);
+.unscheduled-chip {
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line-2);
+  border-radius: 999px;
+  overflow: hidden;
 }
 
-.zoom-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.unscheduled-chip.has-tint {
+  background: color-mix(in srgb, var(--event-color) 18%, var(--ui-panel));
+  border-color: var(--event-color);
 }
 
+.unscheduled-chip.is-tba {
+  border-style: dashed;
+}
+
+.unscheduled-chip.is-completed .chip-link {
+  opacity: 0.45;
+}
+
+.chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 14px;
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.chip-link:hover .chip-name {
+  text-decoration: underline;
+}
+
+.chip-when {
+  color: var(--ui-muted);
+  font-weight: 600;
+}
+
+.chip-ext {
+  color: var(--ui-muted);
+}
+
+.chip-check {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  color: var(--ui-muted);
+}
+
+.chip-check:hover,
+.bar-check:hover {
+  color: var(--ui-ok);
+}
+
+.chip-check.is-on,
+.bar-check.is-on {
+  color: var(--ui-go-ink);
+  background: var(--ui-go-fill);
+}
+
+/* ── the chart ── */
 .gantt-scroll {
   overflow-x: auto;
   overflow-y: hidden;
-  border: 1px solid var(--border, #e0e0e0);
-  border-radius: 10px;
-  background: var(--bg-surface, #fff);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
 }
 
 .gantt-canvas {
@@ -429,45 +543,53 @@ watch(() => props.events.length, async () => {
 
 .axis-months {
   position: relative;
-  height: 22px;
-  border-bottom: 1px solid var(--border, #e0e0e0);
+  height: 30px;
+  border-bottom: 1px solid var(--ui-line);
 }
 
 .axis-month {
   position: absolute;
   top: 0;
-  height: 22px;
+  height: 30px;
   display: flex;
   align-items: center;
-  padding-left: 0.4rem;
-  font-size: 0.72rem;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--text-muted, #666);
-  border-left: 1px solid var(--border, #e0e0e0);
+  color: var(--ui-text-2);
+  border-left: 1px solid var(--ui-line-2);
   white-space: nowrap;
-  overflow: hidden;
+  /* clip, not hidden: hidden would make it the label's scroll box and break the sticky */
+  overflow: clip;
+}
+
+/* the month stays named while its days are on screen, even when its start is scrolled off */
+.month-label {
+  position: sticky;
+  left: 0;
+  padding: 0 8px;
 }
 
 .axis-days {
   position: relative;
-  height: 18px;
-  border-bottom: 1px solid var(--border, #e0e0e0);
+  height: 24px;
+  border-bottom: 1px solid var(--ui-line);
 }
 
 .axis-day {
   position: absolute;
   top: 0;
-  height: 18px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.62rem;
-  color: var(--text-muted, #888);
+  font-size: 12px;
+  color: var(--ui-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .axis-day.is-weekend {
-  color: color-mix(in srgb, #ef4444 65%, var(--text-muted, #888));
+  background: var(--ui-panel-2);
 }
 
 .gantt-body {
@@ -478,122 +600,104 @@ watch(() => props.events.length, async () => {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 1px solid color-mix(in srgb, var(--border, #e0e0e0) 45%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--ui-line) 55%, transparent);
 }
 
 .gridline.is-weekend {
-  background: color-mix(in srgb, var(--border, #e0e0e0) 22%, transparent);
+  background: var(--ui-panel-2);
 }
 
 .gridline.is-month-start {
-  border-left-color: var(--border, #e0e0e0);
+  border-left-color: var(--ui-line-2);
 }
 
+/* now: gold, like the current page in the header */
 .today-line {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #ef4444;
+  margin-left: -1px;
+  background: var(--ui-accent-fill);
   z-index: 3;
   pointer-events: none;
 }
 
 .today-dot {
   position: absolute;
-  top: -3px;
-  left: -3px;
-  width: 8px;
-  height: 8px;
+  top: -1px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #ef4444;
+  background: var(--ui-accent-fill);
 }
 
-.track-label {
+.track-row {
   position: absolute;
   left: 0;
+  right: 0;
   z-index: 2;
-  padding: 0.15rem 0.5rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted, #888);
-  background: var(--bg-surface, #fff);
-  border-radius: 0 6px 6px 0;
+  display: flex;
+  align-items: center;
   pointer-events: none;
 }
 
-.unscheduled {
+.track-label {
+  position: sticky;
+  left: 0;
+  height: 22px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.unscheduled-label {
-  font-size: 0.68rem;
+  padding: 0 10px;
+  font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted, #888);
+  color: var(--ui-text-2);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
 }
 
-.unscheduled-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.15rem 0.3rem 0.15rem 0.5rem;
-  font-size: 0.75rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--event-color) 18%, var(--bg-surface, #fff));
-  border: 1px solid var(--event-color);
-}
-
-.unscheduled-chip.is-tba {
-  border-style: dashed;
-}
-
-.unscheduled-chip.is-completed {
-  opacity: 0.45;
-}
-
-.chip-link {
-  color: var(--text, #213547);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.chip-check {
-  padding: 0 0.25rem;
-  font-size: 0.7rem;
-  line-height: 1;
-  color: var(--text-muted, #888);
-  background: transparent;
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.chip-check:hover {
-  color: var(--color-success, #27ae60);
-}
-
+/* A bar: neutral, or the colour picked in the sheet. Its edge is an outline so the content
+   box keeps the full 36 / 44px for the link and the button. */
 .gantt-bar {
   position: absolute;
   z-index: 2;
-  height: 34px;
   display: flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0 0.2rem 0 0.4rem;
-  border-radius: 6px;
+  align-items: stretch;
+  border-radius: 8px;
   overflow: hidden;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--event-color) 26%, var(--bg-surface, #fff));
-  border: 1px solid var(--event-color);
-  border-left: 3px solid var(--event-color);
-  transition: filter 0.15s;
+  background: var(--ui-band);
+  outline: 1px solid var(--ui-line-2);
+  outline-offset: -1px;
+}
+
+.gantt-bar.has-tint {
+  background: color-mix(in srgb, var(--event-color) 24%, var(--ui-panel));
+  outline-color: var(--event-color);
+  box-shadow: inset 3px 0 0 var(--event-color);
+}
+
+.gantt-bar:hover {
+  z-index: 4;
+  outline-color: var(--ui-accent);
+}
+
+/* not started yet: dashed edge, lighter fill */
+.gantt-bar.is-upcoming {
+  background: var(--ui-panel-2);
+  outline-style: dashed;
+}
+
+.gantt-bar.is-upcoming.has-tint {
+  background: color-mix(in srgb, var(--event-color) 12%, var(--ui-panel));
+}
+
+.gantt-bar.is-ended,
+.gantt-bar.is-completed {
+  opacity: 0.45;
 }
 
 .bar-link {
@@ -601,77 +705,78 @@ watch(() => props.events.length, async () => {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 8px;
+  padding: 0 6px;
+  color: var(--ui-text);
+  font-weight: 600;
   text-decoration: none;
   overflow: hidden;
 }
 
-.bar-check {
-  flex-shrink: 0;
-  padding: 0 0.2rem;
-  font-size: 0.7rem;
-  line-height: 1;
-  color: var(--text-muted, #888);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s, color 0.15s;
+.bar-link:focus-visible {
+  outline-offset: -2px;
 }
 
-.gantt-bar:hover .bar-check,
-.bar-check:focus-visible {
-  opacity: 1;
-}
-
-.bar-check:hover {
-  color: var(--color-success, #27ae60);
-}
-
-.gantt-bar.is-completed {
-  opacity: 0.45;
-}
-
-/* A narrow bar has no room for the icon or the tick — the tooltip still names it. */
-.gantt-bar.is-narrow .bar-check {
-  display: none;
-}
-
-.gantt-bar:hover {
-  filter: brightness(1.06);
-  z-index: 4;
-}
-
-.gantt-bar.is-ended {
-  opacity: 0.45;
-}
-
-.gantt-bar.is-upcoming {
-  border-style: dashed;
+a.bar-link:hover .bar-name {
+  text-decoration: underline;
 }
 
 .bar-cover {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
-}
-
-.gantt-bar.is-narrow .bar-cover {
-  display: none;
+  border-radius: 5px;
+  font-size: 12px;
 }
 
 .bar-name {
-  font-size: 0.75rem;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text, #213547);
+  color: var(--ui-text);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.gantt-empty {
-  padding: 2rem 1rem;
-  text-align: center;
-  color: var(--text-muted, #888);
-  font-size: 0.9rem;
+.bar-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  color: var(--ui-muted);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.gantt-bar:hover .bar-check,
+.bar-check:focus-visible,
+.bar-check.is-on {
+  opacity: 1;
+}
+
+.bar-check:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A narrow bar has no room for the icon or the tick — the tooltip still names it. */
+.gantt-bar.is-narrow .bar-check,
+.gantt-bar.is-narrow .bar-cover {
+  display: none;
+}
+
+/* touch screens have no hover: the tick stays visible */
+@media (hover: none) {
+  .bar-check {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .unscheduled-chip {
+    height: 46px;
+  }
+
+  .chip-check,
+  .bar-check {
+    width: 44px;
+  }
 }
 </style>

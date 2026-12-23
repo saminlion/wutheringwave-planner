@@ -1,43 +1,32 @@
 <template>
-  <div>
-    <h1>{{ tUI('character.title') }}</h1>
-    <div class="filters">
-      <label v-if="filterOptions.elements?.length > 1">
-        {{ tUI('character.element') }}:
-        <select v-model="filters.element" @change="applyFilters">
-          <option v-for="opt in filterOptions.elements" :key="opt.value" :value="opt.value">
-            {{ opt.value === 'all' ? tUI('common.all') : opt.label }}
-          </option>
-        </select>
-      </label>
-      <label>
-        {{ tUI('character.weapon') }}:
-        <select v-model="filters.weapon" @change="applyFilters">
-          <option v-for="opt in filterOptions.weaponTypes" :key="opt.value" :value="opt.value">
-            {{ opt.value === 'all' ? tUI('common.all') : opt.label }}
-          </option>
-        </select>
-      </label>
-      <label>
-        {{ tUI('character.rarity') }}:
-        <select v-model="filters.rarity" @change="applyFilters">
-          <option v-for="opt in filterOptions.characterRarities" :key="opt.value" :value="opt.value">
-            {{ opt.value === 'all' ? tUI('common.all') : opt.label }}
-          </option>
-        </select>
-      </label>
+  <div class="ui ui-page cat">
+    <PageHead :title="tUI('character.title')">
+      <span class="sub num">{{ narrowed ? fill('character.count_filtered', { shown: filteredCharacters.length, n: characters.length }) : fill('character.count', { n: characters.length }) }}</span>
+      <span v-if="plannedCount" class="ui-badge planned-sum"><Icon name="check" :size="13" :stroke="2.5" />{{ fill('character.in_plan_count', { n: plannedCount }) }}</span>
+      <template #actions>
+        <input ref="searchEl" v-model="query" class="ui-search" type="search" :placeholder="tUI('character.search')" :aria-label="tUI('character.search_label')"
+               @keydown.enter.prevent="openFirst" @keydown.esc="query = ''" />
+      </template>
+    </PageHead>
+
+    <div class="cat-filters">
+      <FilterChips v-if="filterOptions.elements?.length > 1" v-model="filters.element" name="element" :label="tUI('character.element')"
+                   :options="filterOptions.elements" :dot="elementColor" />
+      <FilterChips v-if="filterOptions.weaponTypes?.length > 1" v-model="filters.weapon" name="weapon" :label="tUI('character.weapon')"
+                   :options="filterOptions.weaponTypes" />
+      <FilterChips v-if="filterOptions.characterRarities?.length > 1" v-model="filters.rarity" name="rarity" :label="tUI('character.rarity')"
+                   :options="filterOptions.characterRarities" star />
     </div>
 
-    <div class="character-grid">
-      <div v-for="character in filteredCharacters" :key="character.game_id" @click="openDialog(character)"
-      class="character-card" :style="getGradientStyle(character)">
-        <img :src="character.icon" :alt="tCharacter(character.game_id, character.display_name)" />
-        <div class="character-info">
-          <span>{{ tCharacter(character.game_id, character.display_name) }}</span>
-        </div>
-      </div>
+    <div v-if="filteredCharacters.length" class="cat-grid">
+      <CatalogCard v-for="character in filteredCharacters" :key="character.game_id" class="character-card"
+                   :name="nameOf(character)" :icon="character.icon" :art="getGradientStyle(character)"
+                   :planned="isPlanned(character)" :planned-label="tUI('character.in_plan')" @click="openDialog(character)" />
     </div>
-
+    <div v-else class="ui-empty">
+      <p>{{ tUI('character.no_match') }}</p>
+      <button v-if="narrowed" type="button" class="ui-btn" @click="clear">{{ tUI('common.clear_filters') }}</button>
+    </div>
 
     <component
       :is="CharacterDialogComponent"
@@ -48,22 +37,33 @@
       :levelItems="characterLevelItems"
       :activeSkills="characterActiveSkills"
       :passiveSkills="characterPassiveSkills"
-      @close="dialogVisible = false"
+      @close="closeDialog"
       @updateCharacter="updateCharacter"
+      @completeTab="handleCompleteTab"
     />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue';
+import { toast } from 'vue3-toastify';
 import { usePlannerStore } from '../store/planner';
 import { useGameStore } from '@/store/game';
 import { setGradientStyle } from '../services/utils';
 import { useLocale } from '@/composables/useLocale';
+import { usePlannerModel } from '@/composables/usePlannerModel';
+import { useTabComplete } from '@/composables/useTabComplete';
+import { useBeforeGameSwitch } from '@/composables/useGameSwitch';
+import PageHead from '@/components/common/PageHead.vue';
+import Icon from '@/components/common/Icon.vue';
+import FilterChips from '@/components/catalog/FilterChips.vue';
+import CatalogCard from '@/components/catalog/CatalogCard.vue';
+import { useCatalog } from '@/components/catalog/useCatalog';
+import '@/components/catalog/catalog.css';
 import logger from '@/utils/logger';
 
-// i18n翻訳関数を取得
 const { tCharacter, tUI } = useLocale();
+const fill = (key, vars = {}) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
 
 const plannerStore = usePlannerStore();
 const gameStore = useGameStore();
@@ -84,6 +84,7 @@ const filterOptions = computed(() => gameStore.filters || {
   weaponTypes: [{ value: 'all', label: 'All' }],
   characterRarities: [{ value: 'all', label: 'All' }],
 });
+const elementColor = (value) => (value === 'all' ? null : gameStore.currentGameConfig?.themeColors?.element?.[value] || null);
 
 // 현재 게임의 폼 필드 (반응형)
 const characterLevelItems = computed(() => gameStore.formFields?.characterLevelItems || []);
@@ -94,11 +95,6 @@ const filters = ref({
   element: 'all',
   weapon: 'all',
   rarity: 'all',
-});
-
-// 게임 전환 시 필터 리셋
-watch(() => gameStore.currentGameId, () => {
-  filters.value = { element: 'all', weapon: 'all', rarity: 'all' };
 });
 
 /**
@@ -112,25 +108,34 @@ const matchesWeaponFilter = (character, selected) => {
   return slots.some(slot => slot === selected || slot === 'all');
 };
 
-const filteredCharacters = computed(() => {
-  return characters.value.filter(character => {
-    const elementMatch = filters.value.element === 'all' || character.element === filters.value.element;
-    const weaponMatch = matchesWeaponFilter(character, filters.value.weapon);
-    const rarityMatch = filters.value.rarity === 'all' || character.rarity === parseInt(filters.value.rarity);
-    return elementMatch && weaponMatch && rarityMatch;
-  });
+const passes = (character) => {
+  const elementMatch = filters.value.element === 'all' || character.element === filters.value.element;
+  const weaponMatch = matchesWeaponFilter(character, filters.value.weapon);
+  const rarityMatch = filters.value.rarity === 'all' || character.rarity === parseInt(filters.value.rarity);
+  return elementMatch && weaponMatch && rarityMatch;
+};
+
+const nameOf = (character) => tCharacter(character.game_id, character.display_name);
+
+const dialogVisible = ref(false);
+const selectedCharacter = ref(null);
+
+const { query, searchEl, shown: filteredCharacters, narrowed, isPlanned, plannedCount, clear } = useCatalog({
+  type: 'character',
+  items: characters,
+  passes,
+  filters,
+  nameOf,
+  goals: () => plannerStore.goals,
+  blocked: () => dialogVisible.value,
 });
 
-const applyFilters = () => {
-  logger.debug('Filters applied:', filters.value);
-};
+// 게임 전환 시 필터 리셋
+watch(() => gameStore.currentGameId, clear);
 
 const getGradientStyle = (character) => {
   return setGradientStyle(character)
 };
-
-const dialogVisible = ref(false);
-const selectedCharacter = ref(null);
 
 const currentSettings = computed(() =>
   selectedCharacter.value ? plannerStore.characterSettings[selectedCharacter.value.game_id] : null
@@ -149,7 +154,16 @@ const createInitialSettings = () => {
   };
 };
 
+// the planner's model: tab Complete and the change log work here as on the Planner page
+const m = usePlannerModel();
+const handleCompleteTab = useTabComplete(m, {
+  target: () => (selectedCharacter.value ? { type: 'character', id: selectedCharacter.value.game_id } : null),
+  onDone: (label) => toast.success(label, { position: 'bottom-center', autoClose: 2500 }),
+});
+
 const openDialog = (character) => {
+  m.flushEdit();
+  searchEl.value?.blur();
   dialogVisible.value = true;
 
   selectedCharacter.value = character;
@@ -159,10 +173,22 @@ const openDialog = (character) => {
   if (!plannerStore.characterSettings[character.game_id]) {
     plannerStore.updateCharacterSettings(character.game_id, createInitialSettings());
   }
+  // a goal already in the plan: this dialog session is one entry in the change log
+  m.beginEdit(`character_${character.game_id}`);
 };
+const closeDialog = () => {
+  dialogVisible.value = false;
+  m.flushEdit();
+};
+// a game switch with the dialog open: its edits are logged in the game they were made in
+useBeforeGameSwitch(() => { if (dialogVisible.value) closeDialog(); });
 
-const logCharacter = (character) => {
-  logger.debug("Selected character:", character);
+// Enter in the search box opens the first match (only once something is typed)
+// (not while a dialog is open: the box keeps the focus behind it, and Enter there would swap the
+// dialog for another one)
+const openFirst = () => {
+  if (dialogVisible.value) return;
+  if (query.value.trim() && filteredCharacters.value.length) openDialog(filteredCharacters.value[0]);
 };
 
 // 캐릭터 업데이트
@@ -189,55 +215,3 @@ const updateCharacter = () => {
 
 };
 </script>
-
-<style scoped>
-.filters {
-  margin-bottom: 20px;
-  display: flex;
-  gap: 10px;
-}
-
-.character-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 1rem;
-}
-
-.character-card {
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: center;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.character-card:hover {
-  transform: scale(1.05);
-}
-
-.character-card img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  display: block;
-}
-
-.character-info {
-  padding: 0.3rem 0.4rem;
-  background: rgba(0, 0, 0, 0.35);
-}
-
-.character-info span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-weight: bold;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  color: #fff;
-}
-</style>

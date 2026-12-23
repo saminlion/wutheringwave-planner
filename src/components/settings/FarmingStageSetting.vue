@@ -1,15 +1,16 @@
 <template>
-  <div v-if="rows.length > 0" class="farming-stage-setting card">
-    <div class="card-header">
-      <span class="card-icon">🗺️</span>
-      <h3>{{ tUI('settings.farming_stage') }}</h3>
+  <section v-if="rows.length > 0" class="ui-panel" aria-labelledby="settings-farming-stage">
+    <div class="ui-panel-head">
+      <Icon name="layers" :size="18" />
+      <h2 id="settings-farming-stage">{{ tUI('settings.farming_stage') }}</h2>
     </div>
-    <div class="card-content">
-      <p class="setting-description">{{ tUI('settings.farming_stage.description') }}</p>
-      <div v-for="row in rows" :key="row.key" class="stage-row">
+    <p class="ui-desc stage-desc">{{ tUI('settings.farming_stage.description') }}</p>
+    <ul class="stage-rows">
+      <li v-for="row in rows" :key="row.key" class="stage-row">
         <label :for="`stage-${row.key}`">{{ row.label }}</label>
         <select
           :id="`stage-${row.key}`"
+          class="ui-select"
           :value="row.value"
           @change="(e) => userProfileStore.setDungeonLevel(row.key, Number(e.target.value))"
         >
@@ -17,9 +18,9 @@
             {{ row.prefix }}{{ stage }}
           </option>
         </select>
-      </div>
-    </div>
-  </div>
+      </li>
+    </ul>
+  </section>
 </template>
 
 <script setup>
@@ -32,6 +33,7 @@
  * Both write userProfile.dungeonLevels, which FinalMaterialNeeds reads.
  */
 import { computed } from 'vue';
+import Icon from '@/components/common/Icon.vue';
 import { useGameStore } from '@/store/game';
 import { useUserProfileStore } from '@/store/userProfile';
 import { useLocale } from '@/composables/useLocale';
@@ -82,73 +84,32 @@ const rows = computed(() => {
 </script>
 
 <style scoped>
-.farming-stage-setting {
-  width: 100%;
-  max-width: 480px;
-  margin-bottom: 1rem;
+.stage-desc {
+  margin-bottom: 6px;
 }
 
-.card {
-  background: var(--bg-surface);
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-}
-
-.card-icon {
-  font-size: 1.25rem;
-}
-
-.card-header h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.card-content {
-  padding: 1.25rem;
-}
-
-.setting-description {
-  margin: 0 0 1rem;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
+/* one row per content: its name on the left, the stage on the right */
 .stage-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.4rem 0;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.stage-row:first-child {
+  border-top: 0;
 }
 
 .stage-row label {
-  color: var(--text);
+  min-width: 0;
+  color: var(--ui-text);
   font-weight: 600;
 }
 
-.stage-row select {
-  padding: 0.45rem 0.75rem;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  background: var(--input-bg);
-  color: var(--text);
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.stage-row select:focus {
-  outline: none;
-  border-color: var(--primary);
+.stage-row .ui-select {
+  flex: none;
+  min-width: 120px;
 }
 </style>

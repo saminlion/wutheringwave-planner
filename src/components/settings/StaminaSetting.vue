@@ -1,48 +1,50 @@
 <template>
-  <div class="stamina-setting card">
-    <div class="card-header">
-      <span class="card-icon">⚡</span>
-      <h3>Daily {{ staminaName }}</h3>
+  <section class="ui-panel" aria-labelledby="settings-stamina">
+    <div class="ui-panel-head">
+      <Icon name="zap" :size="18" />
+      <h2 id="settings-stamina">{{ tUI('settings.stamina.title') }}</h2>
     </div>
-    <div class="card-content">
-      <p class="setting-description">
-        Set how much {{ staminaName }} you can spend per day. This affects the estimated days calculation.
-      </p>
-      <div class="stamina-input-row">
-        <input
-          type="number"
-          :value="displayValue"
-          :placeholder="String(defaultValue)"
-          min="1"
-          max="9999"
-          class="stamina-input"
-          @input="onInput"
-        />
-        <span class="stamina-unit">/ day</span>
-        <button
-          v-if="isCustom"
-          class="reset-btn"
-          @click="reset"
-        >
-          Reset
-        </button>
-      </div>
-      <p v-if="!isCustom" class="default-hint">
-        Using default: {{ defaultValue }}
-      </p>
+    <p class="ui-desc stamina-desc">{{ fill('settings.stamina.description') }}</p>
+    <label class="ui-label" for="settings-stamina-input">{{ fill('settings.stamina.label') }}</label>
+    <div class="stamina-row">
+      <input
+        id="settings-stamina-input"
+        type="number"
+        inputmode="numeric"
+        class="ui-input stamina-input num"
+        :value="displayValue"
+        :placeholder="String(defaultValue)"
+        min="1"
+        max="9999"
+        aria-describedby="settings-stamina-hint"
+        @input="onInput"
+      />
+      <span class="stamina-unit">{{ tUI('settings.stamina.perDay') }}</span>
+      <button v-if="isCustom" type="button" class="ui-btn quiet" @click="reset">
+        <Icon name="undo" />
+        {{ tUI('settings.stamina.reset') }}
+      </button>
     </div>
-  </div>
+    <p id="settings-stamina-hint" class="ui-desc stamina-hint num">
+      {{ (isCustom ? tUI('settings.stamina.default') : tUI('settings.stamina.usingDefault')).replace('{n}', defaultValue) }}
+    </p>
+  </section>
 </template>
 
 <script setup>
 import { computed } from 'vue';
+import Icon from '@/components/common/Icon.vue';
 import { useUserProfileStore } from '@/store/userProfile';
 import { useGameStore } from '@/store/game';
+import { useLocale } from '@/composables/useLocale';
 
 const userProfileStore = useUserProfileStore();
 const gameStore = useGameStore();
+const { tUI } = useLocale();
 
+// The game's own word for it (Waveplates, Sanity…) — config data, not a UI string
 const staminaName = computed(() => userProfileStore.staminaName);
+const fill = (key) => tUI(key).replace('{name}', staminaName.value);
 
 const defaultValue = computed(() => {
   return gameStore.currentGameConfig?.stamina?.dailyLimit ?? 240;
@@ -75,99 +77,31 @@ function reset() {
 </script>
 
 <style scoped>
-.stamina-setting {
-  width: 100%;
-  max-width: 480px;
-  margin-bottom: 1rem;
+.stamina-desc {
+  margin-bottom: 12px;
 }
 
-.card {
-  background: var(--bg-surface);
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.card-header {
+.stamina-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-}
-
-.card-icon {
-  font-size: 1.25rem;
-}
-
-.card-header h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.card-content {
-  padding: 1.25rem;
-}
-
-.setting-description {
-  margin: 0 0 1rem;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.stamina-input-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  gap: 10px;
 }
 
 .stamina-input {
   width: 120px;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  background: var(--input-bg);
-  color: var(--text);
-  font-size: 1.1rem;
-  text-align: center;
-  transition: border-color 0.2s ease;
 }
 
-.stamina-input:focus {
-  outline: none;
-  border-color: var(--primary);
-}
-
+/* the placeholder is the default: it must read as text, not as a hint at 2:1 */
 .stamina-input::placeholder {
-  color: var(--text-muted);
+  color: var(--ui-muted);
+  opacity: 1;
 }
 
 .stamina-unit {
-  color: var(--text-muted);
-  font-size: 0.95rem;
+  color: var(--ui-text-2);
 }
 
-.reset-btn {
-  padding: 0.5rem 1rem;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--text);
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.reset-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.default-hint {
-  margin: 0.5rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.8rem;
+.stamina-hint {
+  margin-top: 6px;
 }
 </style>

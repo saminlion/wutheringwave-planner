@@ -1,0 +1,57 @@
+/*
+ * The growth dialogs (each game's CharacterDialog, WeaponDialog): the parts ui.css doesn't have.
+ * Structure: .ui-scrim > .ui-dialog.ui.dlg > .ui-dialog-head / .ui-tabs.dlg-tabs / .ui-dialog-body / .ui-dialog-foot
+ */
+.dlg { width: min(640px, 100%); }
+.dlg.dlg-narrow { width: min(520px, 100%); }
+/* at a desktop the dialog hangs from a fixed top, so switching tabs never moves the head (and its
+   tabs) under the cursor; a phone keeps ui.css's bottom sheet */
+@media (min-width: 701px) {
+  .ui-scrim.dlg-scrim { place-items: start center; padding-top: 8vh; }
+  .ui-dialog.dlg { max-height: calc(92vh - 24px); } /* beats .ui-dialog's 100vh - 48px whatever the load order */
+}
+.dlg .ui-dialog-head { flex: none; gap: 12px; }
+.dlg .ui-dialog-head .header-spacer { flex: 1; }
+.dlg .dlg-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--ui-band); }
+.dlg .dlg-avatar.weapon { border-radius: 8px; object-fit: contain; box-shadow: inset 0 0 0 1px var(--ui-line-2); }
+.dlg .dlg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlg .dlg-tabs { flex: none; padding: 0 4px; }
+.dlg .ui-dialog-body { padding: 16px; }
+.dlg .ui-dialog-foot { flex: none; }
+
+/* facts under the level (DNA weapon slots, Silver Palace identity): read only */
+.dlg .dlg-facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0 0; }
+.dlg .dlg-facts dd { margin: 0; }
+.dlg .dlg-fact { display: flex; flex-direction: column; gap: 2px; }
+.dlg .dlg-fact .ui-label { margin: 0; }
+.dlg .dlg-fact b { font-weight: 600; color: var(--ui-text); }
+
+/* skill rows the dialog lays out itself (Mongil, DNA, GFL2) — the same rhythm as SkillTable */
+.dlg .dlg-group + .dlg-group { margin-top: 16px; }
+.dlg .dlg-row { display: flex; align-items: center; gap: 16px; min-height: 48px; border-top: 1px solid var(--ui-line); }
+.dlg .dlg-row:last-child { border-bottom: 1px solid var(--ui-line); }
+/* the name column and the controls right after it, as in SkillTable */
+.dlg .dlg-row-name { flex: 0 1 168px; min-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dlg .dlg-row-ctl { display: flex; align-items: center; gap: 6px; flex: none; }
+.dlg .dlg-row-ctl .ui-select {
+  width: 64px; padding: 0 24px 0 10px; font-variant-numeric: tabular-nums;
+  appearance: none; -webkit-appearance: none;
+  background: var(--ui-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca5b7' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center;
+}
+.dlg .dlg-row-ctl .ic { color: var(--ui-muted); }
+.dlg .dlg-row-max { min-width: 28px; color: var(--ui-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dlg .dlg-cols > .dlg-group + .dlg-group { margin-top: 0; }
+.dlg .dlg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; }
+.dlg .dlg-check-row { display: flex; width: 100%; min-height: 40px; border-top: 1px solid var(--ui-line); }
+.dlg .dlg-check-row:last-child { border-bottom: 1px solid var(--ui-line); }
+.dlg .dlg-check-row span { flex: 1; min-width: 0; white-space: normal; }
+
+@media (max-width: 700px) {
+  .dlg, .dlg.dlg-narrow { width: 100%; }
+  .dlg .ui-dialog-head { padding-left: 12px; }
+  /* the controls drop under the name only when the row is too narrow for both */
+  .dlg .dlg-row { flex-wrap: wrap; row-gap: 4px; padding: 6px 0; }
+  .dlg .dlg-row-name { flex: 1 1 auto; min-width: 0; }
+  .dlg .dlg-check-row { min-height: 44px; }
+  .dlg .ui-dialog-foot .ui-btn { flex: 1; }
+}

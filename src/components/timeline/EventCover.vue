@@ -13,11 +13,12 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { customColor, inkOn } from './eventColor';
 
 const props = defineProps({
   src: { type: String, default: '' },
   alt: { type: String, default: '' },
-  color: { type: String, default: '#667eea' },
+  color: { type: String, default: '' },
 });
 
 // A broken image URL must never blank the card — fall back to the color tile.
@@ -26,9 +27,12 @@ watch(() => props.src, () => { failed.value = false; });
 
 const initial = computed(() => (props.alt || '?').trim().charAt(0).toUpperCase());
 
-const fallbackStyle = computed(() => ({
-  background: `linear-gradient(135deg, ${props.color}, color-mix(in srgb, ${props.color} 55%, #000))`,
-}));
+// A colour picked in the sheet fills the tile flat, with whichever ink reads on it;
+// the default colour leaves the neutral tile from the stylesheet.
+const fallbackStyle = computed(() => {
+  const tint = customColor(props.color);
+  return tint ? { background: tint, color: inkOn(tint) } : null;
+});
 </script>
 
 <style scoped>
@@ -40,6 +44,8 @@ const fallbackStyle = computed(() => ({
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--ui-tile);
+  color: var(--ui-text-2);
 }
 
 .event-cover img {
@@ -49,11 +55,11 @@ const fallbackStyle = computed(() => ({
   display: block;
 }
 
+/* sized by the parent (font-size on the cover): 18px on a card, 12px on a gantt bar */
 .cover-initial {
-  font-size: 1.1rem;
+  font-size: 1em;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  line-height: 1;
   user-select: none;
 }
 </style>

@@ -1,110 +1,55 @@
 <template>
-    <div v-if="visible" class="dialog-overlay" @click.self="closeDialog">
-        <div class="dialog-container">
-            <!-- Header -->
-            <div class="dialog-header">
-                <button class="back-btn" @click="closeDialog">&lt;</button>
-                <img :src="character?.icon || ''" class="character-avatar" />
-                <span class="character-name">{{ tCharacter(character?.game_id, character?.display_name) || 'Unknown' }}</span>
-                <div class="header-spacer"></div>
+    <div v-if="visible" class="ui-scrim dlg-scrim dialog-overlay" @click.self="closeDialog">
+        <div class="ui-dialog ui dlg" role="dialog" aria-modal="true" :aria-label="characterName">
+            <div class="ui-dialog-head dialog-header">
+                <img :src="character?.icon || ''" alt="" class="dlg-avatar" />
+                <h2 class="dlg-name">{{ characterName }}</h2>
+                <div class="header-spacer ui-spacer"></div>
                 <MaxButton @click="setAllMax" />
-                <button class="close-btn" @click="closeDialog">X</button>
+                <button type="button" class="ui-btn icon quiet dlg-close close-btn" :aria-label="tUI('common.close')" :title="tUI('common.close')" @click="closeDialog"><Icon name="x" :size="18" /></button>
             </div>
 
-            <!-- Tabs -->
-            <div class="tabs">
+            <div class="ui-tabs dlg-tabs" role="tablist">
                 <button
                     v-for="tab in tabs"
                     :key="tab.id"
-                    :class="['tab-btn', { active: currentTab === tab.id }]"
+                    type="button"
+                    role="tab"
+                    class="tab-btn"
+                    :aria-selected="currentTab === tab.id"
                     @click="currentTab = tab.id"
                 >
-                    <span class="tab-icon">{{ tab.icon }}</span>
-                    {{ tab.label }}
+                    <Icon :name="tab.icon" :size="16" />{{ tUI(tab.label) }}
                 </button>
             </div>
 
-            <!-- Content -->
-            <div class="dialog-content">
-                <!-- Level Tab -->
-                <div v-if="currentTab === 'level'" class="tab-content">
-                    <div class="section-title">LEVEL</div>
-                    <div class="level-section">
-                        <div class="level-control">
-                            <span class="level-label">Current Level</span>
-                            <select
-                                class="level-select"
-                                :value="settings.currentLevel"
-                                @change="updateLevel('current', $event.target.value)"
-                            >
-                                <option
-                                    v-for="item in levelItems"
-                                    :key="item.value"
-                                    :value="item.value"
-                                >
-                                    {{ item.label }}
-                                </option>
-                            </select>
-                        </div>
-                        <span class="level-arrow">>></span>
-                        <div class="level-control">
-                            <span class="level-label">Goal Level</span>
-                            <select
-                                class="level-select"
-                                :value="settings.targetLevel"
-                                @change="updateLevel('target', $event.target.value)"
-                            >
-                                <option
-                                    v-for="item in levelItems"
-                                    :key="item.value"
-                                    :value="item.value"
-                                >
-                                    {{ item.label }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Level Materials Display -->
-                    <div v-if="hasLevelMaterials" class="materials-section">
-                        <div class="materials-title">Required Materials</div>
-                        <div class="materials-grid">
-                            <div v-for="(qty, matId) in filterMaterials(levelMaterials)" :key="matId" class="material-item">
-                                <img v-if="getMaterialIcon(matId)" :src="getMaterialIcon(matId)" class="material-icon" />
-                                <span class="material-qty">{{ qty }}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div v-else class="no-materials">
-                        <span>No materials needed</span>
-                    </div>
-                    <div class="tab-footer">
-                        <button class="complete-tab-btn" @click="completeLevel">✓ Complete Level</button>
-                    </div>
+            <div class="ui-dialog-body dialog-content">
+                <div v-if="currentTab === 'level'">
+                    <LevelRange
+                        :title="tUI('dialog.character_level')"
+                        :items="levelItems"
+                        :current="settings.currentLevel"
+                        :target="settings.targetLevel"
+                        @change="updateLevel"
+                    />
+                    <DialogMaterials :materials="levelMaterials" />
                 </div>
 
-                <!-- Skills Tab -->
-                <div v-if="currentTab === 'skills'" class="tab-content">
+                <div v-if="currentTab === 'skills'">
                     <!-- Combat skills: rank and mastery on one row. Talent array: talents (steps per character
                          from the sheet's talent_costs), base skills α→β→γ, attribute boosts 0→4 -->
                     <SkillTable :groups="skillGroups" @change="onSkillChange" />
-                    <!-- Skill Materials Display -->
-                    <div v-if="hasSkillMaterials" class="materials-section">
-                        <div class="materials-title">Required Materials</div>
-                        <div class="materials-grid">
-                            <div v-for="(qty, matId) in filterMaterials(skillMaterials)" :key="matId" class="material-item">
-                                <img v-if="getMaterialIcon(matId)" :src="getMaterialIcon(matId)" class="material-icon" />
-                                <span class="material-qty">{{ qty }}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div v-else class="no-materials">
-                        <span>No materials needed</span>
-                    </div>
-                    <div class="tab-footer">
-                        <button class="complete-tab-btn" @click="completeSkills">✓ Complete Skills</button>
-                    </div>
+                    <DialogMaterials :materials="skillMaterials" />
                 </div>
+            </div>
+
+            <div class="ui-dialog-foot">
+                <button v-if="currentTab === 'level'" type="button" class="ui-btn go complete-tab-btn" @click="completeLevel">
+                    <Icon name="check" :size="16" :stroke="2.5" />{{ tUI('dialog.complete_level') }}
+                </button>
+                <button v-else type="button" class="ui-btn go complete-tab-btn" @click="completeSkills">
+                    <Icon name="check" :size="16" :stroke="2.5" />{{ tUI('dialog.complete_skills') }}
+                </button>
             </div>
         </div>
     </div>
@@ -118,11 +63,14 @@ import { ref, computed } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { useGameStore } from '@/store/game';
 import { calculateLevelMaterials, calculateSkillMaterials } from '@/services/materialHelper/character';
-import { getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
+import Icon from '@/components/common/Icon.vue';
+import LevelRange from '@/components/common/LevelRange.vue';
+import DialogMaterials from '@/components/common/DialogMaterials.vue';
+import '@/components/common/growthDialog.css';
 import SkillTable from '@/components/common/SkillTable.vue';
 
-const { tUI, tCharacter, tMaterial } = useLocale();
+const { tUI, tCharacter } = useLocale();
 const gameStore = useGameStore();
 
 const props = defineProps({
@@ -131,6 +79,8 @@ const props = defineProps({
     settings: Object,
     levelItems: Array,
 });
+
+const characterName = computed(() => tCharacter(props.character?.game_id, props.character?.display_name) || props.character?.display_name || '');
 
 // Form fields from config
 const characterSkills = computed(() => gameStore.formFields?.characterSkills || []);
@@ -238,8 +188,8 @@ const onSkillChange = (key, { current, target }) => {
 };
 
 const tabs = [
-    { id: 'level', label: 'LEVEL', icon: '⬆' },
-    { id: 'skills', label: 'SKILLS', icon: '⚔' },
+    { id: 'level', label: 'planner.tab.level', icon: 'trendingUp' },
+    { id: 'skills', label: 'planner.tab.skills', icon: 'sparkles' },
 ];
 const currentTab = ref('level');
 
@@ -349,24 +299,6 @@ const skillMaterials = computed(() => {
     }
 });
 
-// Helper to get material icon
-const getMaterialIcon = (materialId) => lookupMaterialIcon(materialId);
-
-// Filter out empty/zero quantities and processed marker
-const filterMaterials = (materials) => {
-    const filtered = {};
-    Object.entries(materials || {}).forEach(([id, qty]) => {
-        if (id !== 'processed' && qty > 0) {
-            filtered[id] = qty;
-        }
-    });
-    return filtered;
-};
-
-// Check if materials exist
-const hasLevelMaterials = computed(() => Object.keys(filterMaterials(levelMaterials.value)).length > 0);
-const hasSkillMaterials = computed(() => Object.keys(filterMaterials(skillMaterials.value)).length > 0);
-
 // Level helpers
 const updateLevel = (type, value) => {
     const key = type === 'current' ? 'currentLevel' : 'targetLevel';
@@ -422,248 +354,3 @@ const getBaseSkillValue = (skill, type) => {
 };
 
 </script>
-
-<style scoped>
-.dialog-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-}
-
-.dialog-container {
-    background: var(--bg-primary, #fff);
-    border-radius: 12px;
-    width: 700px;
-    max-width: calc(100vw - 16px);
-    max-height: 85vh;
-    overflow: hidden;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-}
-
-/* Header */
-.dialog-header {
-    display: flex;
-    align-items: center;
-    padding: 12px 16px;
-    background: var(--bg-secondary, #f5f5f5);
-    gap: 12px;
-    border-bottom: 1px solid var(--border-color, #ddd);
-}
-
-.back-btn, .close-btn {
-    background: var(--btn-secondary, #e0e0e0);
-    border: none;
-    color: var(--text-primary, #333);
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    cursor: pointer;
-    font-size: 14px;
-}
-
-.back-btn:hover, .close-btn:hover {
-    background: var(--btn-secondary-hover, #d0d0d0);
-}
-
-.character-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 2px solid var(--accent-color, #4a90e2);
-}
-
-.character-name {
-    color: var(--text-primary, #333);
-    font-size: 18px;
-    font-weight: bold;
-}
-
-.header-spacer {
-    flex: 1;
-}
-
-/* Tabs */
-.tabs {
-    display: flex;
-    padding: 0 16px;
-    gap: 8px;
-    background: var(--bg-secondary, #f5f5f5);
-}
-
-.tab-btn {
-    padding: 12px 24px;
-    background: transparent;
-    border: none;
-    color: var(--text-secondary, #666);
-    cursor: pointer;
-    font-size: 14px;
-    border-bottom: 3px solid transparent;
-    transition: all 0.2s;
-}
-
-.tab-btn.active {
-    color: var(--accent-color, #4a90e2);
-    border-bottom-color: var(--accent-color, #4a90e2);
-}
-
-.tab-btn:hover {
-    color: var(--text-primary, #333);
-}
-
-.tab-icon {
-    margin-right: 6px;
-}
-
-/* Content */
-.dialog-content {
-    padding: 20px;
-    overflow-y: auto;
-    max-height: calc(85vh - 140px);
-}
-
-.section-title {
-    text-align: center;
-    color: var(--accent-color, #4a90e2);
-    font-size: 14px;
-    margin-bottom: 20px;
-    padding: 8px;
-    background: var(--bg-secondary, #f5f5f5);
-    border-radius: 4px;
-}
-
-/* Level Section */
-.level-section {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-}
-
-.level-control {
-    text-align: center;
-}
-
-.level-label {
-    display: block;
-    color: var(--text-secondary, #666);
-    font-size: 12px;
-    margin-bottom: 8px;
-}
-
-.level-select {
-    min-width: 160px;
-    padding: 10px 16px;
-    background: var(--bg-secondary, #f5f5f5);
-    border: 1px solid var(--border-color, #ccc);
-    border-radius: 4px;
-    font-size: 14px;
-    font-weight: bold;
-    color: var(--text-primary, #333);
-    cursor: pointer;
-}
-
-.level-select:hover {
-    border-color: var(--accent-color, #4a90e2);
-}
-
-.level-select:focus {
-    outline: none;
-    border-color: var(--accent-color, #4a90e2);
-    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
-}
-
-.level-arrow {
-    color: var(--accent-color, #4a90e2);
-    font-size: 20px;
-    font-weight: bold;
-}
-
-/* Skills Layout */
-
-/* Skill Row */
-
-/* Checklist */
-
-/* Materials Section */
-.materials-section {
-    margin-top: 20px;
-    padding: 12px;
-    background: var(--bg-secondary, #f5f5f5);
-    border-radius: 8px;
-}
-
-.materials-title {
-    font-size: 12px;
-    color: var(--text-secondary, #666);
-    margin-bottom: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.materials-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.material-item {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 10px;
-    background: var(--bg-primary, #fff);
-    border-radius: 6px;
-    border: 1px solid var(--border-color, #ddd);
-}
-
-.material-icon {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-}
-
-.material-qty {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-primary, #333);
-}
-
-.no-materials {
-    margin-top: 20px;
-    padding: 16px;
-    text-align: center;
-    color: var(--text-secondary, #999);
-    font-size: 13px;
-    background: var(--bg-secondary, #f5f5f5);
-    border-radius: 8px;
-}
-
-.tab-footer {
-    margin-top: 16px;
-    display: flex;
-    justify-content: flex-end;
-}
-
-.complete-tab-btn {
-    padding: 8px 20px;
-    background: var(--accent-color, #4a90e2);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    transition: opacity 0.2s;
-}
-
-.complete-tab-btn:hover {
-    opacity: 0.85;
-}
-</style>

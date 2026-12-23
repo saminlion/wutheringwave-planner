@@ -1,11 +1,12 @@
 <template>
-  <section ref="matsEl" class="mats" :aria-label="tUI('planner.board.label')">
+  <section ref="matsEl" class="mats" :class="{ plain }" :aria-label="tUI('planner.board.label')">
     <div v-if="focusGoal" class="focus-bar">
       <img :src="focusGoal.icon" class="face" :class="focusGoal.type" alt="" />
       <b class="fb-name">{{ focusGoal.name }}</b>
       <span class="fb-desc">{{ tUI('planner.focus.desc') }}</span>
       <button class="link" @click="ui.focusKey = null">{{ tUI('planner.focus.show_all') }}</button>
     </div>
+    <p v-else-if="plain" class="legend plain"><span class="lg-edit"><Icon name="pencil" :size="13" /> {{ tUI('planner.legend.edit') }}</span></p>
     <p v-else class="legend">
       <span class="lg-item"><span class="band bad lg-band">-27</span> {{ tUI('planner.legend.short') }}</span>
       <span class="lg-item"><span class="band craft lg-band"><Icon name="craft" :size="12" :stroke="2.5" />25</span> {{ tUI('planner.legend.craft') }}</span>
@@ -15,7 +16,7 @@
     </p>
 
     <!-- what Complete crafts on the way (the same plan the badges come from) -->
-    <details v-if="!focusGoal && m.craftSteps.length" class="plan-panel">
+    <details v-if="mode === 'planner' && !focusGoal && m.craftSteps.length" class="plan-panel">
       <summary><Icon name="craft" :size="15" :stroke="2.5" class="pp-ic craft" /><b>{{ tUI('final.crafting_plan') }}</b>
         <span class="muted">· {{ m.fill('planner.plan.steps', { n: m.craftSteps.length }) }} · {{ tUI('planner.plan.auto') }}</span>
         <Icon name="chevronDown" :size="14" class="caret" /></summary>
@@ -30,7 +31,7 @@
     </details>
 
     <!-- owned boxes are not counted as materials: the shortage stays, this says which to open -->
-    <section v-if="!focusGoal && m.boxPlan.steps.length" class="plan-panel open">
+    <section v-if="mode === 'planner' && !focusGoal && m.boxPlan.steps.length" class="plan-panel open">
       <div class="pp-title"><Icon name="box" :size="15" class="pp-ic" /><b>{{ tUI('final.box_plan') }}</b> <span class="muted">· {{ boxSummary }}</span></div>
       <div class="plan-rows">
         <div v-for="step in m.boxPlan.steps" :key="step.boxId + ':' + (step.choice ?? '')" class="plan-row">
@@ -43,7 +44,7 @@
       </div>
     </section>
     <!-- substitutes: the game spends them itself, so there is nothing to press -->
-    <section v-if="!focusGoal && m.substitutePlan.uses.length" class="plan-panel open">
+    <section v-if="mode === 'planner' && !focusGoal && m.substitutePlan.uses.length" class="plan-panel open">
       <div class="pp-title"><Icon name="swap" :size="15" class="pp-ic" /><b>{{ tUI('final.substitute_plan') }}</b> <span class="muted">· {{ substituteSummary }}</span></div>
       <div class="plan-rows">
         <div v-for="use in m.substitutePlan.uses" :key="use.substituteId + ':' + use.materialId" class="plan-row">
@@ -61,15 +62,20 @@
     <!-- seelie-style: the icon is the item. 64px tile on its rarity colour, owned count on the icon
          like the game bag, a status band under it, the goals that use it under the tiles. -->
     <template v-for="sec in layoutSections" :key="sec.key">
-      <h3 v-if="sec.label" class="sec" :class="{ unused: sec.key === 'unused' }"><span>{{ sec.label }}<span v-if="sec.key === 'unused'" class="muted"> · {{ tUI('planner.board.unused_note') }}</span></span></h3>
-      <div class="cards">
-        <article v-for="fam in sec.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, editing: editor && editor.fam.key === fam.key }"
+      <h3 v-if="sec.label" class="sec" :data-sec="sec.key" :class="{ unused: sec.key === 'unused' }"><span>{{ sec.label }}<span v-if="sec.key === 'unused'" class="muted"> · {{ tUI('planner.board.unused_note') }}</span></span></h3>
+      <template v-for="block in sec.blocks" :key="block.key">
+      <!-- a version fold (Inventory): its cards follow it while it is open -->
+      <button v-if="block.fold" class="fold" :aria-expanded="block.fold.open" :data-fold="block.fold.key" @click="$emit('fold', block.fold.key)">
+        <Icon name="chevronRight" :size="16" class="fold-caret" /><b class="fold-name">{{ block.fold.label }}</b><span class="fold-count">{{ block.fold.count }}</span>
+      </button>
+      <div v-else class="cards" :data-in="block.foldKey || null">
+        <article v-for="fam in block.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, group: fam.group, wide: fam.group && fam.items.length > WIDE_GROUP, unused: !plain && fam.unused, editing: editor && editor.fam.key === fam.key }"
                  @click="openEditor(fam, fam.items[0].id)">
           <div class="fam-body">
             <div v-if="!sec.label" class="fam-cat">{{ fam.sec }}</div>
             <div v-if="!fam.single" class="fam-head">
               <span class="fam-name" :title="fam.label">{{ fam.label }}</span>
-              <span class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
+              <span v-if="!plain" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
             </div>
             <div class="tiles">
               <button v-for="(it, i) in fam.items" :key="it.id" class="tile" :data-tile="it.id" :title="it.label"
@@ -79,19 +85,21 @@
                   <img :src="it.icon" alt="" loading="lazy" />
                   <span v-if="fam.tiered" class="tier">{{ s.tierName(it, i) }}</span>
                   <span v-else-if="fam.exp" class="tier">×{{ shortValue(it.value) }}</span>
-                  <span v-if="coverOf(it.id)" class="cover" :title="coverTitle(it.id)"><Icon :name="m.boxPlan.covered[it.id] ? 'box' : 'swap'" :size="11" :stroke="2.5" /></span>
+                  <span v-if="!plain && coverOf(it.id)" class="cover" :title="coverTitle(it.id)"><Icon :name="m.boxPlan.covered[it.id] ? 'box' : 'swap'" :size="11" :stroke="2.5" /></span>
                   <span class="own">{{ compactNum(m.inventory[it.id] || 0) }}</span>
                 </span>
-                <span v-if="!fam.exp" class="band" :class="s.band(it.id).cls"><Icon v-if="s.band(it.id).icon" :name="s.band(it.id).icon" :size="s.band(it.id).icon === 'check' ? 14 : 12" :stroke="s.band(it.id).icon === 'check' ? 3 : 2.5" />{{ s.band(it.id).text }}</span>
+                <span v-if="!fam.exp && !plain" class="band" :class="s.band(it.id).cls"><Icon v-if="s.band(it.id).icon" :name="s.band(it.id).icon" :size="s.band(it.id).icon === 'check' ? 14 : 12" :stroke="s.band(it.id).icon === 'check' ? 3 : 2.5" />{{ s.band(it.id).text }}</span>
               </button>
             </div>
             <div v-if="fam.single" class="single-name">{{ fam.label }}</div>
-            <div v-if="fam.exp && !fam.unused" class="exp-line">
+            <div v-if="fam.exp && plain" class="exp-line">{{ tUI('planner.owned') }} {{ compactNum(m.expValueOf(m.inventory, fam.key)) }} EXP</div>
+            <div v-else-if="fam.exp && !fam.unused" class="exp-line">
               {{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ compactNum(s.expNeed(fam)) }} EXP ·
               <b :class="s.expShortOf(fam) ? 'bad' : 'ok'"><template v-if="s.expShortOf(fam)">-{{ compactNum(s.expShortOf(fam)) }}</template><Icon v-else name="check" :size="14" :stroke="3" /></b>
             </div>
           </div>
           <!-- second track of the card's subgrid: the same y for every card in the grid row -->
+          <template v-if="!plain">
           <div v-if="fam.unused" class="users-bar"><span class="muted">{{ tUI('planner.users.none') }}</span></div>
           <div v-else class="users-bar">
             <span v-if="s.usersLabel(fam)" class="muted">{{ s.usersLabel(fam) }}</span>
@@ -101,13 +109,15 @@
             </template>
             <span class="ub-count" :class="s.badUsers(fam) ? 'bad' : 'ok'"><template v-if="s.badUsers(fam)">{{ tUI('planner.state.short') }}<b>{{ s.badUsers(fam) }}</b><span class="of">/{{ m.usersOf(fam).length }}</span></template><template v-else><Icon name="check" :size="13" :stroke="3" /> {{ tUI('planner.users.all_enough') }}</template></span>
           </div>
+          </template>
         </article>
       </div>
+      </template>
       <p v-if="sec.more" class="muted more">{{ m.fill('planner.board.more_matches', { n: sec.more }) }}</p>
     </template>
 
     <div v-if="editor" class="ed-scrim" @click="closeEditor()"></div>
-    <MaterialEditor v-if="editor" ref="editorRef" :key="editor.fam.key" :fam="editor.fam" :start-id="editor.startId" :pos="editorStyle"
+    <MaterialEditor v-if="editor" ref="editorRef" :key="editor.fam.key" :fam="editor.fam" :start-id="editor.startId" :pos="editorStyle" :plain="plain"
                     @close="closeEditor" @step="stepFamily" @focused="(id) => { editor.lastId = id; }" @committed="flashCell" />
   </section>
 </template>
@@ -120,7 +130,16 @@ import { useMaterialStates } from '@/composables/useMaterialStates';
 import Icon from '@/components/common/Icon.vue';
 import { attrValue } from '@/utils/attrValue';
 import MaterialEditor from './MaterialEditor.vue';
+import { WIDE_GROUP } from '@/services/inventoryGroups';
 
+const props = defineProps({
+  // the cards to show: the planner's (only what the goals need) unless a page passes its own
+  sections: { type: Array, default: null },
+  // 'inventory': every material, version folds, and only the stock — no shortages, plans or goals
+  mode: { type: String, default: 'planner' },
+});
+defineEmits(['fold']);
+const plain = computed(() => props.mode === 'inventory');
 const m = inject('planner');
 const { ui, focusGoal, say } = inject('plannerUi');
 const { tUI } = useLocale();
@@ -147,22 +166,36 @@ const openBoxes = (step) => { if (!m.openBoxes(step)) say(tUI('planner.board.box
 const frozen = ref(null);
 const usedByFocus = (fam) => (fam.exp ? focusGoal.value.materials[fam.key] > 0 : fam.items.some((it) => focusGoal.value.materials[it.id] > 0));
 const matches = (fam, q) => fam.label.toLowerCase().includes(q) || fam.items.some((it) => (it.label || '').toLowerCase().includes(q));
+const shown = (fam, q) => {
+  if (focusGoal.value && !usedByFocus(fam)) return false;
+  if (ui.shortOnly && s.famState(fam).cls !== 'bad' && !frozen.value?.has(fam.key)) return false;
+  return !q || matches(fam, q);
+};
 const visibleSections = computed(() => {
   const q = ui.query.trim().toLowerCase();
-  return m.sections.map((sec) => ({
+  return (props.sections || m.sections).map((sec) => ({
     ...sec,
-    families: sec.families.filter((fam) => {
-      if (focusGoal.value && !usedByFocus(fam)) return false;
-      if (ui.shortOnly && s.famState(fam).cls !== 'bad' && !frozen.value?.has(fam.key)) return false;
-      return !q || matches(fam, q);
-    }),
-  })).filter((sec) => sec.families.length);
+    families: sec.families.filter((fam) => shown(fam, q)),
+    // while searching, a fold with matches shows them (not saved); one without is left out
+    folds: (sec.folds || []).map((f) => {
+      const families = f.families.filter((fam) => shown(fam, q));
+      return { ...f, families, open: q ? families.length > 0 : f.open };
+    }).filter((f) => !q || f.families.length),
+  })).filter((sec) => sec.families.length || sec.folds.length);
+});
+// a section as rows: its cards, then each fold and (open) its cards
+const withBlocks = (sec) => ({
+  ...sec,
+  blocks: [
+    ...(sec.families.length ? [{ key: `${sec.key}:cards`, families: sec.families }] : []),
+    ...(sec.folds || []).flatMap((f) => [{ key: f.key, fold: f }, ...(f.open && f.families.length ? [{ key: `${f.key}:cards`, foldKey: f.key, families: f.families }] : [])]),
+  ],
 });
 // searching also reaches materials no goal uses (to record stock picked up anyway)
 const UNUSED_MAX = 24;
 const unusedMatches = computed(() => {
   const q = ui.query.trim().toLowerCase();
-  if (!q) return [];
+  if (!q || props.mode !== 'planner') return [];
   const used = new Set(m.sections.flatMap((sec) => sec.families.map((f) => f.key)));
   return m.catalog.filter((f) => !used.has(f.key) && matches(f, q)).map((f) => ({ ...f, unused: true }));
 });
@@ -172,9 +205,9 @@ const layoutSections = computed(() => {
   const out = focusGoal.value ? (secs.length ? [{ key: 'one', label: null, families: secs.flatMap((sec) => sec.families) }] : []) : [...secs];
   const un = unusedMatches.value;
   if (un.length) out.push({ key: 'unused', label: m.fill('planner.board.unused', { n: un.length }), families: un.slice(0, UNUSED_MAX), more: Math.max(0, un.length - UNUSED_MAX) });
-  return out;
+  return out.map(withBlocks);
 });
-const allFams = computed(() => layoutSections.value.flatMap((sec) => sec.families));
+const allFams = computed(() => layoutSections.value.flatMap((sec) => sec.blocks.flatMap((b) => b.families || [])));
 
 // ── the editor: covers the cards, with the clicked tier's box level with the clicked tile ──
 const matsEl = ref(null);

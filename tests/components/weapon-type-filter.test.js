@@ -1,12 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
 
 /**
  * The weapon-type filter compares the sheet's value (weapon.type / character.weapon) with the
  * config's `filters.weaponTypes[].value`. When the two spell a type differently (pistols vs
  * pistol, one_handed_sword vs sword, a missing mg) that type can't be filtered at all. This
- * renders both pages with every game's real data and picks each filter option.
+ * renders both pages with every game's real data and presses each filter chip.
  */
 const { current } = vi.hoisted(() => ({ current: { game: null } }));
 
@@ -32,12 +33,19 @@ import { supportedGames, getGame } from '@/games';
 import WeaponView from '@/views/WeaponView.vue';
 import CharacterView from '@/views/CharacterView.vue';
 
+// the pages hold the planner model (tab Complete, change log): its other stores are real
+beforeEach(() => setActivePinia(createPinia()));
+
 /** Placeholder rows for unreleased items carry `unknown`; those are not meant to be filterable. */
 const PLACEHOLDER = new Set(['unknown', '', null, undefined]);
 
-const pick = async (wrapper, selectIndex, value) => {
-  await wrapper.findAll('select')[selectIndex].setValue(value);
+/** Press the chip for `value` in the filter row `filter` (`type` on Weapon, `weapon` on Character). */
+const pick = async (wrapper, filter, value) => {
+  const chip = wrapper.find(`[data-filter="${filter}"] [data-value="${value}"]`);
+  expect(chip.exists(), `chip "${value}" in the ${filter} row`).toBe(true);
+  await chip.trigger('click');
   await nextTick();
+  expect(chip.attributes('aria-pressed')).toBe('true');
 };
 
 describe.each(supportedGames.map((g) => g.id))('%s — weapon-type filter with the real data', (gameId) => {
@@ -53,7 +61,7 @@ describe.each(supportedGames.map((g) => g.id))('%s — weapon-type filter with t
     const w = mount(WeaponView);
     expect(w.findAll('.weapon-card')).toHaveLength(weapons.length);
     for (const type of options) {
-      await pick(w, 0, type);
+      await pick(w, 'type', type);
       expect(w.findAll('.weapon-card').length, `filter "${type}"`).toBe(weapons.filter((x) => x.type === type).length);
     }
   });
@@ -66,9 +74,8 @@ describe.each(supportedGames.map((g) => g.id))('%s — weapon-type filter with t
     expect(missing, `character weapons with no filter option in ${gameId}/config.js`).toEqual([]);
 
     const w = mount(CharacterView);
-    const weaponSelect = w.findAll('select').findIndex((s) => s.findAll('option').some((o) => o.element.value === options[0]));
     for (const type of options) {
-      await pick(w, weaponSelect, type);
+      await pick(w, 'weapon', type);
       const expected = characters.filter((c) => slots(c).includes(type) || c.weapon === 'all' || c.weapon_type === 'all').length;
       expect(w.findAll('.character-card').length, `filter "${type}"`).toBe(expected);
     }

@@ -1,0 +1,40 @@
+/*
+ * Character / Weapon selection pages (`.cat` on the page root): filters as chip rows, the roster as
+ * portrait cards. Tokens and controls come from src/styles/ui.css; only the layout lives here.
+ * Rules under `.cat` outrank `.ui button`'s reset (0,1,1).
+ */
+
+/* head: "N in plan" — neutral badge, gold check (`.ui-badge.accent` text is 4.31:1 on --ui-bg in light) */
+.cat .planned-sum .ic { color: var(--ui-accent); }
+
+/* filters: label column + chips column, so every row's chips start on the same line */
+.cat-filters { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-bottom: 16px; }
+.cat-row { display: contents; }
+.cat .cat-row .ui-chips-label { margin: 0; }
+.cat .ui-chip .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ui-line-2); }
+.cat .ui-chip .star { margin-left: -3px; color: var(--ui-muted); }
+.cat .ui-chip[aria-pressed="true"] .star { color: var(--ui-accent); }
+
+/* roster */
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.cat .cat-card { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; overflow: hidden; text-align: center; transition: border-color .15s; }
+.cat .cat-card:hover { border-color: var(--ui-accent); }
+.cat .cat-card:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.cat .cat-card .art { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; }
+.cat .cat-card .art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.cat .cat-card:hover .art img { transform: scale(1.04); }
+.cat .cat-card .name { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 6px 6px 7px; border-top: 1px solid var(--ui-line); color: var(--ui-text); font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.cat .cat-card .name > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+/* in the plan: a solid gold disc (gold fill takes the dark ink), ringed so it reads on any art */
+.cat .in-plan { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ui-accent-fill); color: var(--ui-accent-ink); box-shadow: 0 0 0 2px var(--ui-panel), 0 2px 6px #0006; }
+.cat .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+.cat .ui-empty .ui-btn { margin-top: 12px; }
+
+/* phone: each chip row scrolls sideways instead of wrapping; 3 cards a row */
+@media (max-width: 700px) {
+  .cat-filters { gap: 6px 10px; margin-bottom: 12px; }
+  .cat .cat-row .ui-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -3px -12px -3px 0; padding: 3px 12px 3px 2px; }
+  .cat .cat-row .ui-chips::-webkit-scrollbar { display: none; }
+  .cat-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+}

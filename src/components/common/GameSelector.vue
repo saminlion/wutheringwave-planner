@@ -8,10 +8,7 @@
       @click="selectGame(game.id)"
       :title="getGameName(game)"
     >
-      <template v-if="getGameIcon(game)">
-        <img :src="getGameIcon(game)" @error="iconFailed(game)" class="game-tab-icon-img" :alt="game.shortName" />
-      </template>
-      <span v-else class="game-tab-icon">{{ game.icon }}</span>
+      <img v-if="getGameIcon(game)" :src="getGameIcon(game)" @error="iconFailed(game)" class="game-tab-icon-img" alt="" />
       <span class="game-tab-shortname">{{ game.shortName }}</span>
     </button>
   </div>
@@ -23,13 +20,15 @@
       <button
         v-for="game in visibleGames"
         :key="game.id"
+        type="button"
         :class="['game-card', { active: currentGameId === game.id }]"
+        :aria-pressed="currentGameId === game.id"
         @click="selectGame(game.id)"
       >
         <template v-if="getGameIcon(game)">
           <img :src="getGameIcon(game)" @error="iconFailed(game)" class="game-icon-img" :alt="getGameName(game)" />
         </template>
-        <span v-else class="game-icon">{{ game.icon }}</span>
+        <Icon v-else name="gamepad" :size="32" class="game-icon" />
         <span class="game-name">{{ getGameName(game) }}</span>
         <span v-if="currentGameId === game.id" class="selected-badge">
           {{ tUI('common.selected') }}
@@ -45,6 +44,7 @@ import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';
 import { useGameSwitch } from '@/composables/useGameSwitch';
 import { useGameIcon } from '@/composables/useGameIcon';
+import Icon from '@/components/common/Icon.vue';
 
 const props = defineProps({
   compact: {
@@ -91,35 +91,32 @@ const selectGame = async (gameId) => {
 .game-tab {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border: 1.5px solid var(--border, #ddd);
-  border-radius: 6px;
-  background: var(--bg-surface, #fff);
-  color: var(--text, #333);
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: 8px;
+  background: var(--ui-panel);
+  color: var(--ui-text-2);
   cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 500;
-  transition: all 0.15s ease;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .game-tab:hover {
-  border-color: var(--border-focus, #667eea);
-  background: var(--bg-surface-hover, #f5f5f5);
+  border-color: var(--ui-accent);
+  color: var(--ui-text);
 }
 
+/* the current game: the accent marks what is selected */
 .game-tab.active {
-  border-color: var(--border-focus, #667eea);
-  background: color-mix(in srgb, var(--border-focus, #667eea) 15%, var(--bg-surface, #fff));
-  color: var(--border-focus, #667eea);
-  font-weight: 600;
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
-
-.game-tab-icon {
-  font-size: 1rem;
-  line-height: 1;
-}
+.game-tab:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 
 .game-tab-icon-img {
   width: 16px;
@@ -131,56 +128,59 @@ const selectGame = async (gameId) => {
   line-height: 1;
 }
 
-/* --- Normal Card Mode --- */
+/* --- Normal Card Mode --- (the design tokens: gold marks the selected game) */
 .game-selector {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 1rem;
+  text-align: left;
 }
 
 .selector-title {
-  text-align: center;
-  margin-bottom: 1.5rem;
-  color: var(--text, #333);
-  font-size: 1.5rem;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ui-text);
 }
 
 .game-cards {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
 }
 
 .game-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1.25rem 1.5rem;
-  border: 2px solid var(--border, #e0e0e0);
+  justify-content: center;
+  gap: 8px;
+  min-height: 112px;
+  margin: 0;
+  padding: 16px 12px;
+  border: 1px solid var(--ui-line-2);
   border-radius: 12px;
-  background: var(--bg-surface, white);
-  color: var(--text, #333);
+  background: var(--ui-panel);
+  color: var(--ui-text);
+  font: inherit;
   cursor: pointer;
-  transition: all 0.2s ease;
-  min-width: 110px;
-  position: relative;
 }
 
 .game-card:hover {
-  border-color: var(--border-focus, #667eea);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+  border-color: var(--ui-accent);
+}
+
+.game-card:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }
 
 .game-card.active {
-  border-color: var(--border-focus, #667eea);
-  background: color-mix(in srgb, var(--border-focus, #667eea) 10%, var(--bg-surface, #fff));
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .game-icon {
-  font-size: 2rem;
+  color: var(--ui-muted);
 }
 
 .game-icon-img {
@@ -190,20 +190,24 @@ const selectGame = async (gameId) => {
 }
 
 .game-name {
-  font-size: 0.85rem;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--text, #333);
+  color: var(--ui-text);
   text-align: center;
 }
 
+/* the gold fill takes the dark accent ink, never white */
 .selected-badge {
   position: absolute;
-  top: -8px;
-  right: -8px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 0.65rem;
-  padding: 0.2rem 0.45rem;
-  border-radius: 8px;
+  top: 8px;
+  right: 8px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--ui-accent-fill);
+  color: var(--ui-accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
 }
 </style>

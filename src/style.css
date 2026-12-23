@@ -12,20 +12,21 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --bg: #f5f5f7;
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f0f0f5;
-  --bg-header: #ffffff;
-  --text: #213547;
-  --text-muted: #666;
-  --border: #e0e0e0;
-  --border-focus: #667eea;
-  --primary: #667eea;
-  --primary-end: #764ba2;
+  /* the older names, pointed at the design tokens (src/styles/ui.css) so every page shares one palette */
+  --bg: var(--ui-bg);
+  --bg-surface: var(--ui-panel);
+  --bg-surface-hover: var(--ui-panel-2);
+  --bg-header: var(--ui-header);
+  --text: var(--ui-text);
+  --text-muted: var(--ui-muted);
+  --border: var(--ui-line);
+  --border-focus: var(--ui-accent);
+  --primary: var(--ui-accent-fill);
+  --primary-end: var(--ui-accent-fill);
   --shadow: rgba(0, 0, 0, 0.08);
-  --link: #42b983;
-  --link-active: #35495e;
-  --nav-bg: #f8f9fa;
+  --link: var(--ui-accent);
+  --link-active: var(--ui-text);
+  --nav-bg: var(--ui-header);
 
   /* Aliases used by game CharacterDialog components */
   --bg-primary: var(--bg-surface);
@@ -33,62 +34,29 @@
   --text-primary: var(--text);
   --text-secondary: var(--text-muted);
   --border-color: var(--border);
-  --accent-color: #4a90e2;
+  --accent-color: var(--ui-accent);
   --btn-secondary: var(--border);
   --btn-secondary-hover: var(--bg-surface-hover);
   --success-color: var(--color-success);
 
   /* Semantic status colors */
-  --color-success: #27ae60;
-  --color-success-bg: #d1fae5;
-  --color-success-text: #047857;
-  --color-danger: #e74c3c;
-  --color-warning: #f39c12;
-  --color-warning-bg: #fef3c7;
-  --color-warning-text: #b45309;
-  --color-info: #3498db;
-  --color-info-bg: #e8f4f8;
-  --bg-subtle: #f8f9fa;
-  --input-bg: #ffffff;
+  --color-success: var(--ui-ok);
+  --color-success-bg: var(--ui-ok-soft);
+  --color-success-text: var(--ui-ok);
+  --color-danger: var(--ui-bad);
+  --color-warning: var(--ui-warn-ink);
+  --color-warning-bg: var(--ui-warn-bg);
+  --color-warning-text: var(--ui-warn-ink);
+  --color-info: var(--ui-craft);
+  --color-info-bg: var(--ui-craft-soft);
+  --bg-subtle: var(--ui-panel-2);
+  --input-bg: var(--ui-input);
 
   color: var(--text);
   background-color: var(--bg);
 }
 
-/* ── Dark Mode ── */
-:root.dark {
-  --bg: #1a1a2e;
-  --bg-surface: #16213e;
-  --bg-surface-hover: #1f2b4a;
-  --bg-header: #0d1117;
-  --text: rgba(255, 255, 255, 0.87);
-  --text-muted: rgba(255, 255, 255, 0.5);
-  --border: #2d3748;
-  --border-focus: #818cf8;
-  --primary: #818cf8;
-  --primary-end: #c084fc;
-  --shadow: rgba(0, 0, 0, 0.4);
-  --link: #68d391;
-  --link-active: #a0aec0;
-  --nav-bg: #0d1117;
-
-  /* Aliases used by game CharacterDialog components */
-  --accent-color: #60a5fa;
-  --success-color: var(--color-success);
-
-  /* Semantic status colors */
-  --color-success: #4ade80;
-  --color-success-bg: #14532d;
-  --color-success-text: #86efac;
-  --color-danger: #f87171;
-  --color-warning: #fbbf24;
-  --color-warning-bg: #451a03;
-  --color-warning-text: #fcd34d;
-  --color-info: #60a5fa;
-  --color-info-bg: #1e3a5f;
-  --bg-subtle: #1f2937;
-  --input-bg: #253554;
-}
+/* ── Dark Mode: the --ui-* tokens switch under :root.dark (src/styles/ui.css); the names above follow them ── */
 
 /* ── Global Resets ── */
 a {
@@ -112,8 +80,8 @@ body {
 }
 
 h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+  font-size: 20px;
+  line-height: 1.2;
 }
 
 button {
@@ -144,7 +112,7 @@ button:focus-visible {
 #app {
   /* 1280px 캡 제거 — 앱 전체를 가로 폭에 맞춰 채움 (넓은 모니터 양옆 여백 낭비 해소) */
   padding: 1rem 2rem;
-  text-align: center;
+  text-align: left;
 }
 
 /* ── Global input/select theming ── */
@@ -152,36 +120,4 @@ input, select, textarea {
   background-color: var(--input-bg, #fff);
   color: var(--text);
   border: 1px solid var(--border);
-}
-
-/* ── Dark mode overrides for components using hardcoded colors ── */
-:root.dark header {
-  background-color: var(--bg-header) !important;
-  border-color: var(--border) !important;
-}
-
-:root.dark nav a {
-  color: var(--link) !important;
-}
-
-:root.dark nav a.router-link-active {
-  color: var(--link-active) !important;
-}
-
-:root.dark .game-card,
-:root.dark .nav-card {
-  background: var(--bg-surface) !important;
-  border-color: var(--border) !important;
-  color: var(--text) !important;
-}
-
-:root.dark .game-card:hover,
-:root.dark .nav-card:hover {
-  border-color: var(--border-focus) !important;
-}
-
-:root.dark .selector-title,
-:root.dark .game-name,
-:root.dark .nav-label {
-  color: var(--text) !important;
 }

@@ -1,13 +1,14 @@
 <template>
-  <div v-if="error" class="error-boundary">
-    <div class="error-container">
-      <div class="error-icon">⚠️</div>
-      <h2 class="error-title">{{ title }}</h2>
-      <p class="error-message">{{ message }}</p>
+  <div v-if="error" class="ui error-boundary">
+    <div class="ui-panel error-container" role="alert">
+      <Icon name="alert" :size="40" class="error-icon" />
+      <h2 class="error-title">{{ title || tUI('error.title') }}</h2>
+      <p class="error-message">{{ message || tUI('error.message') }}</p>
 
       <div class="error-details" v-if="showDetails && errorDetails">
-        <button @click="toggleDetails" class="toggle-btn">
-          {{ detailsExpanded ? '상세 정보 숨기기' : '상세 정보 보기' }}
+        <button type="button" class="ui-btn quiet toggle-btn" :aria-expanded="detailsExpanded" @click="toggleDetails">
+          <Icon :name="detailsExpanded ? 'chevronUp' : 'chevronDown'" />
+          {{ detailsExpanded ? tUI('error.hideDetails') : tUI('error.showDetails') }}
         </button>
         <div v-if="detailsExpanded" class="details-content">
           <pre>{{ errorDetails }}</pre>
@@ -15,10 +16,14 @@
       </div>
 
       <div class="error-actions">
-        <button @click="handleRetry" class="btn btn-primary">다시 시도</button>
-        <button @click="handleReset" class="btn btn-secondary">초기화</button>
-        <button v-if="showBackButton" @click="handleGoBack" class="btn btn-secondary">
-          뒤로 가기
+        <button type="button" class="ui-btn primary" @click="handleRetry">
+          <Icon name="refresh" />
+          {{ tUI('error.retry') }}
+        </button>
+        <button type="button" class="ui-btn" @click="handleReset">{{ tUI('error.reset') }}</button>
+        <button v-if="showBackButton" type="button" class="ui-btn" @click="handleGoBack">
+          <Icon name="arrowLeft" />
+          {{ tUI('error.back') }}
         </button>
       </div>
     </div>
@@ -27,19 +32,22 @@
 </template>
 
 <script setup>
-import { ref, onErrorCaptured, computed } from 'vue';
+import { ref, onErrorCaptured } from 'vue';
 import { useRouter } from 'vue-router';
+import Icon from '@/components/common/Icon.vue';
+import { useLocale } from '@/composables/useLocale';
 import logger from '@/utils/logger';
 import errorHandler from '@/utils/errorHandler';
 
+// title / message: blank = the translated default
 const props = defineProps({
   title: {
     type: String,
-    default: '오류가 발생했습니다'
+    default: ''
   },
   message: {
     type: String,
-    default: '일시적인 문제가 발생했습니다. 다시 시도해주세요.'
+    default: ''
   },
   showDetails: {
     type: Boolean,
@@ -61,6 +69,7 @@ const props = defineProps({
 
 const emit = defineEmits(['error', 'retry', 'reset']);
 
+const { tUI } = useLocale();
 const router = useRouter();
 const error = ref(null);
 const errorDetails = ref('');
@@ -131,58 +140,41 @@ const handleGoBack = () => {
 .error-container {
   max-width: 600px;
   width: 100%;
-  background: white;
-  border-radius: 12px;
-  padding: 32px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 28px 24px;
   text-align: center;
 }
 
 .error-icon {
-  font-size: 64px;
-  margin-bottom: 16px;
+  color: var(--ui-bad);
+  margin-bottom: 12px;
 }
 
 .error-title {
-  margin: 0 0 12px 0;
-  color: var(--color-danger);
-  font-size: 24px;
-  font-weight: 600;
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .error-message {
-  margin: 0 0 24px 0;
-  color: var(--text-muted);
-  font-size: 16px;
-  line-height: 1.6;
+  margin-bottom: 20px;
+  color: var(--ui-text-2);
 }
 
 .error-details {
-  margin: 24px 0;
+  margin-bottom: 20px;
   text-align: left;
 }
 
 .toggle-btn {
   width: 100%;
-  padding: 10px 16px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--text-muted);
-  transition: background 0.2s;
-}
-
-.toggle-btn:hover {
-  background: var(--border);
 }
 
 .details-content {
-  margin-top: 12px;
-  padding: 16px;
-  background: var(--bg-subtle);
-  border-radius: 6px;
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--ui-panel-2);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
   max-height: 300px;
   overflow-y: auto;
 }
@@ -190,72 +182,22 @@ const handleGoBack = () => {
 .details-content pre {
   margin: 0;
   font-size: 12px;
-  color: var(--text);
+  color: var(--ui-text);
   white-space: pre-wrap;
   word-break: break-word;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 }
 
 .error-actions {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   justify-content: center;
   flex-wrap: wrap;
 }
 
-.btn {
-  padding: 12px 24px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-primary {
-  background: var(--color-info);
-  color: white;
-}
-
-.btn-primary:hover {
-  background: var(--color-info);
-  filter: brightness(0.9);
-}
-
-.btn-secondary {
-  background: var(--text-muted);
-  color: white;
-}
-
-.btn-secondary:hover {
-  background: var(--text-muted);
-  filter: brightness(0.8);
-}
-
-@media (max-width: 640px) {
-  .error-container {
-    padding: 24px 16px;
-  }
-
-  .error-icon {
-    font-size: 48px;
-  }
-
-  .error-title {
-    font-size: 20px;
-  }
-
-  .error-message {
-    font-size: 14px;
-  }
-
+@media (max-width: 700px) {
   .error-actions {
     flex-direction: column;
-  }
-
-  .btn {
-    width: 100%;
   }
 }
 </style>

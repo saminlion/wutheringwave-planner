@@ -1,53 +1,58 @@
 <template>
-  <div>
-    <h1>{{ tUI('weapon.title') }}</h1>
-    <div class="filters">
-      <label>
-        {{ tUI('weapon.type') }}:
-        <select v-model="filters.type" @change="applyFilters">
-          <option v-for="opt in filterOptions.weaponTypes" :key="opt.value" :value="opt.value">
-            {{ opt.value === 'all' ? tUI('common.all') : opt.label }}
-          </option>
-        </select>
-      </label>
-      <label>
-        {{ tUI('weapon.rarity') }}:
-        <select v-model="filters.rarity" @change="applyFilters">
-          <option v-for="opt in filterOptions.weaponRarities" :key="opt.value" :value="opt.value">
-            {{ opt.value === 'all' ? tUI('common.all') : opt.label }}
-          </option>
-        </select>
-      </label>
+  <div class="ui ui-page cat">
+    <PageHead :title="tUI('weapon.title')">
+      <span class="sub num">{{ narrowed ? fill('weapon.count_filtered', { shown: filteredweapons.length, n: weapons.length }) : fill('weapon.count', { n: weapons.length }) }}</span>
+      <span v-if="plannedCount" class="ui-badge planned-sum"><Icon name="check" :size="13" :stroke="2.5" />{{ fill('weapon.in_plan_count', { n: plannedCount }) }}</span>
+      <template #actions>
+        <input ref="searchEl" v-model="query" class="ui-search" type="search" :placeholder="tUI('weapon.search')" :aria-label="tUI('weapon.search_label')"
+               @keydown.enter.prevent="openFirst" @keydown.esc="query = ''" />
+      </template>
+    </PageHead>
+
+    <div class="cat-filters">
+      <FilterChips v-if="filterOptions.weaponTypes?.length > 1" v-model="filters.type" name="type" :label="tUI('weapon.type')"
+                   :options="filterOptions.weaponTypes" />
+      <FilterChips v-if="filterOptions.weaponRarities?.length > 1" v-model="filters.rarity" name="rarity" :label="tUI('weapon.rarity')"
+                   :options="filterOptions.weaponRarities" star />
     </div>
 
-    <div class="weapon-grid">
-      <div v-for="weapon in filteredweapons" :key="weapon.game_id" @click="openDialog(weapon)"
-      class="weapon-card" :style="getGradientStyle(weapon)">
-        <img :src="weapon.icon" :alt="tWeapon(weapon.game_id, weapon.display_name)" />
-        <div class="weapon-info">
-          <span>{{ tWeapon(weapon.game_id, weapon.display_name) }}</span>
-        </div>
-      </div>
+    <div v-if="filteredweapons.length" class="cat-grid">
+      <CatalogCard v-for="weapon in filteredweapons" :key="weapon.game_id" class="weapon-card"
+                   :name="nameOf(weapon)" :icon="weapon.icon" :art="getGradientStyle(weapon)"
+                   :planned="isPlanned(weapon)" :planned-label="tUI('weapon.in_plan')" @click="openDialog(weapon)" />
     </div>
-
+    <div v-else class="ui-empty">
+      <p>{{ tUI('weapon.no_match') }}</p>
+      <button v-if="narrowed" type="button" class="ui-btn" @click="clear">{{ tUI('common.clear_filters') }}</button>
+    </div>
 
     <WeaponDialog v-if="dialogVisible && selectedweapon" :visible="dialogVisible" :weapon="selectedweapon"
       :settings="currentSettings" :levelItems="weaponLevelItems"
-      @close="dialogVisible = false" @updateweapon="updateweapon" @completeTab="handleCompleteTab" />
+      @close="closeDialog" @updateweapon="updateweapon" @completeTab="handleCompleteTab" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue';
+import { toast } from 'vue3-toastify';
 import { usePlannerStore } from '../store/planner';
 import { useGameStore } from '@/store/game';
 import { setGradientStyle } from '../services/utils';
 import WeaponDialog from '../components/weapon/WeaponDialog.vue';
 import { useLocale } from '@/composables/useLocale';
+import { usePlannerModel } from '@/composables/usePlannerModel';
+import { useTabComplete } from '@/composables/useTabComplete';
+import { useBeforeGameSwitch } from '@/composables/useGameSwitch';
+import PageHead from '@/components/common/PageHead.vue';
+import Icon from '@/components/common/Icon.vue';
+import FilterChips from '@/components/catalog/FilterChips.vue';
+import CatalogCard from '@/components/catalog/CatalogCard.vue';
+import { useCatalog } from '@/components/catalog/useCatalog';
+import '@/components/catalog/catalog.css';
 import logger from '@/utils/logger';
 
-// i18n翻訳関数を取得
 const { tWeapon, tUI } = useLocale();
+const fill = (key, vars = {}) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
 
 const plannerStore = usePlannerStore();
 const gameStore = useGameStore();
@@ -73,36 +78,40 @@ const filters = ref({
   rarity: 'all',
 });
 
+const passes = (weapon) => (
+  (filters.value.type === 'all' || weapon.type === filters.value.type) &&
+  (filters.value.rarity === 'all' || weapon.rarity === parseInt(filters.value.rarity))
+);
+
+const nameOf = (weapon) => tWeapon(weapon.game_id, weapon.display_name);
+
+const dialogVisible = ref(false);
+const selectedweapon = ref(null);
+
+const { query, searchEl, shown: filteredweapons, narrowed, isPlanned, plannedCount, clear } = useCatalog({
+  type: 'weapon',
+  items: weapons,
+  passes,
+  filters,
+  nameOf,
+  goals: () => plannerStore.goals,
+  blocked: () => dialogVisible.value,
+});
+
 // 게임 전환 시 필터 리셋
-watch(() => gameStore.currentGameId, () => {
-  filters.value = { type: 'all', rarity: 'all' };
-});
-
-const filteredweapons = computed(() => {
-  return weapons.value.filter(weapon => {
-    return (
-      (filters.value.type === 'all' || weapon.type === filters.value.type) &&
-      (filters.value.rarity === 'all' || weapon.rarity === parseInt(filters.value.rarity))
-    );
-  });
-});
-
-const applyFilters = () => {
-  logger.debug('Filters applied:', filters.value);
-};
+watch(() => gameStore.currentGameId, clear);
 
 const getGradientStyle = (weapon) => {
   return setGradientStyle(weapon)
 };
-
-const dialogVisible = ref(false);
-const selectedweapon = ref(null);
 
 const currentSettings = computed(() =>
   selectedweapon.value ? plannerStore.weaponSettings[selectedweapon.value.game_id] : null
 );
 
 const openDialog = (weapon) => {
+  m.flushEdit();
+  searchEl.value?.blur();
   dialogVisible.value = true;
 
   selectedweapon.value = weapon;
@@ -115,17 +124,31 @@ const openDialog = (weapon) => {
       targetLevel: '1',
     });
   }
+  // a goal already in the plan: this dialog session is one entry in the change log
+  m.beginEdit(`weapon_${weapon.game_id}`);
 };
 
-const logweapon = (weapon) => {
-  logger.debug("Selected weapon:", weapon);
+// Enter in the search box opens the first match (only once something is typed)
+// (not while a dialog is open: the box keeps the focus behind it, and Enter there would swap the
+// dialog for another one)
+const openFirst = () => {
+  if (dialogVisible.value) return;
+  if (query.value.trim() && filteredweapons.value.length) openDialog(filteredweapons.value[0]);
 };
 
-const handleCompleteTab = ({ settingsUpdate }) => {
-  if (!selectedweapon.value || !settingsUpdate) return;
-  Object.assign(currentSettings.value, settingsUpdate);
-  updateweapon();
+// Tab Complete pays the materials and is logged, as on the Planner page (it used to only set the
+// level here, leaving the stock untouched)
+const m = usePlannerModel();
+const handleCompleteTab = useTabComplete(m, {
+  target: () => (selectedweapon.value ? { type: 'weapon', id: selectedweapon.value.game_id } : null),
+  onDone: (label) => toast.success(label, { position: 'bottom-center', autoClose: 2500 }),
+});
+const closeDialog = () => {
+  dialogVisible.value = false;
+  m.flushEdit();
 };
+// a game switch with the dialog open: its edits are logged in the game they were made in
+useBeforeGameSwitch(() => { if (dialogVisible.value) closeDialog(); });
 
 // 무기 업데이트
 const updateweapon = () => {
@@ -150,55 +173,3 @@ const updateweapon = () => {
   logger.debug('Updated Goals:', plannerStore.goals);
 };
 </script>
-
-<style scoped>
-.filters {
-  margin-bottom: 20px;
-  display: flex;
-  gap: 10px;
-}
-
-.weapon-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 1rem;
-}
-
-.weapon-card {
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: center;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.weapon-card:hover {
-  transform: scale(1.05);
-}
-
-.weapon-card img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  display: block;
-}
-
-.weapon-info {
-  padding: 0.3rem 0.4rem;
-  background: rgba(0, 0, 0, 0.35);
-}
-
-.weapon-info span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-weight: bold;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  color: #fff;
-}
-</style>

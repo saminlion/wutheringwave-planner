@@ -1,51 +1,63 @@
 <template>
-  <div class="timeline-view">
-    <header class="timeline-header">
-      <h2 class="timeline-title">{{ tUI('timeline.title') }}</h2>
+  <div class="ui ui-page timeline-view">
+    <PageHead :title="tUI('timeline.title')">
+      <span v-if="hasEvents" class="sub">{{ summary }}</span>
+      <template #actions>
+        <div v-if="hasEvents" class="ui-chips timeline-filters">
+          <button
+            type="button"
+            class="ui-chip filter-toggle"
+            :aria-pressed="showEnded"
+            @click="showEnded = !showEnded"
+          >
+            <Icon name="archive" />{{ tUI('timeline.showEnded') }}
+          </button>
+          <button
+            type="button"
+            class="ui-chip filter-toggle"
+            :aria-pressed="showCompleted"
+            @click="showCompleted = !showCompleted"
+          >
+            <Icon name="checkCircle" />{{ tUI('timeline.showCompleted') }}
+            <span v-if="completed.length" class="filter-count">{{ completed.length }}</span>
+          </button>
+        </div>
+        <!-- the gantt's zoom / reset / today land here (empty in the list view) -->
+        <span :id="TOOLS_ID" class="tools-slot" />
+        <div class="ui-seg timeline-tabs" role="group" :aria-label="tUI('timeline.view_label')">
+          <button
+            v-for="tab in TABS"
+            :key="tab"
+            type="button"
+            class="tab-btn"
+            :aria-pressed="view === tab"
+            :aria-label="tUI(`timeline.view.${tab}`)"
+            @click="view = tab"
+          >
+            <Icon :name="TAB_ICONS[tab]" /><span class="lbl">{{ tUI(`timeline.view.${tab}`) }}</span>
+          </button>
+        </div>
+      </template>
+    </PageHead>
 
-      <div class="timeline-tabs" role="tablist">
-        <button
-          v-for="tab in TABS"
-          :key="tab"
-          type="button"
-          role="tab"
-          class="tab-btn"
-          :class="{ 'is-active': view === tab }"
-          :aria-selected="view === tab"
-          @click="view = tab"
-        >
-          {{ tUI(`timeline.view.${tab}`) }}
-        </button>
-      </div>
-    </header>
-
-    <div v-if="hasEvents" class="timeline-filters">
-      <label class="filter-toggle">
-        <input v-model="showEnded" type="checkbox" />
-        {{ tUI('timeline.showEnded') }}
-      </label>
-      <label class="filter-toggle">
-        <input v-model="showCompleted" type="checkbox" />
-        {{ tUI('timeline.showCompleted') }}
-        <span v-if="completed.length" class="filter-count">{{ completed.length }}</span>
-      </label>
-    </div>
-
-    <EventGantt
-      v-if="view === 'gantt'"
-      :events="visibleEvents"
-      :now="now"
-      @toggle-complete="onToggleComplete"
-    />
-    <EventList
-      v-else
-      :events="visibleEvents"
-      :show-ended="showEnded"
-      collapsible
-      @toggle-complete="onToggleComplete"
-    />
-
-    <p v-if="!hasEvents" class="timeline-note">{{ tUI('timeline.emptyHint') }}</p>
+    <template v-if="hasEvents">
+      <EventGantt
+        v-if="view === 'gantt'"
+        :events="visibleEvents"
+        :now="now"
+        :tools-to="`#${TOOLS_ID}`"
+        @toggle-complete="onToggleComplete"
+      />
+      <EventList
+        v-else
+        :events="visibleEvents"
+        :show-ended="showEnded"
+        collapsible
+        @toggle-complete="onToggleComplete"
+      />
+    </template>
+    <!-- no data for this game at all: one hint, not the chart's empty box on top of it -->
+    <p v-else class="ui-empty timeline-note">{{ tUI('timeline.emptyHint') }}</p>
   </div>
 </template>
 
@@ -53,12 +65,17 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import EventGantt from '@/components/timeline/EventGantt.vue';
 import EventList from '@/components/timeline/EventList.vue';
+import PageHead from '@/components/common/PageHead.vue';
+import Icon from '@/components/common/Icon.vue';
 import { useEvents } from '@/composables/useEvents';
 import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';
 import { loadFromStorage, saveToStorage } from '@/utils/storage';
 
 const TABS = ['gantt', 'list'];
+const TAB_ICONS = { gantt: 'gantt', list: 'list' };
+/** The gantt's zoom buttons are teleported here, into the head's actions. */
+const TOOLS_ID = 'timeline-gantt-tools';
 /** Ended events older than this drop off the timeline unless explicitly shown. */
 const ENDED_WINDOW_DAYS = 30;
 /** View preferences are the same whichever game is selected, so they are not game-scoped. */
@@ -100,6 +117,12 @@ const visibleEvents = computed(() => {
   return list;
 });
 
+/** The head's at-a-glance line: running and coming, counted over what the page shows. */
+const summary = computed(() => {
+  const count = (status) => visibleEvents.value.filter((e) => e.status === status).length;
+  return `${tUI('timeline.ongoing')} ${count('ongoing')} · ${tUI('timeline.upcoming')} ${count('upcoming')}`;
+});
+
 const onToggleComplete = (event) => toggleComplete(event.id);
 
 onMounted(async () => {
@@ -110,89 +133,42 @@ onMounted(async () => {
 
 <style scoped>
 .timeline-view {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 4px;
   /* Own stacking context: the gantt's layered bars and markers can never paint
      over the app's sticky header, however high their local z-index climbs. */
   isolation: isolate;
 }
 
-.timeline-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--border, #e0e0e0);
-}
-
-.timeline-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text, #213547);
-  margin: 0;
-}
-
-.timeline-tabs {
-  display: flex;
-  gap: 0.25rem;
-  padding: 0.2rem;
-  background: var(--border, #e0e0e0);
-  border-radius: 8px;
-}
-
-.tab-btn {
-  padding: 0.3rem 0.85rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-muted, #666);
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.tab-btn.is-active {
-  background: var(--bg-surface, #fff);
-  color: var(--text, #213547);
-}
-
-.timeline-filters {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.9rem;
-}
-
-.filter-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  color: var(--text-muted, #666);
-  cursor: pointer;
-  user-select: none;
+/* the head is a flex row: the slot itself takes no room, its buttons do */
+.tools-slot {
+  display: contents;
 }
 
 .filter-count {
-  font-size: 0.7rem;
-  padding: 0.05rem 0.4rem;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   border-radius: 999px;
-  background: var(--border, #e0e0e0);
-  color: var(--text-muted, #666);
+  background: var(--ui-panel-2);
+  color: var(--ui-text-2);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .timeline-note {
-  padding: 2rem 1rem;
-  text-align: center;
-  font-size: 0.85rem;
+  margin-top: 8px;
   line-height: 1.6;
-  color: var(--text-muted, #888);
+}
+
+/* phone: the view switch is its two icons (named by aria-label) and sits after the zoom buttons,
+   so the head is title · filters · tools — the chart starts two rows higher */
+@media (max-width: 700px) {
+  .timeline-tabs .lbl { display: none; }
+  .timeline-tabs .tab-btn { width: 44px; padding: 0; justify-content: center; }
+  .timeline-tabs { margin-left: auto; }
 }
 </style>

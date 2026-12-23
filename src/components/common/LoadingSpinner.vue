@@ -51,7 +51,7 @@ export default {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--ui-scrim);
   z-index: 9999;
 }
 
@@ -63,8 +63,8 @@ export default {
 }
 
 .spinner {
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  border-top-color: var(--color-info);
+  border: 3px solid var(--ui-line-2);
+  border-top-color: var(--ui-text-2);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -89,13 +89,22 @@ export default {
 
 .loading-message {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--ui-muted);
   font-size: 14px;
 }
 
+/* on the scrim the message sits on its own panel, so it keeps its contrast in both themes */
 .overlay .loading-message {
-  color: white;
-  font-size: 16px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--ui-panel);
+  color: var(--ui-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
 }
 
 @keyframes spin {

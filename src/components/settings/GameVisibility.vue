@@ -1,34 +1,39 @@
 <template>
-  <div class="game-visibility card">
-    <div class="card-header">
-      <span class="card-icon">🎮</span>
-      <h3>{{ tUI('settings.games') }}</h3>
+  <section class="ui-panel" aria-labelledby="settings-games">
+    <div class="ui-panel-head">
+      <Icon name="gamepad" :size="18" />
+      <h2 id="settings-games">{{ tUI('settings.games') }}</h2>
+      <span class="ui-spacer" />
+      <span class="ui-badge num">{{ gameStore.visibleGames.length }} / {{ gameStore.enabledGames.length }}</span>
     </div>
-    <div class="card-content">
-      <p class="description">{{ tUI('settings.games.description') }}</p>
-      <div class="game-options">
-        <label
-          v-for="game in gameStore.enabledGames"
-          :key="game.id"
-          :class="['game-option', { visible: isVisible(game.id), locked: isLastVisible(game.id) }]"
-          :title="isLastVisible(game.id) ? tUI('settings.games.lastOne') : ''"
-        >
-          <input
-            type="checkbox"
-            :checked="isVisible(game.id)"
-            :disabled="isLastVisible(game.id)"
-            @change="toggle(game.id, $event.target.checked)"
-          />
-          <img v-if="getGameIcon(game)" :src="getGameIcon(game)" @error="iconFailed(game)" class="game-icon-img" :alt="game.shortName" />
-          <span v-else class="game-icon">{{ game.icon }}</span>
-          <span class="game-name">{{ getGameName(game) }}</span>
-        </label>
-      </div>
+    <p class="ui-desc games-desc">{{ tUI('settings.games.description') }}</p>
+    <!-- A pressed chip = shown in the header tabs. The last shown one can't be turned off. -->
+    <div class="ui-chips games" role="group" :aria-label="tUI('settings.games.shown')">
+      <button
+        v-for="game in gameStore.enabledGames"
+        :key="game.id"
+        type="button"
+        class="ui-chip game"
+        :class="{ 'has-icon': getGameIcon(game) }"
+        :aria-pressed="isVisible(game.id)"
+        :disabled="isLastVisible(game.id)"
+        :title="isLastVisible(game.id) ? tUI('settings.games.lastOne') : ''"
+        @click="toggle(game.id, !isVisible(game.id))"
+      >
+        <img v-if="getGameIcon(game)" :src="getGameIcon(game)" @error="iconFailed(game)" class="game-icon" alt="" />
+        <span class="game-name">{{ getGameName(game) }}</span>
+        <Icon :name="isVisible(game.id) ? 'check' : 'eyeOff'" :size="14" :class="isVisible(game.id) ? 'game-on' : 'game-off'" />
+      </button>
     </div>
-  </div>
+    <p v-if="gameStore.visibleGames.length === 1" class="ui-desc games-last">
+      <Icon name="info" :size="14" />
+      {{ tUI('settings.games.lastOne') }}
+    </p>
+  </section>
 </template>
 
 <script setup>
+import Icon from '@/components/common/Icon.vue';
 import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';
 import { useGameSwitch } from '@/composables/useGameSwitch';
@@ -60,94 +65,67 @@ async function toggle(gameId, visible) {
 </script>
 
 <style scoped>
-.game-visibility {
-  width: 100%;
-  max-width: 480px;
-  margin-bottom: 1rem;
+.games-desc {
+  margin-bottom: 10px;
 }
 
-.card {
-  background: var(--bg-surface);
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
+.games {
+  gap: 8px;
 }
 
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+/* .ui-chip.game: ui.css loads after the views, so a tie on specificity would go to it */
+.ui-chip.game {
+  height: 36px;
+  padding: 0 12px;
+  color: var(--ui-muted);
 }
 
-.card-icon {
-  font-size: 1.25rem;
+.ui-chip.game.has-icon {
+  padding-left: 7px;
 }
 
-.card-header h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
+.ui-chip.game[aria-pressed="true"] {
+  color: var(--ui-text);
 }
 
-.card-content {
-  padding: 1.25rem;
-}
-
-.description {
-  margin: 0 0 1rem;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  text-align: left;
-}
-
-.game-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 0.5rem;
-}
-
-.game-option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-  opacity: 0.55;
-  text-align: left;
-  transition: all 0.2s ease;
-}
-
-.game-option.visible {
-  border-color: var(--primary);
-  opacity: 1;
-}
-
-.game-option.locked {
+/* the last shown game: still reads as shown, only the pointer says it can't change */
+.ui-chip.game:disabled {
   cursor: not-allowed;
 }
 
-.game-option:hover:not(.locked) {
-  background: var(--bg-surface-hover);
-}
-
-.game-icon-img {
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
+.game-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
   object-fit: cover;
 }
 
-.game-icon {
-  font-size: 1.25rem;
+/* a hidden game's icon steps back with its name */
+.game[aria-pressed="false"] img.game-icon {
+  opacity: 0.55;
+  filter: grayscale(0.6);
 }
 
-.game-name {
-  font-size: 0.9rem;
-  color: var(--text);
+.game-on {
+  color: var(--ui-accent);
+}
+
+.game-off {
+  color: var(--ui-muted);
+}
+
+.games-last {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+@media (max-width: 700px) {
+  .ui-chip.game {
+    height: 44px;
+    padding-right: 14px;
+  }
 }
 </style>

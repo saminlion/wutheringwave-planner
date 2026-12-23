@@ -69,33 +69,25 @@ const set = (cell, type, value) => {
 
 <style>
 .skt {
-  --skt-line: #dde1e7;
-  --skt-text: #1f2430;
-  --skt-text-2: #3b4252;
-  --skt-muted: #5b6372;
-  --skt-input: #ffffff;
-  --skt-input-line: #828a97;
-  --skt-accent: #9a6200;
-  --skt-accent-soft: #e6b45033;
+  /* the app's tokens (src/styles/ui.css), under the names this table uses */
+  --skt-line: var(--ui-line);
+  --skt-text: var(--ui-text);
+  --skt-text-2: var(--ui-text-2);
+  --skt-muted: var(--ui-muted);
+  --skt-input: var(--ui-input);
+  --skt-input-line: var(--ui-input-line);
+  --skt-accent: var(--ui-accent);
+  --skt-accent-soft: var(--ui-accent-soft);
   container-type: inline-size;
   color: var(--skt-text);
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
-:root.dark .skt {
-  --skt-line: #2d3748;
-  --skt-text: #e8eaf0;
-  --skt-text-2: #c6cbd7;
-  --skt-muted: #9ca5b7;
-  --skt-input: #0e1528;
-  --skt-input-line: #6e7993;
-  --skt-accent: #e6b450;
-  --skt-accent-soft: #e6b45033;
-}
 .skt-grid { display: grid; grid-template-columns: minmax(96px, 168px) auto auto minmax(0, 1fr); column-gap: 16px; align-items: center; }
 /* the title gets its own line: in a 600px dialog the name column is ~120px, too narrow for
    "스킬 · 게임 화면 왼쪽부터" (or any English title), and a wrapped title broke the header row */
-.skt-gt { grid-column: 1 / -1; padding: 14px 0 0; font-size: 12px; font-weight: 700; color: var(--skt-muted); }
+.skt-gt { grid-column: 1 / -1; padding: 14px 0 4px; font-size: 13px; font-weight: 700; color: var(--skt-muted); }
+.skt-gt:first-child { padding-top: 0; }
 .skt-ch { padding: 4px 0 6px; font-size: 12px; color: var(--skt-muted); }
 .skt-sep { grid-column: 1 / -1; height: 1px; background: var(--skt-line); }
 .skt-nm { grid-column: 1; display: flex; flex-direction: column; justify-content: center; min-height: 44px; min-width: 0; }
@@ -107,13 +99,15 @@ const set = (cell, type, value) => {
 .skt-cell { display: flex; align-items: center; gap: 6px; min-height: 44px; }
 .skt-tag { display: none; }
 .skt-sel {
-  width: 58px; height: 32px; padding: 0 22px 0 10px; margin: 0;
+  width: 64px; height: 36px; padding: 0 24px 0 10px; margin: 0;
   font: inherit; font-size: 14px; color: var(--skt-text); text-align: left;
   background: var(--skt-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca5b7' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center;
-  border: 1px solid var(--skt-input-line); border-radius: 6px;
+  border: 1px solid var(--skt-input-line); border-radius: 8px;
   appearance: none; -webkit-appearance: none; cursor: pointer;
 }
-.skt-sel:focus { outline: none; }
+/* .ui select (the dialog's reset) would drop the chevron */
+.skt .skt-sel { background: var(--skt-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca5b7' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center; border: 1px solid var(--skt-input-line); border-radius: 8px; }
+.skt-sel:focus { outline: none; border-color: var(--skt-accent); box-shadow: 0 0 0 2px var(--skt-accent-soft); }
 .skt-sel:focus-visible { outline: 2px solid var(--skt-accent); outline-offset: 1px; }
 .skt-arr { color: var(--skt-muted); }
 .skt-max { min-width: 22px; font-size: 13px; color: var(--skt-muted); }

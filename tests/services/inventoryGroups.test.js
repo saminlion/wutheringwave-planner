@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupInventory, isOpenByDefault, isUnversioned, foldKey } from '@/services/inventoryGroups';
+import { groupInventory, isOpenByDefault, isUnversioned, foldKey, inventorySections } from '@/services/inventoryGroups';
 import wwMaterials from '@/games/wutheringwave/data/materials.json';
 
 const mat = (game_id, Category, SubCategory, version) => ({ game_id, Category, SubCategory, version });
@@ -78,5 +78,23 @@ describe('real WW data', () => {
   it('only categories whose materials carry a version get folds', () => {
     const versioned = new Set(all.filter((m) => !isUnversioned(m.version)).map((m) => m.Category));
     for (const g of groups) expect(g.versions.length > 0).toBe(versioned.has(g.category));
+  });
+});
+
+describe('inventorySections', () => {
+  const hooks = {
+    label: (id) => String(id), catName: (k) => k, sectionName: (k) => k, isExp: (k) => k === 'exp',
+    needs: { exp: 500 }, versionLabel: (v) => `Ver. ${v}`, isOpen: () => true,
+  };
+  // EXP is counted as its total value and its need is keyed by the category: a card per version
+  // (keyed `exp@2`) read a need of 0 and said "enough"
+  it('keeps an EXP category one card under its own key, whatever versions its items have', () => {
+    const exp = (game_id, value, version) => ({ game_id, Category: 'exp', SubCategory: 'exp', value, version });
+    const sections = inventorySections(groupInventory([exp(1, 100, '1'), exp(2, 1000, '2'), exp(3, 5000)]), hooks);
+    const [sec] = sections;
+    expect(sec.folds).toEqual([]);
+    expect(sec.families).toHaveLength(1);
+    expect(sec.families[0]).toMatchObject({ key: 'exp', exp: true, needKeys: ['exp'], unused: false });
+    expect(sec.families[0].items.map((it) => it.id)).toEqual(['1', '2', '3']);
   });
 });

@@ -90,4 +90,29 @@ describe.each(supportedGames.map((g) => g.id))('Planner page — %s', (gameId) =
     expect(wrapper.find('.summary .eta').exists()).toBe(true);
     expect(wrapper.findAll('.est-row').length).toBe(Object.keys(m.total.est.bySub).length);
   });
+
+  // Endfield's player_exp_early / _late share the SubCategory `player_exp`: both used to be named
+  // after it in the heading ("Combat Record · Combat Record") and fell back to "Player Exp Early"
+  // on their cards
+  it('names every category apart, the same on its heading and its card', () => {
+    const game = getGame(gameId);
+    current.game = game;
+    usePlannerStore().currentGameId = gameId;
+    wrapper = mount(PlannerView, { attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } });
+    const m = wrapper.vm.$.setupState.m;
+    const names = Object.keys(game.getData('materials') || {}).map((cat) => m.catName(cat));
+    expect(new Set(names).size).toBe(names.length);
+    Object.keys(m.expCats).forEach((cat) => expect(m.catName(cat)).toBe(m.sectionName(cat, m.db[cat])));
+  });
+});
+
+describe('Endfield EXP names', () => {
+  it('names the two Combat Record dungeons after their items', () => {
+    current.game = getGame('endfield');
+    usePlannerStore().currentGameId = 'endfield';
+    wrapper = mount(PlannerView, { attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } });
+    const m = wrapper.vm.$.setupState.m;
+    expect(m.catName('player_exp_early')).toBe('Combat Record');
+    expect(m.catName('player_exp_late')).toBe('Cognitive Carrier');
+  });
 });

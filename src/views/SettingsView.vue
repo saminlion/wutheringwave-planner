@@ -1,39 +1,32 @@
 <template>
-  <div class="settings-view">
-    <h1>{{ tUI('nav.settings') }}</h1>
-    <p class="settings-description">
-      Manage your planner data - sync to cloud or backup locally.
-    </p>
+  <div class="ui ui-page settings">
+    <PageHead :title="tUI('nav.settings')">
+      <span class="sub">{{ tUI('settings.data.description') }}</span>
+    </PageHead>
 
-    <section class="settings-section">
-      <LanguageSelector />
-    </section>
-
-    <section class="settings-section">
-      <GameVisibility />
-    </section>
-
-    <!-- Games with no stamina resource (config.stamina = null) have nothing to set -->
-    <section class="settings-section" v-if="hasStamina">
-      <StaminaSetting />
-    </section>
-
-    <!-- Renders nothing for games with no dungeon level / farming stages -->
-    <section class="settings-section">
-      <FarmingStageSetting />
-    </section>
-
-    <section class="settings-section">
-      <CloudSync />
-    </section>
-
-    <section class="settings-section">
-      <DataBackup />
-    </section>
+    <!-- Three stacks across the full width: what the app shows · what the estimates use · the data.
+         One column on a phone, in the same order. -->
+    <div class="ui-grid settings-grid">
+      <div class="settings-stack">
+        <LanguageSelector />
+        <GameVisibility />
+      </div>
+      <!-- Hidden when the game has neither a stamina resource nor farming stages (:empty sees
+           only the v-if comments then) -->
+      <div class="settings-stack">
+        <StaminaSetting v-if="hasStamina" />
+        <FarmingStageSetting />
+      </div>
+      <div class="settings-stack">
+        <CloudSync />
+        <DataBackup />
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
+import PageHead from '@/components/common/PageHead.vue';
 import DataBackup from '@/components/common/DataBackup.vue';
 import CloudSync from '@/components/settings/CloudSync.vue';
 import LanguageSelector from '@/components/settings/LanguageSelector.vue';
@@ -46,24 +39,20 @@ import { useLocale } from '@/composables/useLocale';
 
 const { tUI } = useLocale();
 const gameStore = useGameStore();
+// Games with no stamina resource (config.stamina = null) have nothing to set
 const hasStamina = computed(() => Boolean(gameStore.currentGame?.config?.stamina));
 </script>
 
 <style scoped>
-.settings-view {
-  max-width: 960px;
-  margin: 0 auto;
-  text-align: left;
-  padding: 1.5rem 1rem;
-}
-
-.settings-description {
-  color: var(--text-muted);
-  margin-bottom: 1rem;
-}
-
-.settings-section {
+.settings-stack {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
+
+.settings-stack:empty {
+  display: none;
+}
+
 </style>

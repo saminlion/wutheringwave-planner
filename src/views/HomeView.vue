@@ -1,27 +1,26 @@
 <template>
-  <div class="home-view">
-    <!-- 진행 중 이벤트 요약 -->
-    <section v-if="hasEvents" class="events-section">
-      <div class="events-head">
-        <h2 class="events-title">{{ tUI('home.events') }}</h2>
-        <div class="events-actions">
-          <!-- Expands in place and folds back — it used to navigate away, which left
-               no control on screen to return to the 3-per-group summary. -->
-          <button
-            v-if="canExpand"
-            type="button"
-            class="events-more"
-            :aria-expanded="expanded"
-            @click="expanded = !expanded"
-          >
-            {{ expanded ? tUI('home.eventsLess') : tUI('home.eventsMore') }}
-          </button>
-          <router-link to="/timeline" class="events-link">
-            {{ tUI('nav.timeline') }} →
-          </router-link>
-        </div>
-      </div>
+  <div class="ui ui-page home-view">
+    <PageHead :title="gameName">
+      <template v-if="hasEvents" #actions>
+        <!-- Expands in place and folds back — it used to navigate away, which left
+             no control on screen to return to the 3-per-group summary. -->
+        <button
+          v-if="canExpand"
+          type="button"
+          class="ui-btn sm events-more"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
+        >
+          <Icon :name="expanded ? 'chevronUp' : 'chevronDown'" />{{ expanded ? tUI('home.eventsLess') : tUI('home.eventsMore') }}
+        </button>
+        <router-link to="/timeline" class="ui-btn sm events-link">
+          <Icon name="gantt" />{{ tUI('nav.timeline') }}<Icon name="arrowRight" :size="14" />
+        </router-link>
+      </template>
+    </PageHead>
 
+    <!-- 진행 중 / 예정 이벤트: the groups head themselves (Ongoing 3, Upcoming 3) -->
+    <section v-if="hasEvents" class="home-events" :aria-label="tUI('home.events')">
       <EventList
         :events="homeEvents"
         compact
@@ -31,30 +30,30 @@
     </section>
 
     <!-- 사용 가이드 -->
-    <div v-if="guide" class="guide-section">
-      <h2 class="guide-title">{{ guide.title }}</h2>
+    <section v-if="guide" class="ui-section guide-section">
+      <h2>{{ guide.title }}</h2>
 
-      <div class="guide-steps">
-        <div v-for="step in guide.steps" :key="step.step" class="guide-step">
-          <div class="step-number">{{ step.step }}</div>
+      <ol class="guide-steps">
+        <li v-for="step in guide.steps" :key="step.step" class="ui-panel guide-step">
+          <span class="step-number">{{ step.step }}</span>
           <div class="step-content">
             <h3 class="step-title">{{ step.title }}</h3>
             <p class="step-desc">{{ step.description }}</p>
           </div>
-        </div>
-      </div>
+        </li>
+      </ol>
 
       <div v-if="guide.notes && guide.notes.length" class="guide-notes">
         <p v-for="(note, i) in guide.notes" :key="i" class="guide-note">
-          💡 {{ note }}
+          <Icon name="info" class="note-icon" />{{ note }}
         </p>
       </div>
-    </div>
+    </section>
 
-    <!-- 게임 미선택 시 안내 -->
-    <div v-else class="guide-placeholder">
-      <p>{{ tUI('home.selectGame') }}</p>
-    </div>
+    <!-- 이벤트도 가이드도 없을 때 / 게임 미선택 시 안내 -->
+    <p v-if="!hasEvents && !guide" class="ui-empty guide-placeholder">
+      {{ gameStore.currentGameId ? tUI('timeline.empty') : tUI('home.selectGame') }}
+    </p>
   </div>
 </template>
 
@@ -67,6 +66,8 @@ import { useUserProfileStore } from '@/store/userProfile';
 import { useLocale } from '@/composables/useLocale';
 import { useEvents } from '@/composables/useEvents';
 import EventList from '@/components/timeline/EventList.vue';
+import PageHead from '@/components/common/PageHead.vue';
+import Icon from '@/components/common/Icon.vue';
 
 const plannerStore = usePlannerStore();
 const inventoryStore = useInventoryStore();
@@ -77,6 +78,15 @@ const { tUI, loadGameLocales, currentTranslations } = useLocale();
 const { endingSoon, upcoming, hasEvents } = useEvents();
 
 const guide = computed(() => currentTranslations.value?.guide ?? null);
+
+/** The page is the current game's: its name heads it (the translated one when there is one). */
+const gameName = computed(() => {
+  const game = gameStore.currentGame;
+  if (!game) return tUI('nav.home');
+  const key = `game.name.${game.id}`;
+  const translated = tUI(key);
+  return translated && translated !== key ? translated : (game.displayName || game.name || tUI('nav.home'));
+});
 
 // Ongoing first (soonest deadline), topped up with upcoming so the widget is
 // never empty right after a patch ends.
@@ -103,157 +113,89 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.home-view {
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 2rem;
-  text-align: left;
-}
-
-.events-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1.75rem;
-}
-
-.events-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--border, #e0e0e0);
-}
-
-.events-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text, #213547);
-  margin: 0;
-}
-
-.events-actions {
-  display: flex;
-  align-items: baseline;
-  gap: 0.9rem;
-}
-
-.events-more,
+/* a link dressed as a button: the button's ink, not the link gold */
 .events-link {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--primary, #667eea);
-  text-decoration: none;
-  white-space: nowrap;
+  color: var(--ui-text);
 }
 
-.events-more {
-  padding: 0;
-  background: none;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.events-link {
-  color: var(--text-muted, #666);
-}
-
-.events-more:hover,
-.events-link:hover {
-  text-decoration: underline;
+.home-events {
+  margin-top: 4px;
 }
 
 .guide-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  margin-top: 28px;
 }
 
-.guide-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text, #213547);
-  margin: 0;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--border, #e0e0e0);
-}
-
+/* steps side by side at a desktop, one column on a phone */
 .guide-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
 }
 
 .guide-step {
   display: flex;
-  gap: 1rem;
+  gap: 12px;
   align-items: flex-start;
-  padding: 1rem;
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border, #e0e0e0);
-  border-radius: 10px;
-  transition: border-color 0.15s;
-}
-
-.guide-step:hover {
-  border-color: var(--border-focus, #667eea);
 }
 
 .step-number {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary, #667eea), var(--primary-end, #764ba2));
-  color: white;
-  font-size: 0.85rem;
+  background: var(--ui-panel-2);
+  border: 1px solid var(--ui-line-2);
+  color: var(--ui-text);
+  font-size: 13px;
   font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .step-content {
   flex: 1;
+  min-width: 0;
 }
 
 .step-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text, #213547);
-  margin: 0 0 0.25rem;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ui-text);
 }
 
 .step-desc {
-  font-size: 0.85rem;
-  color: var(--text-muted, #666);
   margin: 0;
+  font-size: 13px;
   line-height: 1.5;
+  color: var(--ui-muted);
 }
 
 .guide-notes {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: color-mix(in srgb, var(--primary, #667eea) 8%, var(--bg-surface, #fff));
-  border-left: 3px solid var(--primary, #667eea);
-  border-radius: 0 8px 8px 0;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
 }
 
 .guide-note {
-  font-size: 0.85rem;
-  color: var(--text-muted, #666);
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
   margin: 0;
+  font-size: 13px;
   line-height: 1.5;
+  color: var(--ui-text-2);
 }
 
-.guide-placeholder {
-  text-align: center;
-  padding: 3rem 1rem;
-  color: var(--text-muted, #888);
+.note-icon {
+  color: var(--ui-muted);
+  transform: translateY(2px);
 }
 </style>

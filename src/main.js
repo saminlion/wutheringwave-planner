@@ -1,12 +1,14 @@
 import { createApp } from 'vue';
+// Global CSS first: views and components load after it, so their own rules win a tie with ui.css
+import 'vue3-toastify/dist/index.css';
+import './style.css';
+import './styles/ui.css';
 import App from './App.vue';
 import { createPinia } from 'pinia';
 import Toast from 'vue3-toastify';
 import router from './router';
 import { setupGlobalErrorHandler } from './utils/errorHandler';
 import LoadingSpinner from './components/common/LoadingSpinner.vue';
-import 'vue3-toastify/dist/index.css';
-import './style.css';
 
 // Game plugins
 import wutheringwavePlugin from './games/wutheringwave';

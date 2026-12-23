@@ -30,6 +30,18 @@ export const compactNum = (n) => (n >= 1e6
   ? `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, '')}M`
   : n >= 1e5 ? `${Math.round(n / 1e3)}k` : fmt(n));
 const pretty = (s) => String(s).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+// The words every name ends in: 'Elementary Combat Record', 'Advanced Combat Record' → 'Combat Record'
+export const commonSuffix = (names) => {
+  const words = names.map((n) => String(n ?? '').trim().split(/\s+/).filter(Boolean));
+  if (words.length < 2 || words.some((w) => !w.length)) return '';
+  const out = [];
+  for (let i = 1; i <= words[0].length; i++) {
+    const w = words[0][words[0].length - i];
+    if (words.some((ws) => ws[ws.length - i] !== w)) break;
+    out.unshift(w);
+  }
+  return out.join(' ');
+};
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 const EMPTY_BOX_PLAN = { steps: [], before: {}, after: {}, covered: {}, resolved: [] };
 const EMPTY_SUBSTITUTE_PLAN = { uses: [], used: {}, covered: {}, remaining: {}, resolved: [] };
@@ -99,11 +111,14 @@ export function usePlannerModel() {
   const history = usePlannerHistory();
 
   const fill = (key, vars = {}) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
-  const catName = (name) => {
+  const plainName = (name) => {
     const key = `category.${name}`;
     const t = tUI(key);
     return t !== key ? t : pretty(name);
   };
+  // A Category's name goes through sectionName (it may borrow its SubCategory's); anything else
+  // (a SubCategory, an estimate line) is its own translation
+  const catName = (name) => (db.value[name] ? sectionName(name, db.value[name]) : plainName(name));
 
   // ── game data ──
   const config = computed(() => gameStore.currentGame?.config || {});
@@ -332,12 +347,21 @@ export function usePlannerModel() {
   };
   // A category's heading: its own name, or — when the locale only names its one SubCategory
   // (WW's `weekly` holds only `weeklyboss`) — that name
+  // When other categories hold that SubCategory too (Endfield's player_exp_early / _late are both
+  // `player_exp`), its name would say both: the words every item's name ends in say which one
+  // ("Elementary / Advanced Cognitive Carrier" → "Cognitive Carrier").
   const sectionName = (cat, items) => {
     const own = tUI(`category.${cat}`);
     if (own !== `category.${cat}`) return own;
-    const subs = [...new Set(Object.values(items || {}).map((m) => m?.SubCategory).filter(Boolean))];
-    if (subs.length === 1 && tUI(`category.${subs[0]}`) !== `category.${subs[0]}`) return tUI(`category.${subs[0]}`);
-    return catName(cat);
+    const list = Object.values(items || {});
+    const subs = [...new Set(list.map((m) => m?.SubCategory).filter(Boolean))];
+    if (subs.length === 1 && tUI(`category.${subs[0]}`) !== `category.${subs[0]}`) {
+      const shared = Object.entries(db.value).some(([c, its]) => c !== cat && Object.values(its || {}).some((m) => m?.SubCategory === subs[0]));
+      if (!shared) return tUI(`category.${subs[0]}`);
+      const suffix = commonSuffix(list.map((m) => tMaterial(m.game_id, m.label || String(m.game_id))));
+      if (suffix) return suffix;
+    }
+    return pretty(cat);
   };
   // One block per category in data order. Categories that come to a single card (credits, each EXP
   // kind…) share one block where the first of them is, instead of a near-empty row each.
@@ -590,13 +614,17 @@ export function usePlannerModel() {
   let editSession = null;
   const beginEdit = (key) => {
     const goal = allGoals.value.find((g) => g.key === key);
+    editSession = null; // never left over from another dialog
     if (!goal) return;
-    editSession = { key, goal, before: history.snapshot([{ type: goal.type, id: goal.id }]), op: goalOpOf('edit', goal), settings: JSON.stringify(settingsOf(goal) || null) };
+    editSession = { gameId: gameStore.currentGameId, key, goal, before: history.snapshot([{ type: goal.type, id: goal.id }]), op: goalOpOf('edit', goal), settings: JSON.stringify(settingsOf(goal) || null) };
   };
   /** Record the dialog's changes so far (on close, and before a tab Complete inside it). */
   const flushEdit = (keepOpen = false) => {
     const s = editSession;
     if (!s) return;
+    // the game changed under an open dialog: its snapshot is the other game's — recording it here
+    // would put that game's stock and goals into this one on undo
+    if (s.gameId !== gameStore.currentGameId) { editSession = null; return; }
     const now = JSON.stringify(settingsOf(s.goal) || null);
     if (now !== s.settings) history.record(fill('planner.log.edit', { name: s.goal.name }), { before: s.before, goalOp: { ...s.op, after: clone(settingsOf(s.goal)) } });
     editSession = null;
@@ -612,7 +640,7 @@ export function usePlannerModel() {
   // reactive: computeds read as plain values (m.total.plan, m.goals) in templates and scripts alike
   return reactive({
     // data
-    config, db, tiers, ratio, hasStamina, supportsDecomposition, inventory, byId, expCats, isExp, label, catName, fill, hasOwnedSubstitute,
+    config, db, tiers, ratio, hasStamina, supportsDecomposition, inventory, byId, expCats, isExp, label, catName, sectionName, fill, hasOwnedSubstitute,
     goals, hiddenGoals, calcGoals, allGoals, perGoal, goalState, readyCount, total, totalEta, totalNeeds,
     sections, catalog, usersOf, shortAfter, expValueOf, boxPlan, substitutePlan, craftSteps,
     // actions

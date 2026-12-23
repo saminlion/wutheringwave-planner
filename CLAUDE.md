@@ -363,7 +363,15 @@ Copy from existing game and modify:
 - `src/games/endfield/components/CharacterDialog.vue` (complex skills)
 
 Required props: `visible`, `character`, `settings`, `levelItems`
-Required emits: `close`, `updateCharacter`
+Required emits: `close`, `updateCharacter` (`completeTab` for the tab Complete button)
+
+Layout (every growth dialog, the design system's dialog): `.ui-scrim > .ui-dialog.ui.dlg` — head
+(avatar, `h2` name, `header-spacer`, MAX, close), `.ui-tabs` (`role=tab`, `aria-selected`), body,
+and the current tab's Complete in `.ui-dialog-foot`. Shared pieces: `LevelRange.vue` (current →
+target level pair, "Lv.N" / "Lv.N 돌파"), `DialogMaterials.vue` (the needed materials as 48px
+`.ui-item` tiles on their rarity colour, amounts shortened like the planner), `SkillTable.vue`, and
+`growthDialog.css` (the dialog's own layout). Test hooks kept: `.tab-btn`, `.complete-tab-btn`,
+`.max-btn`, `.close-btn`, `.level-select`.
 
 **Required: a MAX button.** Every growth dialog (each game's CharacterDialog and the shared
 `WeaponDialog`) has `<MaxButton @click="setAllMax" />` (`src/components/common/MaxButton.vue`) in its
@@ -471,7 +479,18 @@ When a sheet renames a type, update the config value to match.
 - `currentGameId` - Set via `hydrate(gameId)`
 - Storage key: `wwplanner_inventory_${gameId}`
 - Actions: `addMaterial()`, `removeMaterial()`, `saveInventory()`, `loadInventory()`, `hydrate()`
-- `InventoryView` folds by **version inside a category**: the Materials tab's optional `Version`
+- `InventoryView` is the Planner's material board in `mode="inventory"`: **every** material of the
+  game as 64px tiles, a click opens the same editor (received amount + Enter, `=N` overwrites), and
+  every change goes through the same undo / change log (`usePlannerPage`, `UndoToast`). It shows
+  **the stock only** (`.mats.plain`, editor `plain`): no shortage bands, goals under a card,
+  shortage/crafting lines or estimate — the head counts owned kinds, an EXP card shows the owned EXP,
+  and the editor is one column (the received box still previews `+20 → 70`). Shortages are the
+  Planner's job. Cards come from `inventorySections()`: a tiered SubCategory = one
+  card, an EXP category = one card (never split by version: it counts as its total value), the other
+  materials of a SubCategory = one card of all of them (`group`, the whole row when it holds more
+  than 8 — `WIDE_GROUP`), one material = a single card; categories of one small card share a block
+  like the planner's (a whole-row group keeps its own heading).
+- It folds by **version inside a category**: the Materials tab's optional `Version`
   column (`Verison` typo accepted) syncs to `material.version`, a display-only field — characters
   pick materials through their own sheet columns, never through it. `groupInventory()`
   (`src/services/inventoryGroups.js`) keeps the Category → SubCategory layout; only a category with
@@ -480,9 +499,10 @@ When a sheet renames a type, update the config value to match.
   material appears exactly once** — credit/boss/ascension etc. are never repeated per version.
   Untouched folds follow `isOpenByDefault` (each category's newest open); toggles live in
   `gameplanner_inventory_groups` (`{ gameId: { 'category::version': open } }`, a `DEVICE_KEYS` entry —
-  not synced). Folded rows use `v-if`, so Tab skips them. Tested in
-  `tests/services/inventoryGroups.test.js` and `tests/components/inventory-version-fold.test.js`
-  (renders the real WW data: every material once, folds only where the sheet has versions).
+  not synced). A closed fold's cards are not rendered. While searching, folds holding a match show
+  it (not saved). Tested in `tests/services/inventoryGroups.test.js` and
+  `tests/components/inventory-version-fold.test.js` (real WW data: every material once, folds only
+  where the sheet has versions, the editor + undo, a big group as one card).
 
 ### game.js
 - `registeredGames{}` - All registered game plugins
@@ -632,6 +652,41 @@ stamina: {
 
 ---
 
+## Design system (every page and dialog)
+
+One look for the whole app — the Planner page set it, every page and dialog follows it.
+
+- **Tokens**: `src/styles/ui.css`, `--ui-*` on `:root` / `:root.dark` (panel, panel-2, line, line-2,
+  text, text-2, muted, input, accent, accent-fill, accent-ink, accent-soft, bad, ok, go-fill,
+  craft, warn-*…). No hardcoded colours, no purple (`#667eea`/`#764ba2`), no gradients on chrome
+  (rarity/element art keeps its own). The older names (`--primary`, `--accent-color`, `--link`,
+  `--bg-surface`, `--text-muted`…) point at the tokens for code not yet moved; new code uses `--ui-*`.
+- **Colour roles** (one meaning each): gold accent = selected / focus / primary action only ·
+  red = shortage / danger · sky = crafting · green = enough / ready / done. Text 4.5:1 in both
+  themes (gold fill takes `--ui-accent-ink`, never white).
+- **Page**: root `<div class="ui ui-page …">`, first child `<PageHead :title>`
+  (`src/components/common/PageHead.vue`: 20px title, a summary slot, actions on the right). Pages use
+  the full width of `main` — no centred narrow columns — so every page's head starts on the
+  header's left edge. Groups of panels: `.ui-grid` of `.ui-panel` (+ `.ui-panel-head`).
+- **Controls** (inside `.ui` the old global button/input/h1 styles are reset): `.ui-btn`
+  (`primary` / `go` / `danger` / `quiet` / `icon` / `sm`), `.ui-chip` with `aria-pressed` for
+  filters, `.ui-seg` for one-of-few, `.ui-tabs` with `aria-selected`, `.ui-input` / `.ui-select` /
+  `.ui-search`, `.ui-check`, `.ui-badge` (`ok` / `bad` / `accent` / `craft` / `warn`), `.ui-empty`,
+  `.ui-note`. Dialogs: `.ui-scrim > .ui-dialog.ui > .ui-dialog-head / -body / -foot` (a bottom
+  sheet on a phone).
+- **Sizes**: body 14px, secondary 12.5–13px, nothing under 12px. Controls 36px at a desktop (chips
+  and `.ui-btn.sm` 32px), 44px on a phone (ui.css does it for these classes). Icons 16–18px.
+- **CSS order**: `main.js` imports `style.css` and `ui.css` before `App.vue` / the router, so a
+  component's own rule wins a tie with ui.css (it used to load after every view and win instead).
+- **Icons**: `src/components/common/Icon.vue` (one SVG stroke set) only. No emoji, no
+  `<i class="fas …">` (no icon font is loaded — they render blank).
+- **Materials**: the 64px tile (planner, inventory) or `.ui-item` (48px) in dialogs. Never an input
+  inside a tile: a click opens an editor.
+- **Header** (`App.vue`): one row — title, pages (current one underlined in gold), games, theme;
+  wraps to rows only when it has to (phone: three scrolling rows, not sticky).
+- **Check before calling it done**: render with real data, both themes, desktop and phone; measure
+  contrast, 44px targets on a phone, and the page edges against the header.
+
 ## Planner Page UI
 
 `/planner` is a goal rail on the left and the material board on the right (one column on a
@@ -641,15 +696,18 @@ everything is derived from the data (Category / SubCategory / tier / value / rar
 ```
 src/views/PlannerView.vue                 # page shell: head, toast + undo, growth dialogs, Tab Complete
 src/composables/usePlannerModel.js        # everything the page computes and does (provide('planner'))
+src/composables/usePlannerPage.js         # view state, undo toast, ⌘Z, `/`, sticky offsets (Planner + Inventory)
 src/composables/usePlannerHistory.js      # undo stack + change log
+src/composables/useTabComplete.js         # a growth dialog's tab Complete (Planner, Character, Weapon alike)
 src/composables/useMaterialStates.js      # card / tile / row states and wording
 src/services/plannerEstimates.js          # farming estimate (pure; whole plan and per goal)
 src/services/inventoryInput.js            # what a stock box accepts
 src/components/planner/GoalRail.vue       # goals in priority order, action strip, done menu
-src/components/planner/MaterialBoard.vue  # sections → cards → 64px tiles, plans, editor placement
+src/components/planner/MaterialBoard.vue  # sections → cards → 64px tiles, plans, editor placement; mode="inventory" (every material, version folds)
 src/components/planner/MaterialEditor.vue # the editor one card opens
 src/components/planner/EstimatePanel.vue  # the breakdown behind the head summary
 src/components/planner/ChangeLog.vue      # the change log drawer
+src/components/planner/UndoToast.vue      # the newest change + Undo, opens the log
 src/components/planner/planner.css        # every rule under .pl; light defaults, :root.dark .pl overrides
 ```
 
@@ -701,6 +759,24 @@ Delete remove. Complete opens two choices: **deduct the materials** (crafting / 
 plan says; disabled with the missing list when the stock can't pay) or **mark as done only** (stock
 untouched). Either way current = target (`completedSettings`) and the goal moves to Hidden, from
 where it can be shown again or deleted. Tab Complete inside a growth dialog keeps its confirm dialog.
+
+### Character / Weapon pages
+
+`src/components/catalog/` (`FilterChips`, `CatalogCard`, `useCatalog`, `catalog.css` under `.cat`):
+`PageHead` with the count and a name search (`/` focuses, Enter opens the first match), filter chip
+rows from `config.filters.*` (a row with only "All" is hidden; pressing a pressed chip = All; a chip
+reads `filter.<gameId>.<value>` from the locales — WW's in the base locales, other games' from the
+sheet's i18n — else the config's English label), the
+cards as buttons with a gold check on anything already a goal (hidden goals too). The growth dialog
+opened here works as on the Planner: a goal already in the plan is one log entry per dialog session
+(`beginEdit` → `flushEdit` on close), and **tab Complete is `useTabComplete()`** — the same confirm,
+crafting, payment and log entry (the Character page used to drop the event; the Weapon page set the
+level without paying). Enter in the search box does nothing while a dialog is open (the box keeps
+the focus behind it). Every page with a growth dialog closes it in `useBeforeGameSwitch()`
+(`useGameSwitch.js`, run before the game changes, while the stores still hold it), so a dialog's
+edits are logged in the game they were made in; `flushEdit` also drops a session whose game is no
+longer current. Tested in `tests/components/catalog-pages.test.js` and
+`tests/components/catalog-tab-complete.test.js` (real WW dialogs).
 
 ### Undo and the change log
 
@@ -1181,11 +1257,12 @@ A sheet with only the id column (DNA `ascension` = SubCategory, `weekly_boss`) i
 Boss/weekly ids carry SubCatCode in their digits (`41 40 SS NNNN`), so changing a boss row's
 SubCatCode renumbers it.
 
-### A game's tab shows its emoji instead of its icon
+### A game's tab shows only its name, no icon
 The tab icon is the sheet's `game.icon.<id>` translation (a URL). `i.namu.wiki` answers hotlinked
 requests with 403 (Endfield, GFL2, Mongil as of 2026-12-23), so the browser gets no image;
-`useGameIcon` then drops the `<img>` and the tab falls back to the plugin's `icon` emoji. Fix it in
-the sheet with a URL that allows hotlinking (the game's own CDN, like WW/NTE's `nanoka.cc`).
+`useGameIcon` then drops the `<img>` and the header tab and the Settings chip show the short name
+alone (no emoji — design system). Fix it in the sheet with a URL that allows hotlinking (the game's
+own CDN, like WW/NTE's `nanoka.cc`).
 
 ### Material game_ids must stay stable
 Inventories, goals and `tiers.js` are all keyed by `game_id`. Editing Category/SubCatCode/Seq of an
