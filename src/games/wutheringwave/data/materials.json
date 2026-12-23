@@ -939,9 +939,9 @@
       "tier": 4,
       "version": "4"
     },
-    "strometched_stone": {
+    "stormetched_stone": {
       "game_id": 4120130004,
-      "label": "Strom-Etched Stone",
+      "label": "Storm-Etched Stone",
       "Category": "forgery",
       "SubCategory": "stone",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_O_021_4_UI.webp",
@@ -1215,16 +1215,16 @@
       "tier": 4
     },
     "cagebreakers_slough": {
-      "game_id": 4140040025,
+      "game_id": 4140030025,
       "label": "Cagebreaker's Slough",
       "Category": "boss",
       "SubCategory": "boss",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_L_033_UI.webp",
       "tier": 4
     },
-    "slient_iron_heart": {
-      "game_id": 4140040026,
-      "label": "Slient Iron Heart",
+    "silent_iron_heart": {
+      "game_id": 4140030026,
+      "label": "Silent Iron Heart",
       "Category": "boss",
       "SubCategory": "boss",
       "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMout/T_IconMout_L_034_UI.webp",
@@ -1321,7 +1321,7 @@
       "tier": 4
     },
     "to_tomorrow": {
-      "game_id": 4150040012,
+      "game_id": 4150030012,
       "label": "To Tomorrow",
       "Category": "weekly",
       "SubCategory": "weeklyboss",
