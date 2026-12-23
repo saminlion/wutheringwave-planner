@@ -479,13 +479,21 @@ When a sheet renames a type, update the config value to match.
 - `currentGameId` - Set via `hydrate(gameId)`
 - Storage key: `wwplanner_inventory_${gameId}`
 - Actions: `addMaterial()`, `removeMaterial()`, `saveInventory()`, `loadInventory()`, `hydrate()`
-- `InventoryView` is the Planner's material board in `mode="inventory"`: **every** material of the
-  game as 64px tiles, a click opens the same editor (received amount + Enter, `=N` overwrites), and
-  every change goes through the same undo / change log (`usePlannerPage`, `UndoToast`). It shows
-  **the stock only** (`.mats.plain`, editor `plain`): no shortage bands, goals under a card,
-  shortage/crafting lines or estimate — the head counts owned kinds, an EXP card shows the owned EXP,
-  and the editor is one column (the received box still previews `+20 → 70`). Shortages are the
-  Planner's job. Cards come from `inventorySections()`: a tiered SubCategory = one
+- `InventoryView` is the Planner's material board in `mode="inventory"` (`.mats.plain`, editor
+  `plain`): **every** material of the game and **the stock only** — no shortage bands, goals,
+  crafting or estimate (the Planner's job); the head counts owned kinds, an EXP card shows its owned
+  EXP. Every change goes through the same undo / change log (`usePlannerPage`, `UndoToast`).
+- **Its editor edits the owned count itself**, not what was received (that is the Planner's box):
+  one box a row, filled with the count and selected; type over it, Enter saves and goes on, Tab next.
+  Blank or Esc keeps the count, `0` clears it, anything but a whole number from 0 is refused
+  (`parseTotal`). While typing the row shows `50 → 0`. It opens two card columns wide from the
+  clicked tile's column line, its row level with the tile; a long group scrolls inside.
+- **One set of tile columns for the whole page** (`.mats.plain .cards`, in fours; `subgrid` down to the
+  tiles): names and first tiles start on a column line, the last tile ends on the page's right edge,
+  and there are no boxes around cards or version folds (their padding pushed tiles and names onto
+  different lines). A card takes 4 columns, 5–8 materials 8 (`two`), a bigger group all (`wide`); a
+  single material is headed like the others, and a section's only card doesn't repeat its name.
+  Cards come from `inventorySections()`: a tiered SubCategory = one
   card, an EXP category = one card (never split by version: it counts as its total value), the other
   materials of a SubCategory = one card of all of them (`group`, the whole row when it holds more
   than 8 — `WIDE_GROUP`), one material = a single card; categories of one small card share a block
@@ -736,7 +744,9 @@ A tile is the item: 64px icon on its rarity colour, owned count on the icon, a b
 red `-N` short (the engine's shortage, shortened like `-9.38M`), sky `⇈N` covered by crafting /
 breakdown, green ✓ enough, grey — not needed. Under the tiles, the goals that use the card: a red
 ring = still short for that goal, faded = enough. **No inputs on the board** (they shrank icons and
-text); a click opens the editor.
+text); a click opens the editor. Card columns come in pairs so rows end on the board's right edge; a
+single material sharing a block with wider cards takes a whole card column too (`full`), or every
+card after it would sit off the page's column lines.
 
 ### The editor (one card)
 

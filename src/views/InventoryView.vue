@@ -1,13 +1,14 @@
 <template>
-  <!-- Every material of the game as 64px tiles with what is owned — nothing about the plan (that is
-       the Planner's). A click opens the editor (received amount + Enter, `=N` overwrites); every
-       change is undoable and in the change log. -->
+  <!-- Every material of the game as tiles with what is owned — nothing about the plan (that is the
+       Planner's). A click opens the editor, whose boxes hold the owned counts: type over one, Enter
+       saves and goes on to the next. Every change is undoable and in the change log. -->
   <div class="pl inventory" :style="headStyle">
     <section ref="headEl" class="pl-head">
       <h1>{{ tUI('inventory.title') }}</h1>
       <span class="summary inv-summary">
         <span class="scope">{{ fill('inventory.summary.owned', { n: ownedKinds, total: totalKinds }) }}</span>
       </span>
+      <span class="inv-hint">{{ tUI('inventory.hint') }}</span>
       <div class="spacer"></div>
       <input ref="searchEl" v-model="ui.query" class="search" type="search" :placeholder="tUI('inventory.search')" :aria-label="tUI('inventory.search_label')"
              @keydown.enter.prevent="board?.openFirst()" @keydown.esc="ui.query = ''" />
@@ -103,11 +104,15 @@ onMounted(() => {
 </script>
 
 <style>
-.pl.inventory .inv-summary { cursor: default; }
-.pl.inventory .legend { margin-bottom: 4px; }
+.pl.inventory .inv-summary { padding: 0; background: none; border: 0; font-size: 13px; cursor: default; }
+.pl.inventory .inv-hint { font-size: 13px; color: var(--ui-muted); }
+/* the hint is the first to go, before the buttons wrap onto a second line */
+@media (min-width: 701px) and (max-width: 1100px) { .pl.inventory .inv-hint { display: none; } }
 @media (max-width: 700px) {
   .pl.inventory .pl-head { position: static; }
   .pl.inventory .pl-head .search { flex: 1 1 100%; width: 100%; height: 44px; }
-  .pl.inventory .log-btn { height: 44px; }
+  .pl.inventory .inv-summary { flex: none; width: auto; }
+  .pl.inventory .pl-head .spacer { display: none; }
+  .pl.inventory .log-btn { flex: 1; justify-content: center; height: 44px; }
 }
 </style>

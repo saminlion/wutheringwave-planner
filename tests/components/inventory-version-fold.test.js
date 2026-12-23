@@ -158,25 +158,78 @@ describe('Inventory — real WW data', () => {
     }
   });
 
-  it('a tile opens the editor with the cursor in its row; 20 + Enter adds it, ⌘Z takes it back', async () => {
+  it('a tile opens the editor on its owned count; typing over it + Enter sets the count, ⌘Z takes it back', async () => {
     const inventory = useInventoryStore();
     const w = await open();
     const tile = w.find('.cards .fam:not(.single) .tile');
     const id = tile.attributes('data-tile');
+    inventory.inventory = { [id]: 1234 };
+    await settle();
     await tile.trigger('click');
     await settle();
     const box = document.activeElement;
-    expect(box.matches('.pl-editor input.ed-add')).toBe(true);
+    expect(box.matches('.pl-editor input.ed-set')).toBe(true);
     expect(box.dataset.id).toBe(id);
-    box.value = '20';
+    expect(box.value).toBe('1,234');
+    expect(document.querySelectorAll('.pl-editor .ed-own, .pl-editor .add-slot')).toHaveLength(0); // no "received" box
+    box.value = '1220';
     box.dispatchEvent(new Event('input', { bubbles: true }));
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     await settle();
-    expect(inventory.inventory[id]).toBe(20);
-    expect(document.querySelector('.pl-toast').textContent).toContain('+20 (0 → 20)');
+    expect(inventory.inventory[id]).toBe(1220); // the count itself, not 1234 + 1220
+    expect(document.activeElement).not.toBe(box); // on to the next box
+    expect(document.querySelector('.pl-toast').textContent).toContain('1,234 → 1,220');
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }));
     await settle();
+    expect(inventory.inventory[id]).toBe(1234);
+  });
+
+  it('the count box: blank or Esc keeps the count, 0 clears it, a typo is refused with the reason', async () => {
+    const inventory = useInventoryStore();
+    const w = await open();
+    const tile = w.find('.cards .fam:not(.single) .tile');
+    const id = tile.attributes('data-tile');
+    inventory.inventory = { [id]: 50 };
+    await settle();
+    await tile.trigger('click');
+    await settle();
+    const box = document.querySelector(`.pl-editor input[data-id="${id}"]`);
+    const type = async (text, key = 'Enter') => {
+      box.focus();
+      box.value = text;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+      const preview = box.closest('.ed-row').querySelector('.ed-need').textContent.trim();
+      box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      await settle();
+      return preview;
+    };
+    await type('');
+    expect([inventory.inventory[id], box.value]).toEqual([50, '50']);
+    await type('7', 'Escape');
+    expect([inventory.inventory[id], box.value]).toEqual([50, '50']);
+    expect(document.querySelector('.pl-editor')).not.toBeNull(); // the first Esc only restores
+    for (const typo of ['-3', '1.5', 'abc', '+20']) {
+      expect(await type(typo), typo).not.toBe('');
+      expect(inventory.inventory[id], typo).toBe(50);
+      expect(document.activeElement, typo).toBe(box);
+      await type(typo, 'Escape');
+    }
+    expect(await type('0')).toContain('50 → 0');
     expect(inventory.inventory[id] || 0).toBe(0);
+  });
+
+  it('every material card stands on the page columns: name on top, four tile columns, big groups across', async () => {
+    const w = await open();
+    await expandAll(w);
+    for (const fam of w.findAll('.fam')) {
+      const label = fam.attributes('data-fam');
+      expect(fam.classes('full'), label).toBe(true); // a single material too, or it shifts the ones after it
+      expect(fam.find('.single-name').exists(), label).toBe(false);
+    }
+    // a section's only card doesn't repeat the section's name
+    const boss = w.findAll('.fam.wide').find((f) => f.attributes('data-fam').startsWith('boss::'));
+    expect(boss.find('.fam-name').exists()).toBe(false);
   });
 
   it('shows the stock only: no shortage bands, goals or estimates on the board or in the editor', async () => {
@@ -191,20 +244,18 @@ describe('Inventory — real WW data', () => {
     expect(w.findAll('.users-bar')).toHaveLength(0);
     expect(w.findAll('.fam-state')).toHaveLength(0);
     expect(w.findAll('.fam.unused')).toHaveLength(0);
-    expect(w.findAll('.legend > *').map((e) => e.classes())).toEqual([['lg-edit']]);
+    expect(w.findAll('.legend')).toHaveLength(0);
     await w.find('.cards .fam:not(.single) .tile').trigger('click');
     await settle();
     const ed = document.querySelector('.pl-editor');
     expect(ed.classList.contains('plain')).toBe(true);
-    for (const sel of ['ul.users', '.ed-sub.right', '.ed-est', '.fam-state']) expect(ed.querySelector(sel), sel).toBeNull();
-    expect([...ed.querySelectorAll('.ed-flow')].every((f) => !f.textContent.trim())).toBe(true);
+    for (const sel of ['ul.users', '.ed-sub', '.ed-flow', '.fam-state']) expect(ed.querySelector(sel), sel).toBeNull();
     const box = document.activeElement;
     box.value = '20';
     box.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
     const row = box.closest('.ed-row');
-    expect(row.textContent).toContain('+20 → 20');
-    expect(row.querySelector('.ed-flow').textContent.trim()).toBe('');
+    expect(row.textContent).toContain('0 → 20');
   });
 
   it('a big group of untiered materials is one card across the row, not one card each', async () => {

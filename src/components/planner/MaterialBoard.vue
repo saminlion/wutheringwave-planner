@@ -6,8 +6,7 @@
       <span class="fb-desc">{{ tUI('planner.focus.desc') }}</span>
       <button class="link" @click="ui.focusKey = null">{{ tUI('planner.focus.show_all') }}</button>
     </div>
-    <p v-else-if="plain" class="legend plain"><span class="lg-edit"><Icon name="pencil" :size="13" /> {{ tUI('planner.legend.edit') }}</span></p>
-    <p v-else class="legend">
+    <p v-else-if="!plain" class="legend">
       <span class="lg-item"><span class="band bad lg-band">-27</span> {{ tUI('planner.legend.short') }}</span>
       <span class="lg-item"><span class="band craft lg-band"><Icon name="craft" :size="12" :stroke="2.5" />25</span> {{ tUI('planner.legend.craft') }}</span>
       <span class="lg-item"><span class="band ok lg-band"><Icon name="check" :size="13" :stroke="3" /></span> {{ tUI('planner.legend.enough') }}</span>
@@ -66,15 +65,16 @@
       <template v-for="block in sec.blocks" :key="block.key">
       <!-- a version fold (Inventory): its cards follow it while it is open -->
       <button v-if="block.fold" class="fold" :aria-expanded="block.fold.open" :data-fold="block.fold.key" @click="$emit('fold', block.fold.key)">
-        <Icon name="chevronRight" :size="16" class="fold-caret" /><b class="fold-name">{{ block.fold.label }}</b><span class="fold-count">{{ block.fold.count }}</span>
+        <b class="fold-name">{{ block.fold.label }}</b><span class="fold-count">{{ block.fold.count }}</span><Icon name="chevronRight" :size="16" class="fold-caret" />
       </button>
       <div v-else class="cards" :data-in="block.foldKey || null">
-        <article v-for="fam in block.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, group: fam.group, wide: fam.group && fam.items.length > WIDE_GROUP, unused: !plain && fam.unused, editing: editor && editor.fam.key === fam.key }"
+        <article v-for="fam in block.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, full: headed(fam, block), group: fam.group, wide: fam.group && fam.items.length > WIDE_GROUP, two: fam.items.length > 4 && !(fam.group && fam.items.length > WIDE_GROUP), unused: !plain && fam.unused, editing: editor && editor.fam.key === fam.key }"
                  @click="openEditor(fam, fam.items[0].id)">
           <div class="fam-body">
             <div v-if="!sec.label" class="fam-cat">{{ fam.sec }}</div>
-            <div v-if="!fam.single" class="fam-head">
+            <div v-if="headed(fam, block) && !(plain && fam.label === sec.label)" class="fam-head">
               <span class="fam-name" :title="fam.label">{{ fam.label }}</span>
+              <span v-if="plain && fam.exp" class="fam-exp">{{ compactNum(m.expValueOf(m.inventory, fam.key)) }} EXP</span>
               <span v-if="!plain" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
             </div>
             <div class="tiles">
@@ -91,9 +91,8 @@
                 <span v-if="!fam.exp && !plain" class="band" :class="s.band(it.id).cls"><Icon v-if="s.band(it.id).icon" :name="s.band(it.id).icon" :size="s.band(it.id).icon === 'check' ? 14 : 12" :stroke="s.band(it.id).icon === 'check' ? 3 : 2.5" />{{ s.band(it.id).text }}</span>
               </button>
             </div>
-            <div v-if="fam.single" class="single-name">{{ fam.label }}</div>
-            <div v-if="fam.exp && plain" class="exp-line">{{ tUI('planner.owned') }} {{ compactNum(m.expValueOf(m.inventory, fam.key)) }} EXP</div>
-            <div v-else-if="fam.exp && !fam.unused" class="exp-line">
+            <div v-if="!headed(fam, block)" class="single-name">{{ fam.label }}</div>
+            <div v-if="fam.exp && !fam.unused && !plain" class="exp-line">
               {{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ compactNum(s.expNeed(fam)) }} EXP ·
               <b :class="s.expShortOf(fam) ? 'bad' : 'ok'"><template v-if="s.expShortOf(fam)">-{{ compactNum(s.expShortOf(fam)) }}</template><Icon v-else name="check" :size="14" :stroke="3" /></b>
             </div>
@@ -207,15 +206,33 @@ const layoutSections = computed(() => {
   if (un.length) out.push({ key: 'unused', label: m.fill('planner.board.unused', { n: un.length }), families: un.slice(0, UNUSED_MAX), more: Math.max(0, un.length - UNUSED_MAX) });
   return out.map(withBlocks);
 });
+// a single material beside wider cards is a card like them (its name on top, a whole card column), so
+// the cards after it stay on the page's column lines and its tile starts level with theirs
+const headed = (fam, block) => !fam.single || plain.value || block.families.some((f) => !f.single);
 const allFams = computed(() => layoutSections.value.flatMap((sec) => sec.blocks.flatMap((b) => b.families || [])));
 
 // ── the editor: covers the cards, with the clicked tier's box level with the clicked tile ──
 const matsEl = ref(null);
 const editorRef = ref(null);
 const editor = ref(null); // { fam, startId, lastId }
-const editorPos = reactive({ top: 0, width: 760, ready: false });
-const editorStyle = computed(() => ({ top: `${editorPos.top}px`, left: '0px', width: `${editorPos.width}px`, visibility: editorPos.ready ? 'visible' : 'hidden' }));
+const editorPos = reactive({ top: 0, left: 0, width: 760, ready: false });
+const editorStyle = computed(() => ({ top: `${editorPos.top}px`, left: `${editorPos.left}px`, width: `${editorPos.width}px`, visibility: editorPos.ready ? 'visible' : 'hidden' }));
 const isPhone = () => window.innerWidth <= 700;
+// where the editor stands and how wide it is. The Inventory's has one box a row, so it takes two card
+// columns, from the column line of the clicked tile (the last column: ending on the page's edge)
+const editorSpan = (key, id) => {
+  const full = { left: 0, width: matsEl.value?.getBoundingClientRect().width || 760 };
+  const card = plain.value && matsEl.value?.querySelector(`[data-fam="${attrValue(key)}"]`);
+  const tile = card && card.querySelector(`.tile[data-tile="${attrValue(id)}"]`);
+  if (!tile) return full;
+  const style = getComputedStyle(card.parentElement);
+  const tracks = style.gridTemplateColumns.split(' ').map(parseFloat);
+  const pitch = 4 * (tracks[0] + parseFloat(style.columnGap));
+  const columns = Math.floor(tracks.length / 4);
+  if (!(pitch > 0) || columns < 3) return full;
+  const at = Math.floor((tile.getBoundingClientRect().left - card.parentElement.getBoundingClientRect().left + 1) / pitch);
+  return { left: Math.min(at, columns - 2) * pitch, width: 2 * pitch - parseFloat(style.columnGap) };
+};
 const placeEditor = (key, id) => {
   const card = matsEl.value?.querySelector(`[data-fam="${attrValue(key)}"]`);
   const ed = matsEl.value?.querySelector('.pl-editor');
@@ -224,12 +241,18 @@ const placeEditor = (key, id) => {
   const mr = matsEl.value.getBoundingClientRect();
   const tile = card.querySelector(`.tile[data-tile="${attrValue(id)}"]`)?.getBoundingClientRect() || card.getBoundingClientRect();
   const row = ed.querySelector(`input[data-id="${attrValue(id)}"]`)?.closest('.ed-row');
-  const rowMid = row ? row.offsetTop + row.offsetHeight / 2 : 0;
+  const rowMid = row ? row.getBoundingClientRect().top - ed.getBoundingClientRect().top + row.offsetHeight / 2 : 0;
   const minTop = (document.querySelector('.pl .pl-head')?.getBoundingClientRect().bottom || 0) + 8;
   const maxTop = window.innerHeight - ed.offsetHeight - 72; // the undo toast sits at the bottom
-  const vTop = Math.max(minTop, Math.min(tile.top + tile.height / 2 - rowMid, maxTop));
+  const tileMid = tile.top + tile.height / 2;
+  const list = ed.querySelector('.ed-body.plain');
+  const long = list && list.scrollHeight > list.clientHeight + 1;
+  // a long list scrolls inside: the row near its middle (as far as the list's ends allow)
+  const scroll = long ? Math.max(0, Math.min(rowMid - ed.offsetHeight / 2, list.scrollHeight - list.clientHeight)) : 0;
+  const vTop = Math.max(minTop, Math.min(tileMid - (rowMid - scroll), maxTop));
+  if (long) list.scrollTop = rowMid - (tileMid - vTop);
   editorPos.top = vTop - mr.top;
-  editorPos.width = mr.width;
+  Object.assign(editorPos, editorSpan(key, id));
   editorPos.ready = true;
 };
 const openEditor = (fam, id) => {
@@ -237,7 +260,7 @@ const openEditor = (fam, id) => {
   if (a?.matches?.('.pl-editor input')) a.blur(); // save what was typed in the previous one
   if (!frozen.value) frozen.value = new Set(allFams.value.map((f) => f.key));
   // final width before the first measure: a narrower panel wraps names, is taller and gets clamped
-  editorPos.width = matsEl.value?.getBoundingClientRect().width || 760;
+  Object.assign(editorPos, editorSpan(fam.key, id));
   editorPos.ready = false;
   editor.value = { fam, startId: id, lastId: id };
   nextTick(() => {

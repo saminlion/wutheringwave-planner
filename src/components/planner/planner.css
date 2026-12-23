@@ -80,8 +80,9 @@
 .pl .rail-list { flex: 1; overflow-y: auto; padding: 6px 10px 10px; }
 .pl .rail-options { display: flex; flex-direction: column; gap: 4px; border-radius: 8px; }
 .pl .rail-options:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-/* rows leave a gutter on the right; the action strip lives there, beside the clicked row */
-.pl .rail-list .goal, .pl .rail-list .add-goal, .pl .rail-list .hidden-block { margin-right: 36px; }
+/* rows keep their right end empty: the action strip stands there, beside the clicked row. The room is
+   inside the rows, so their edges stay on the panel's own line whether a goal is selected or not */
+.pl .rail .rail-list .goal, .pl .rail .hidden-list li { padding-right: 44px; }
 .pl .goal { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--ui-panel-2); border: 1px solid var(--ui-line); cursor: pointer; user-select: none; }
 .pl .goal:hover { border-color: var(--ui-line-2); }
 /* ready to complete: a green bar on the left edge + tint (selection keeps the accent) */
@@ -125,7 +126,7 @@
 .pl .mini-btn.danger:hover { border-color: var(--ui-bad); color: var(--ui-bad); }
 
 /* the strip: actions beside the selected row */
-.pl .strip { position: absolute; right: 4px; z-index: 5; display: flex; flex-direction: column; gap: 3px; padding: 4px 3px; background: var(--ui-raise); border: 1px solid var(--ui-accent); border-radius: 8px; box-shadow: 0 4px 14px #0004; }
+.pl .strip { position: absolute; right: 10px; z-index: 5; display: flex; flex-direction: column; gap: 3px; padding: 4px 3px; background: var(--ui-raise); border: 1px solid var(--ui-accent); border-radius: 8px; box-shadow: 0 4px 14px #0004; }
 .pl .strip button { display: grid; place-items: center; width: 28px; height: 28px; background: var(--ui-panel); border: 1px solid var(--ui-line-2); border-radius: 6px; color: var(--ui-text); line-height: 1; }
 .pl .strip button:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-accent); }
 .pl .strip button:disabled { opacity: .3; cursor: default; }
@@ -194,23 +195,12 @@
 .pl .more { margin: 8px 0 0; font-size: 13px; }
 /* each card spans two rows of the cards grid (body · users) and uses them as its own rows, so the
    users line of every card in a grid row starts at the same y and the cards end on the same edge */
-.pl .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: auto; }
+/* columns come in pairs, so a row of cards (two each) always ends on the board's right edge */
+.pl .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(147px, 1fr) minmax(147px, 1fr)); grid-auto-rows: auto; }
 .pl .focus-bar ~ .cards { margin-top: 12px; }
 .pl .fam { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 10px; min-width: 0; padding: 12px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 12px; cursor: pointer; }
-.pl .fam:not(.single) { grid-column: span 2; }
-/* the Inventory: no goals track under the cards */
-.pl .mats.plain .fam { grid-row: auto; grid-template-rows: none; }
-/* Inventory: a SubCategory's untiered materials in one card; a big one takes the whole row */
-.pl .fam.wide { grid-column: 1 / -1; }
+.pl .fam:not(.single), .pl .fam.full { grid-column: span 2; }
 .pl .fam.unused .fam-name, .pl .fam.unused .single-name { color: var(--ui-text-2); }
-/* Inventory: a version fold inside a category (its cards follow it while open) */
-.pl .fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; margin: 12px 0 10px; padding: 0 12px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; text-align: left; }
-.pl .fold:hover { border-color: var(--ui-line-2); }
-.pl .fold-caret { color: var(--ui-muted); transition: transform .15s; }
-.pl .fold[aria-expanded="true"] .fold-caret { transform: rotate(90deg); }
-.pl .fold-name { font-weight: 700; }
-.pl .fold-count { margin-left: auto; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
-.pl .cards + .fold { margin-top: 16px; }
 .pl .fam:hover { border-color: var(--ui-line-2); }
 .pl .fam.editing { border-color: var(--ui-accent); }
 .pl .fam-body { min-width: 0; }
@@ -266,6 +256,32 @@
 .pl .ub-count b { margin-left: .3em; color: var(--ui-bad); font-weight: 700; }
 .pl .ub-count.ok { color: var(--ui-ok); font-weight: 600; }
 
+/* ── the Inventory (.mats.plain) ──
+   One set of tile columns for the whole page, in fours: a material's name and its first tile start on
+   a column line, every tile of every section stands on the same lines, and the last one ends on the
+   page's right edge. No boxes around the cards: their padding pushed the tiles off each other's lines. */
+.pl .mats.plain .cards { gap: 20px 12px; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr) minmax(64px, 1fr) minmax(64px, 1fr) minmax(64px, 1fr)); }
+.pl .mats.plain .fam { grid-column: span 4; grid-row: auto; grid-template-columns: subgrid; grid-template-rows: none; align-content: start; padding: 0; background: none; border: 0; border-radius: 0; }
+.pl .mats.plain .fam.wide { grid-column: 1 / -1; }
+.pl .mats.plain .fam-body, .pl .mats.plain .tiles { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.pl .mats.plain .tiles { gap: 12px; }
+.pl .mats.plain .fam-head { grid-column: 1 / -1; justify-content: flex-start; padding-bottom: 8px; line-height: 20px; }
+.pl .fam-exp { font-size: 13px; color: var(--ui-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl .mats.plain .tile { width: auto; min-width: 0; }
+.pl .mats.plain .tile .art { width: 100%; height: auto; aspect-ratio: 1; }
+.pl .mats.plain .tile .art img { position: absolute; inset: 0; } /* a tall icon must not stretch its tile */
+.pl .mats.plain > .sec:first-child { margin-top: 12px; }
+/* a version fold inside a category: a line of text on the same left edge (its cards follow it while open) */
+.pl .fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; margin: 0; padding: 0; text-align: left; color: var(--ui-text-2); }
+.pl .fold:hover { color: var(--ui-text); }
+.pl .fold-caret { color: var(--ui-muted); transition: transform .15s; }
+.pl .fold[aria-expanded="true"] .fold-caret { transform: rotate(90deg); }
+.pl .fold-name { font-weight: 700; }
+.pl .fold-count { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.pl .fold[aria-expanded="true"] { margin-bottom: 4px; }
+.pl .cards + .fold { margin-top: 16px; }
+@media (min-width: 701px) { .pl .mats.plain .fam.two { grid-column: span 8; } }
+
 /* ── the editor for one family: covers the cards, cursor already in the clicked tier ── */
 .pl .ed-scrim { position: fixed; inset: 0; z-index: 25; background: var(--ui-scrim); pointer-events: none; }
 .pl .pl-editor { position: absolute; z-index: 26; display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--ui-raise); border: 1px solid var(--ui-line-2); border-radius: 12px; box-shadow: var(--ui-shadow); }
@@ -286,13 +302,11 @@
 .pl .ed-body.stack > .ed-rows { grid-area: 2 / 1; }
 .pl .ed-body.stack > .ed-sub.right { grid-area: 3 / 1; margin-top: 6px; }
 .pl .ed-body.stack > .users { grid-area: 4 / 1; contain: none; max-height: 236px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-content: start; }
-/* the Inventory's editor: the stock only — one column, no goals beside it */
-.pl .pl-editor.plain { max-width: 680px; }
-.pl .ed-body.plain { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-.pl .ed-body.plain > .ed-rows, .pl .ed-body.plain > .ed-sub.left { grid-area: auto; }
 .pl .ed-sub { font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ui-text-2); }
-/* rows share one set of columns (icon · stock / received · name), whatever each row holds */
-.pl .ed-rows { display: grid; grid-template-columns: 56px auto minmax(0, 1fr); gap: 6px 10px; min-width: 0; align-content: start; }
+/* rows share one set of columns (icon · stock · received · name): one long stock widens them all */
+/* the first column holds the icon and the row's own left edge (6px padding + 1px line), so the gaps
+   icon–box and box–name are the same 10px */
+.pl .ed-rows { display: grid; grid-template-columns: 63px minmax(116px, auto) 116px minmax(0, 1fr); gap: 6px 10px; min-width: 0; align-content: start; }
 .pl .ed-rows > .ed-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .pl .ed-rows > .exp-line { grid-column: 1 / -1; }
 .pl .ed-row { position: relative; display: grid; grid-template-columns: 56px auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; }
@@ -306,7 +320,7 @@
 .pl .ed-flow.live { color: var(--ui-text); }
 .pl .mark { display: inline-flex; align-items: center; gap: 2px; vertical-align: bottom; }
 .pl .drop { color: var(--ui-bad); }
-.pl .ed-qty { position: relative; display: grid; grid-template-columns: minmax(116px, max-content) 116px; gap: 6px; }
+.pl .ed-qty { position: relative; display: grid; grid-column: span 2; grid-template-columns: subgrid; }
 .pl .own-slot, .pl .add-slot { position: relative; display: grid; }
 .pl .ed-own { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px 0 10px; background: var(--ui-band); border: 1px solid transparent; border-radius: 8px; color: var(--ui-text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pl .ed-own .own-k { font-weight: 400; font-size: 12px; color: var(--ui-muted); }
@@ -324,6 +338,19 @@
 .pl .add-mark { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ui-accent); pointer-events: none; }
 .pl .ed-row input.ed-add { padding-left: 32px; text-align: left; }
 .pl .ed-row input.ed-total { position: absolute; inset: 0; width: 100%; border-color: var(--ui-accent); text-align: right; padding: 0 10px; }
+/* the Inventory's editor: icon · the owned count · name, all on one line; a long list scrolls inside */
+.pl .pl-editor.plain { max-height: min(520px, calc(100vh - 200px)); }
+/* its scrollbar stands in the dialog's own padding: the rows end where the close button ends */
+.pl .ed-body.plain { display: block; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; margin-right: -12px; }
+.pl .ed-body.plain::-webkit-scrollbar { width: 12px; }
+.pl .ed-body.plain::-webkit-scrollbar-thumb { background: var(--ui-line-2) content-box; border: 3px solid transparent; border-radius: 6px; }
+@supports not selector(::-webkit-scrollbar) { .pl .ed-body.plain { margin-right: 0; scrollbar-width: thin; scrollbar-gutter: auto; } }
+.pl .plain .ed-rows { grid-template-columns: 55px 132px minmax(0, 1fr); }
+.pl .plain .art.sm { width: 48px; height: 48px; }
+.pl .ed-qty.set { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+.pl .ed-row input.ed-set { padding: 0 12px; text-align: right; }
+.pl .plain .ed-name { display: flex; align-items: center; gap: 12px; }
+.pl .plain .ed-need { margin: 0; flex: none; }
 .pl .cell-undo { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; height: 22px; vertical-align: middle; padding: 0 8px; background: var(--ui-accent-soft); border: 1px solid var(--ui-accent); border-radius: 6px; color: var(--ui-accent); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pl .cell-undo:hover { background: var(--ui-accent-fill); color: var(--ui-accent-ink); }
 .pl .users { display: flex; flex-direction: column; gap: 4px; }
@@ -387,7 +414,7 @@
   .pl .rail { display: none; }
   .pl .rail.sheet { display: flex; position: fixed; inset: 0; z-index: 600; height: 100dvh; max-height: none; border-radius: 0; border: 0; }
   .pl .rail-head .close { display: grid; place-items: center; margin-left: 8px; width: 44px; height: 44px; background: var(--ui-panel-2); border: 1px solid var(--ui-line-2); border-radius: 10px; }
-  .pl .rail-list .goal, .pl .rail-list .add-goal, .pl .rail-list .hidden-block { margin-right: 52px; }
+  .pl .rail .rail-list .goal, .pl .rail .hidden-list li { padding-right: 60px; }
   .pl .strip button { width: 44px; height: 44px; }
   .pl .add-goal a, .pl .hidden-toggle, .pl .mini-btn { min-height: 44px; }
   .pl .mini-btn { width: 44px; }
@@ -396,7 +423,8 @@
   .pl .legend .lg-edit { margin-left: 0; }
   .pl .legend .lg-face { display: none; }
   /* phone: 5 tiles a row still fit (64px); the editor is a sheet from the bottom with 44px controls */
-  .pl .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pl .mats:not(.plain) .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pl .mats:not(.plain) .fam.single.full { grid-column: auto; } /* two single materials side by side */
   .pl .fold { min-height: 44px; }
   .pl .ed-scrim { z-index: 610; background: var(--ui-scrim); pointer-events: auto; }
   .pl .pl-editor { position: fixed; left: 0 !important; right: 0; bottom: var(--kb, 0px); top: auto !important; width: auto !important; max-height: calc(var(--vvh, 100dvh) * .85); overflow-y: auto; border-radius: 16px 16px 0 0; border-width: 1px 0 0; padding: 14px 14px calc(70px + env(safe-area-inset-bottom)); z-index: 620; transform: translateY(var(--dy, 0px)); }
@@ -405,9 +433,16 @@
   .pl .ed-row, .pl .ed-rows > .ed-row { grid-template-columns: 48px minmax(0, 1fr); }
   .pl .ed-name { grid-column: 2; grid-row: 1; }
   .pl .art.sm { width: 48px; height: 48px; }
-  .pl .ed-qty { grid-column: 1 / 3; grid-row: 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  .pl .ed-qty { grid-column: 1 / 3; grid-row: 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 6px; }
   .pl .ed-own, .pl .ed-row input { height: 44px; }
   .pl .ed-close { width: 44px; height: 44px; }
+  /* the Inventory's row stays one line: icon · name · count */
+  .pl .pl-editor.plain { max-height: calc(var(--vvh, 100dvh) * .85); }
+  .pl .ed-body.plain { overflow: visible; margin-right: 0; scrollbar-gutter: auto; }
+  .pl .plain .ed-rows > .ed-row { grid-template-columns: 48px minmax(0, 1fr) 112px; }
+  .pl .plain .ed-qty.set { grid-column: 3; grid-row: 1; }
+  .pl .plain .ed-name { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .pl .plain .ed-need:empty { display: none; }
   .pl .ed-body, .pl .ed-body.stack { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .pl .ed-body > .ed-sub.left { grid-area: 1 / 1; }
   .pl .ed-body > .ed-rows { grid-area: 2 / 1; }
