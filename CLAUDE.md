@@ -403,8 +403,12 @@ describe('NewGame MaterialProcessor', () => {
 `src/games/index.js` against its real data:
 - material `game_id`s are unique
 - every `tiers.js` id exists under the same SubCategory/tier, and no tiered material is left out
+- a SubCategory with several tiers in a Category that tiers.js synthesises is in tiers.js too — a
+  sheet adding a whole new tier line otherwise passes and those materials never synthesise
+  (WW 2026-12-22: warborn/storm/artificial/fang/shell/stone/wing/flash). Add it to tiers.js
 - every cost row in costs.json, run through the real processor for every character/weapon,
-  yields only ids that exist in materials.json
+  yields only ids that exist in materials.json (costs.json shaped `[ {…} ]` — WW, NTE, Mongil —
+  is unwrapped like the calculators do; reading it raw checked nothing for those games)
 
 A failure there is usually a sheet problem; report it rather than working around it in code.
 
@@ -1144,6 +1148,20 @@ under a category so it's hidden, while Complete still counts it missing. Run
 `npx vitest run tests/games/data-integrity.test.js` — it names the character and the id. Usual
 causes: code holding a hardcoded id, a renumbered material in the sheet, a processor that let an
 unresolved key through.
+
+### Ascension / boss / weekly boss missing from the planner (WW)
+From the 2026-11-21 sync every WW character's `ascension`/`boss`/`weeklyBoss` was `30`/`40`/`50`
+— CategoryCodes, not ids — so the processor found nothing and silently dropped those costs. The
+`Lookup` tab builds its label → id tables with `QUERY(Materials!A:L, "SELECT E, J, A …")`
+(`AE1` boss, `AH1` weekly, `AK1` ascension); inserting the `Version` column into Materials moved
+`game_id` from J to K, and a column letter inside a QUERY string does not follow an insert.
+Fix in the sheet: `SELECT E, K, A`. The sync no longer depends on it: a typed `<column>_name` next to
+the id column (WW `ascension_name`/`boss_name`/`weeklyBoss_name`, NTE `boss_name`/`weeklyboss_name`,
+Silver Palace `gathering_name`) wins, and every disagreement is logged as `stale formula in sheet`
+(`pickDirectMaterialId`, `scripts/lib/materialRefs.js`, tested in `tests/services/materialRefs.test.js`).
+A sheet with only the id column (DNA `ascension` = SubCategory, `weekly_boss`) is read as before.
+Boss/weekly ids carry SubCatCode in their digits (`41 40 SS NNNN`), so changing a boss row's
+SubCatCode renumbers it.
 
 ### Material game_ids must stay stable
 Inventories, goals and `tiers.js` are all keyed by `game_id`. Editing Category/SubCatCode/Seq of an

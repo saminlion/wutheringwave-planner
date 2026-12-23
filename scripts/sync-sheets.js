@@ -20,6 +20,12 @@ import { reportMaterialIdChanges } from './lib/materialIdChanges.js';
 import { transformBoxes, materialGroupExpander } from './lib/boxes.js';
 import { uniqueKey } from './lib/uniqueKey.js';
 import { transformFarmingRates } from './lib/farmingRates.js';
+import {
+  parseNumberOrString,
+  buildMaterialLabelIndex,
+  pickMaterialId,
+  pickDirectMaterialId,
+} from './lib/materialRefs.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -353,73 +359,6 @@ const MASTERY_COLUMNS = [
 ];
 
 /**
- * Build a material label -> game_id index from Materials tab rows.
- * Labels that appear more than once are dropped: an ambiguous name must not
- * silently resolve to whichever row happened to come last.
- */
-function buildMaterialLabelIndex(rows) {
-  const index = new Map();
-  const ambiguous = new Set();
-
-  for (const row of rows) {
-    const label = String(row?.label ?? '').trim().toLowerCase();
-    if (!label || row.game_id == null || row.game_id === '') continue;
-    if (index.has(label)) {
-      ambiguous.add(label);
-      continue;
-    }
-    index.set(label, parseNumberOrString(row.game_id));
-  }
-
-  for (const label of ambiguous) {
-    index.delete(label);
-  }
-  if (ambiguous.size > 0) {
-    console.log(`    Ambiguous material labels ignored for name lookup: ${[...ambiguous].join(', ')}`);
-  }
-  return index;
-}
-
-function resolveMaterialIdByName(name, materialIdByLabel) {
-  if (!materialIdByLabel) return null;
-  const label = String(name ?? '').trim().toLowerCase();
-  if (!label) return null;
-  return materialIdByLabel.get(label) ?? null;
-}
-
-/**
- * Resolve one material reference from a `<x>_name` / `<x>_id` column pair.
- *
- * The name column is what people type; the id column is a formula that looks the
- * name up — and in the Endfield sheet those formulas point at the wrong cells, so
- * editing a name never changed the synced id. The name therefore wins whenever it
- * resolves; the id is only a fallback. Both disagreements and names that match no
- * Materials label are logged, because either one means the sheet edit did not land
- * the way the person who made it expects.
- *
- * @returns {number|string|null}
- */
-function pickMaterialId(row, nameColumn, idColumn, materialIdByLabel, who, field) {
-  const name = String(row[nameColumn] ?? '').trim();
-  const byName = resolveMaterialIdByName(name, materialIdByLabel);
-  const byId = row[idColumn] != null && row[idColumn] !== ''
-    ? parseNumberOrString(row[idColumn])
-    : null;
-
-  if (byName != null) {
-    if (byId != null && String(byName) !== String(byId)) {
-      console.log(`    ${who}: ${field} — using "${name}" (${byName}); ${idColumn} says ${byId} (stale formula in sheet)`);
-    }
-    return byName;
-  }
-  if (name && materialIdByLabel) {
-    console.log(`    ${who}: ${field} — "${name}" matches no Materials label; `
-      + (byId != null ? `falling back to ${idColumn} ${byId}` : 'left empty'));
-  }
-  return byId;
-}
-
-/**
  * Transform character rows to the expected JSON structure
  *
  * Sheet columns: Seq, Rariy, Element, ElementCode, game_id, key, display_name,
@@ -499,19 +438,16 @@ function transformCharacters(rows, materialIdByLabel) {
     // Mongil StarDive: separate forgery columns for skill vs ascension
     if (row.forgery_skill) character.forgery_skill = row.forgery_skill;
     if (row.forgery_ascension) character.forgery_ascension = row.forgery_ascension;
-    if (row.ascension != null && row.ascension !== '') {
-      character.ascension = parseNumberOrString(row.ascension);
-    }
-    if (row.boss != null && row.boss !== '') {
-      character.boss = parseNumberOrString(row.boss);
-    }
-    // Silver Palace: per-character gathering material (game_id)
-    if (row.gathering != null && row.gathering !== '') {
-      character.gathering = parseNumberOrString(row.gathering);
-    }
-    const weeklyBossVal = row.weeklyBoss ?? row.weeklyboss ?? row.weekly_boss;
-    if (weeklyBossVal != null && weeklyBossVal !== '') {
-      character.weeklyBoss = parseNumberOrString(weeklyBossVal);
+    // Per-character materials held as a game_id. A typed `<column>_name` next to the
+    // formula column wins (WW, NTE; Silver Palace `gathering_name`): pickDirectMaterialId
+    for (const [field, columns] of [
+      ['ascension', ['ascension']],
+      ['boss', ['boss']],
+      ['gathering', ['gathering']], // Silver Palace
+      ['weeklyBoss', ['weeklyBoss', 'weeklyboss', 'weekly_boss']],
+    ]) {
+      const id = pickDirectMaterialId(row, columns, materialIdByLabel, character.display_name, field);
+      if (id != null) character[field] = id;
     }
 
     // DNA: per-character talent/passive unlock material SubCategory
@@ -846,23 +782,6 @@ function transformEvents(rows) {
   // Dateless rows (recurring / TBA) sort last — they have no place on a calendar.
   result.sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'));
   return result;
-}
-
-/**
- * Parse a value as number if it looks like one, otherwise keep as string
- */
-function parseNumberOrString(value) {
-  if (value === null || value === undefined) return value;
-  if (typeof value === 'number') return value;
-
-  const str = String(value).trim();
-  if (/^\d+$/.test(str)) {
-    const num = parseInt(str, 10);
-    if (num <= Number.MAX_SAFE_INTEGER) {
-      return num;
-    }
-  }
-  return str;
 }
 
 /**

@@ -47,7 +47,11 @@ describe.each(games)('%s data integrity', (gameId, game) => {
   for (const category of Object.values(materials)) {
     for (const item of Object.values(category)) known.add(String(item.game_id));
   }
-  const costs = game.getData('costs') || {};
+  // WW / NTE / Mongil ship costs.json as `[ { character, weapon } ]`; the calculators unwrap it
+  // the same way (materialHelper/character.js). Reading `costs.character` off the array gave
+  // no rows, so the cost check below passed for those games without checking anything.
+  const rawCosts = game.getData('costs') || {};
+  const costs = Array.isArray(rawCosts) ? rawCosts[0] || {} : rawCosts;
 
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -101,6 +105,26 @@ describe.each(games)('%s data integrity', (gameId, game) => {
     expect(unlisted).toEqual([]);
   });
 
+  // The check above only looks inside SubCategories tiers.js already has. A sheet that adds a
+  // whole new tier line (WW 2026-12: warborn, storm, artificial, fang, shell, stone, wing,
+  // flash) passed it with nothing in tiers.js — those materials then never synthesised.
+  it('a new tier line next to a synthesized one is in tiers.js too', () => {
+    const synthesizedCategories = new Set(
+      [...byId.values()].filter((m) => Object.hasOwn(tiers, m.SubCategory)).map((m) => m.Category),
+    );
+    const tiersBySub = new Map();
+    for (const m of byId.values()) {
+      if (!synthesizedCategories.has(m.Category) || m.tier == null) continue;
+      const key = `${m.Category}/${m.SubCategory}`;
+      if (!tiersBySub.has(key)) tiersBySub.set(key, new Set());
+      tiersBySub.get(key).add(Number(m.tier));
+    }
+    const missing = [...tiersBySub]
+      .filter(([key, tierSet]) => tierSet.size > 1 && !Object.hasOwn(tiers, key.split('/')[1]))
+      .map(([key, tierSet]) => `${key} (T${[...tierSet].sort().join('/T')})`);
+    expect(missing).toEqual([]);
+  });
+
   // boxes.json comes from the Boxes tab; the sync resolves names, so an id here that
   // materials.json lacks means a Materials row was renumbered or removed after the sync.
   it('every box and everything in it exists in materials.json', () => {
@@ -120,6 +144,7 @@ describe.each(games)('%s data integrity', (gameId, game) => {
   for (const [type, dataType] of [['character', 'characters'], ['weapon', 'weapons']]) {
     it(`every material a ${type} can need exists in materials.json`, () => {
       const rows = collectCostRows(costs[type]);
+      expect(rows.length, `${type} cost rows found in costs.json`).toBeGreaterThan(0);
       const unknown = new Set();
       for (const info of Object.values(game.getData(dataType) || {})) {
         for (const id of Object.keys(resolve(rows, info))) {

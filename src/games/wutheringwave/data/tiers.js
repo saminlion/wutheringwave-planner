@@ -310,6 +310,99 @@ export const tieredMaterials = {
     },
   },
 
+  warborn: {
+    2: {
+      name: "low_frequency_warborn_core",
+      game_id: 4110110001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "mid_frequency_warborn_core",
+      game_id: 4110110002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "high_frequency_warborn_core",
+      game_id: 4110110003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "full_frequency_warborn_core",
+      game_id: 4110110004,
+    },
+  },
+
+  storm: {
+    2: {
+      name: "low_frequency_storm_core",
+      game_id: 4110120001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "mid_frequency_storm_core",
+      game_id: 4110120002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "high_frequency_storm_core",
+      game_id: 4110120003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "full_frequency_storm_core",
+      game_id: 4110120004,
+    },
+  },
+
+  artificial: {
+    2: {
+      name: "low_frequency_artificial_core",
+      game_id: 4110130001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "mid_frequency_artificial_core",
+      game_id: 4110130002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "high_frequency_artificial_core",
+      game_id: 4110130003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "full_frequency_artificial_core",
+      game_id: 4110130004,
+    },
+  },
+
   // ========== FORGERY MATERIALS ==========
   metallic_drip: {
     2: {
@@ -618,6 +711,160 @@ export const tieredMaterials = {
     5: {
       name: "ff_waveworn_shard",
       game_id: 4120100004,
+    },
+  },
+  fang: {
+    2: {
+      name: "primal_fang",
+      game_id: 4120110001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "ancient_arrow",
+      game_id: 4120110002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "bygone_bullet",
+      game_id: 4120110003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "blade_of_the_present",
+      game_id: 4120110004,
+    },
+  },
+
+  shell: {
+    2: {
+      name: "fractured_shell",
+      game_id: 4120120001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "aftertune_shell",
+      game_id: 4120120002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "remnant_shell",
+      game_id: 4120120003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "reverb_shell",
+      game_id: 4120120004,
+    },
+  },
+
+  stone: {
+    2: {
+      name: "rainetched_stone",
+      game_id: 4120130001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "drizzleetched_stone",
+      game_id: 4120130002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "showeretched_stone",
+      game_id: 4120130003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "strometched_stone",
+      game_id: 4120130004,
+    },
+  },
+
+  wing: {
+    2: {
+      name: "quivering_feather",
+      game_id: 4120140001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "tattered_wing",
+      game_id: 4120140002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "encroaching_plumes",
+      game_id: 4120140003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "blighted_bonewings",
+      game_id: 4120140004,
+    },
+  },
+
+  flash: {
+    2: {
+      name: "stilled_muzzle_flash",
+      game_id: 4120150001,
+      synthesizable: {
+        to: 3,
+        count: 3,
+      },
+    },
+    3: {
+      name: "shellburst_haze",
+      game_id: 4120150002,
+      synthesizable: {
+        to: 4,
+        count: 3,
+      },
+    },
+    4: {
+      name: "thunderous_blast",
+      game_id: 4120150003,
+      synthesizable: {
+        to: 5,
+        count: 3,
+      },
+    },
+    5: {
+      name: "annihilating_fire",
+      game_id: 4120150004,
     },
   },
 };
