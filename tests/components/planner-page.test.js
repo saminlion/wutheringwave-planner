@@ -415,6 +415,31 @@ describe('Planner page — real WW data', () => {
     expect(w.find('input.search').element.value).toBe('a');
   });
 
+  it('every category has a heading of its own over its own cards, with "short only" and with one goal too', async () => {
+    seed(3);
+    const w = await open();
+    const vm = w.vm.$.setupState.m;
+    const categoryOf = (f) => vm.byId[f.querySelector('.tile').dataset.tile].Category;
+    const check = () => {
+      const boxes = [...document.querySelectorAll('.mats .sec-box')];
+      expect(boxes.length).toBeGreaterThan(3);
+      boxes.forEach((box) => {
+        const key = box.querySelector('h3.sec').dataset.sec;
+        const cards = [...box.querySelectorAll('.fam')];
+        expect(cards.length, key).toBeGreaterThan(0); // no name without a card under it
+        expect([...new Set(cards.map(categoryOf))], key).toEqual([key]);
+      });
+      const heads = boxes.map((b) => b.querySelector('h3.sec').dataset.sec);
+      expect(new Set(heads).size).toBe(heads.length);
+    };
+    check();
+    await w.find('.pl-head .check input').setValue(true);
+    check();
+    await w.find('.rail .goal').trigger('click');
+    await settle();
+    check();
+  });
+
   it('every card says how long it takes, a section with several the total', async () => {
     seed(3);
     const w = await open();

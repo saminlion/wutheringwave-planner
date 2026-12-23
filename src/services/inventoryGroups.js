@@ -70,7 +70,7 @@ export const isOpenByDefault = (categoryGroup, version) => categoryGroup.version
  * a SubCategory with several tiers is one card of its tiers, an EXP category one card, the other
  * materials of one SubCategory one card of all of them (one material: a single card). A category
  * with versions gets its versionless cards first, then a fold per version, newest first.
- * Categories that come to one card and no folds share one block (credits, each EXP kind…).
+ * Every category is its own section; the board puts small ones side by side (boardRows.js).
  *
  * @param {ReturnType<typeof groupInventory>} groups
  * @param {Object} h
@@ -84,7 +84,7 @@ export const isOpenByDefault = (categoryGroup, version) => categoryGroup.version
  */
 /** A group card with more than this many materials spans the whole row (MaterialBoard `.wide`). */
 export const WIDE_GROUP = 8;
-const isWide = (fam) => Boolean(fam.group && fam.items.length > WIDE_GROUP);
+export const isWide = (fam) => Boolean(fam.group && fam.items.length > WIDE_GROUP);
 
 export function inventorySections(groups, { label, catName, sectionName, isExp, needs = {}, versionLabel, isOpen }) {
   const toItem = (m) => ({ id: String(m.game_id), label: label(m.game_id), icon: m.icon, tier: m.tier, rarity: m.rarity ?? m.tier });
@@ -94,7 +94,7 @@ export function inventorySections(groups, { label, catName, sectionName, isExp, 
     if (isExp(cat)) {
       const list = Object.values(subCategories).flat().filter((m) => m?.value > 0).sort((a, b) => a.value - b.value)
         .map((m) => ({ ...toItem(m), value: m.value }));
-      if (list.length) out.push({ key: cat, label: catName(cat), exp: true, items: list, needKeys: [cat], sec, unused: !used([cat]) });
+      if (list.length) out.push({ key: cat, label: sec, exp: true, items: list, needKeys: [cat], sec, unused: !used([cat]) });
       return out;
     }
     Object.entries(subCategories).forEach(([sub, list]) => {
@@ -108,7 +108,7 @@ export function inventorySections(groups, { label, catName, sectionName, isExp, 
     });
     return out;
   };
-  const list = groups.map((g) => {
+  return groups.map((g) => {
     const sec = sectionName(g.category);
     // an EXP category is one card whatever its versions: it counts as its total value and its need
     // is keyed by the category (a card per version was keyed `cat@version` and read a need of 0)
@@ -131,12 +131,4 @@ export function inventorySections(groups, { label, catName, sectionName, isExp, 
       })),
     };
   }).filter((s) => s.families.length || s.folds.length);
-  // a card that takes a whole row (a group of more than WIDE_GROUP) keeps its own heading: merged,
-  // it pushed the small cards beside it onto a row of their own under a six-name heading
-  const lone = list.filter((s) => s.families.length === 1 && !s.folds.length && !isWide(s.families[0]));
-  if (lone.length < 2) return list;
-  const at = list.indexOf(lone[0]);
-  const merged = { key: lone.map((s) => s.key).join('+'), label: lone.map((s) => s.label).join(' · '), families: lone.flatMap((s) => s.families), folds: [] };
-  const rest = list.filter((s) => !lone.includes(s));
-  return [...rest.slice(0, at), merged, ...rest.slice(at)];
 }

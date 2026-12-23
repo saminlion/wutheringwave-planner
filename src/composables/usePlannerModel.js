@@ -108,14 +108,24 @@ export function usePlannerModel() {
   const inventoryStore = useInventoryStore();
   const gameStore = useGameStore();
   const userProfileStore = useUserProfileStore();
-  const { tUI, tMaterial, tCharacter, tWeapon } = useLocale();
+  const { locale, tUI, tMaterial, tCharacter, tWeapon } = useLocale();
   const history = usePlannerHistory();
 
   const fill = (key, vars = {}) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
+  // A tier line the sheet has no translation for yet: its key is an English code, so another language
+  // takes the words its materials share ("저주파수 / 중주파수 전투 기원 성핵" → "전투 기원 성핵"), or
+  // else the lowest tier's name
+  const lineName = (sub) => {
+    if (locale.value === 'en') return '';
+    const items = Object.values(byId.value).filter((m) => m.SubCategory === sub);
+    if (items.length < 2 || new Set(items.map((m) => m.tier)).size !== items.length) return '';
+    const names = items.sort((a, b) => (a.tier || 0) - (b.tier || 0)).map((m) => label(m.game_id));
+    return commonSuffix(names) || names[0];
+  };
   const plainName = (name) => {
     const key = `category.${name}`;
     const t = tUI(key);
-    return t !== key ? t : pretty(name);
+    return t !== key ? t : lineName(name) || pretty(name);
   };
   // A Category's name goes through sectionName (it may borrow its SubCategory's); anything else
   // (a SubCategory, an estimate line) is its own translation
@@ -301,12 +311,12 @@ export function usePlannerModel() {
   const goalState = (key) => perGoal.value[key] || null;
   const readyCount = computed(() => calcGoals.value.filter((g) => perGoal.value[g.key]?.ready).length);
   const totalEta = computed(() => etaOf(total.value.est));
-  /** Days / weeks (runs without stamina) of a board section: the head summary's parts, for its categories only. */
+  /** Days / weeks (runs without stamina) of a board section: the head summary's parts, for its category only. */
   const sectionEta = (sec) => {
     const est = total.value.est;
     const cards = sec.families.filter((f) => est.byCard[f.key]?.run);
-    if (!sec.cats || cards.length < 2) return []; // one card: it says the same itself
-    return etaOf({ totals: est.totalsOf(sec.cats), noRoute: [], bySub: {} });
+    if (cards.length < 2) return []; // one card: it says the same itself
+    return etaOf({ totals: est.totalsOf([sec.key]), noRoute: [], bySub: {} });
   };
 
   // shortages if the stock were `next`: the whole plan (focusKey null) or one goal after the goals above it
@@ -334,7 +344,7 @@ export function usePlannerModel() {
       if (onlyNeeded && !totalNeeds.value[cat]) return out;
       const list = Object.values(items || {}).filter((m) => m?.value > 0).sort((a, b) => a.value - b.value)
         .map((m) => ({ id: String(m.game_id), label: label(m.game_id), icon: m.icon, value: m.value, rarity: m.rarity ?? m.tier }));
-      if (list.length) out.push({ key: cat, label: catName(cat), exp: true, items: list, needKeys: [cat], sec });
+      if (list.length) out.push({ key: cat, label: sec, exp: true, items: list, needKeys: [cat], sec });
       return out;
     }
     const subs = {};
@@ -371,27 +381,12 @@ export function usePlannerModel() {
     }
     return pretty(cat);
   };
-  // One block per category in data order. Categories that come to a single card (credits, each EXP
-  // kind…) share one block where the first of them is, instead of a near-empty row each.
-  const sections = computed(() => {
-    const list = Object.entries(db.value).map(([cat, items]) => {
-      const label = sectionName(cat, items);
-      const families = familiesOf(cat, items, label, true);
-      return { key: cat, cats: [cat], label, kind: families.every((f) => f.single) ? 'singles' : 'families', families };
-    }).filter((s) => s.families.length);
-    const lone = list.filter((s) => s.families.length === 1);
-    if (lone.length < 2) return list;
-    const at = list.indexOf(lone[0]);
-    const merged = {
-      key: lone.map((s) => s.key).join('+'),
-      cats: lone.map((s) => s.key),
-      label: lone.map((s) => s.label).join(' · '),
-      kind: 'merged',
-      families: lone.flatMap((s) => s.families),
-    };
-    const rest = list.filter((s) => !lone.includes(s));
-    return [...rest.slice(0, at), merged, ...rest.slice(at)];
-  });
+  // One section per category, in data order: never two under one heading (the board puts small ones
+  // side by side, services/boardRows.js)
+  const sections = computed(() => Object.entries(db.value).map(([cat, items]) => {
+    const label = sectionName(cat, items);
+    return { key: cat, label, families: familiesOf(cat, items, label, true) };
+  }).filter((s) => s.families.length));
   const catalog = computed(() => Object.entries(db.value).flatMap(([cat, items]) => familiesOf(cat, items, sectionName(cat, items), false)));
 
   // who uses a family, with that goal's state for it (priority allocation)

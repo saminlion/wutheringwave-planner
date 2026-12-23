@@ -55,31 +55,37 @@
       </div>
     </section>
 
-    <p v-if="!layoutSections.length" class="muted board-empty">
+    <p v-if="!rows.length" class="muted board-empty">
       {{ ui.query ? tUI('planner.board.no_match') : focusGoal ? tUI('planner.board.goal_nothing') : tUI('planner.board.nothing') }}
     </p>
 
     <!-- seelie-style: the icon is the item. 64px tile on its rarity colour, owned count on the icon
          like the game bag, a status band under it, the goals that use it under the tiles. -->
-    <template v-for="sec in layoutSections" :key="sec.key">
-      <h3 v-if="sec.label" class="sec" :data-sec="sec.key" :class="{ unused: sec.key === 'unused' }"><span>{{ sec.label }}<span v-if="sec.key === 'unused'" class="muted"> · {{ tUI('planner.board.unused_note') }}</span></span>
-        <!-- the whole category's days, at the end of its line -->
-        <span v-if="etaOfSection(sec).length" class="sec-est"><span v-for="p in etaOfSection(sec)" :key="p.icon" :title="p.title"><Icon :name="p.icon" :size="13" />{{ p.text }}</span></span></h3>
+    <!-- every category has its own heading over its own cards; small ones stand side by side -->
+    <div v-for="row in rows" :key="row.key" class="sec-row" :class="{ strip: row.strip }" :style="row.strip ? { '--tracks': cols * trackSet } : null">
+    <section v-for="sec in row.secs" :key="sec.key" class="sec-box" :style="row.strip ? { gridColumn: `${sec.at * trackSet + 1} / ${sec.last ? -1 : `span ${sec.span * trackSet}`}` } : null">
+      <h3 class="sec" :data-sec="sec.key" :class="{ unused: sec.key === 'unused' }"><span>{{ sec.label }}<span v-if="sec.key === 'unused'" class="muted"> · {{ tUI('planner.board.unused_note') }}</span></span>
+        <!-- the whole category's days, beside its name -->
+        <span v-if="etaOfSection(sec).length" class="sec-est"><span v-for="p in etaOfSection(sec)" :key="p.icon" :title="p.title"><Icon :name="p.icon" :size="13" />{{ p.text }}</span></span>
+        <span v-else-if="plain && sec.families[0]?.exp" class="sec-est">{{ compactNum(m.expValueOf(m.inventory, sec.key)) }} EXP</span></h3>
       <template v-for="block in sec.blocks" :key="block.key">
       <!-- a version fold (Inventory): its cards follow it while it is open -->
       <button v-if="block.fold" class="fold" :aria-expanded="block.fold.open" :data-fold="block.fold.key" @click="$emit('fold', block.fold.key)">
         <b class="fold-name">{{ block.fold.label }}</b><span class="fold-count">{{ block.fold.count }}</span><Icon name="chevronRight" :size="16" class="fold-caret" />
       </button>
       <div v-else class="cards" :data-in="block.foldKey || null">
-        <article v-for="fam in block.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, full: headed(fam, block), group: fam.group, wide: fam.group && fam.items.length > WIDE_GROUP, two: fam.items.length > 4 && !(fam.group && fam.items.length > WIDE_GROUP), unused: !plain && fam.unused, editing: editor && editor.fam.key === fam.key }"
+        <article v-for="fam in block.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, full: !narrow(sec), group: fam.group, wide: isWide(fam), two: isTwo(fam), unused: !plain && fam.unused, editing: editor && editor.fam.key === fam.key }"
                  @click="openEditor(fam, fam.items[0].id)">
-          <div class="fam-body">
-            <div v-if="!sec.label" class="fam-cat">{{ fam.sec }}</div>
-            <div v-if="headed(fam, block) && !(plain && fam.label === sec.label)" class="fam-head">
-              <span class="fam-name" :title="fam.label">{{ fam.label }}</span>
-              <span v-if="plain && fam.exp" class="fam-exp">{{ compactNum(m.expValueOf(m.inventory, fam.key)) }} EXP</span>
-              <span v-if="!plain" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
+          <!-- the name over the tiles in every card, on a row of its own: the tiles of a row of cards
+               start level. A card named like its heading says what is needed there instead -->
+          <div class="fam-top">
+            <div v-if="!plain || named(fam, sec)" class="fam-head">
+              <span v-if="named(fam, sec)" class="fam-name" :title="fam.label">{{ fam.label }}</span>
+              <span v-else class="fam-need">{{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ needText(fam) }}</span>
+              <span v-if="!plain && !narrow(sec)" class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" /><template v-if="named(fam, sec) || s.famState(fam).cls !== 'bad'">{{ s.famState(fam).text }}</template><b v-if="s.famState(fam).num">{{ fam.exp ? `-${compactNum(s.expShortOf(fam))}` : s.famState(fam).num }}</b></span>
             </div>
+          </div>
+          <div class="fam-body">
             <div class="tiles">
               <button v-for="(it, i) in fam.items" :key="it.id" class="tile" :data-tile="it.id" :title="tileTitle(it)"
                       :class="{ dim: focusGoal && !fam.exp && !focusGoal.materials[it.id], bumped: bumped.has(it.id), changed: changed.has(it.id), covered: isResolved(it.id) }"
@@ -97,14 +103,9 @@
                 <span v-if="!fam.exp && !plain" class="band" :class="s.band(it.id).cls"><Icon v-if="s.band(it.id).icon" :name="s.band(it.id).icon" :size="s.band(it.id).icon === 'check' ? 14 : 12" :stroke="s.band(it.id).icon === 'check' ? 3 : 2.5" />{{ s.band(it.id).text }}</span>
               </button>
             </div>
-            <div v-if="!headed(fam, block)" class="single-name">{{ fam.label }}</div>
-            <div v-if="fam.exp && !fam.unused && !plain" class="exp-line">
-              {{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ compactNum(s.expNeed(fam)) }} EXP ·
-              <b :class="s.expShortOf(fam) ? 'bad' : 'ok'"><template v-if="s.expShortOf(fam)">-{{ compactNum(s.expShortOf(fam)) }}</template><Icon v-else name="check" :size="14" :stroke="3" /></b>
-            </div>
           </div>
-          <!-- second and third track of the card's subgrid (how long it takes, who uses it): the
-               same y for every card in the grid row -->
+          <!-- the last two rows of the card's subgrid (how long it takes, who uses it): the same y for
+               every card in the row -->
           <template v-if="!plain">
           <div class="fam-est" :class="s.estimateOf(fam)?.cls" :title="s.estimateOf(fam)?.full">
             <template v-if="s.estimateOf(fam)"><Icon :name="s.estimateOf(fam).icon" :size="13" /><b>{{ s.estimateOf(fam).short }}</b><span v-for="(p, i) in s.estimateOf(fam).rest" :key="i" class="fe-part"> · {{ p }}</span></template>
@@ -123,7 +124,8 @@
       </div>
       </template>
       <p v-if="sec.more" class="muted more">{{ m.fill('planner.board.more_matches', { n: sec.more }) }}</p>
-    </template>
+    </section>
+    </div>
 
     <div v-if="editor" class="ed-scrim" @click="closeEditor()"></div>
     <MaterialEditor v-if="editor" ref="editorRef" :key="editor.fam.key" :fam="editor.fam" :start-id="editor.startId" :pos="editorStyle" :plain="plain"
@@ -139,7 +141,8 @@ import { useMaterialStates } from '@/composables/useMaterialStates';
 import Icon from '@/components/common/Icon.vue';
 import { attrValue } from '@/utils/attrValue';
 import MaterialEditor from './MaterialEditor.vue';
-import { WIDE_GROUP } from '@/services/inventoryGroups';
+import { isWide } from '@/services/inventoryGroups';
+import { boardRows } from '@/services/boardRows';
 
 const props = defineProps({
   // the cards to show: the planner's (only what the goals need) unless a page passes its own
@@ -214,28 +217,50 @@ const unusedMatches = computed(() => {
   const used = new Set(m.sections.flatMap((sec) => sec.families.map((f) => f.key)));
   return m.catalog.filter((f) => !used.has(f.key) && matches(f, q)).map((f) => ({ ...f, unused: true }));
 });
-// all goals: one block per category; one goal: few cards, so one grid with the category on each card
-const layoutSections = computed(() => {
-  const secs = visibleSections.value;
-  const out = focusGoal.value ? (secs.length ? [{ key: 'one', label: null, families: secs.flatMap((sec) => sec.families) }] : []) : [...secs];
+// ── the rows ──
+// Card columns the board has room for: the same sums as the grids' auto-fill in planner.css (a card
+// column is two 147px tracks in the Planner, four 64px tile tracks in the Inventory, 12px gaps)
+const matsEl = ref(null);
+const cols = ref(3);
+const trackSet = computed(() => (plain.value ? 4 : 2));
+const isPhone = () => window.innerWidth <= 700;
+const measure = () => {
+  const width = matsEl.value?.clientWidth;
+  if (width) cols.value = !plain.value && isPhone() ? 1 : Math.max(1, Math.floor((width + 12) / (plain.value ? 304 : 318)));
+};
+let resize = null;
+onMounted(() => {
+  measure();
+  if (typeof ResizeObserver !== 'undefined') { resize = new ResizeObserver(measure); resize.observe(matsEl.value); }
+});
+onBeforeUnmount(() => resize?.disconnect());
+
+const isTwo = (fam) => fam.items.length > 4 && !isWide(fam);
+// several single materials and nothing wider: two to a card column
+const narrow = (sec) => !plain.value && sec.families.length > 1 && sec.families.every((f) => f.single);
+const columnsOf = (sec) => {
+  if (sec.key === 'unused' || sec.folds?.length || sec.families.some(isWide)) return Infinity;
+  if (narrow(sec)) return Math.ceil(sec.families.length / 2);
+  return sec.families.reduce((n, f) => n + (plain.value && isTwo(f) ? 2 : 1), 0);
+};
+const rows = computed(() => {
+  const out = [...visibleSections.value];
   const un = unusedMatches.value;
   if (un.length) out.push({ key: 'unused', label: m.fill('planner.board.unused', { n: un.length }), families: un.slice(0, UNUSED_MAX), more: Math.max(0, un.length - UNUSED_MAX) });
-  return out.map(withBlocks);
+  return boardRows(out.map(withBlocks), cols.value, columnsOf);
 });
 // (while searching the cards are only a part of the category, so its total would mislead)
 const etaOfSection = (sec) => (plain.value || focusGoal.value || ui.query.trim() || sec.key === 'unused' ? [] : m.sectionEta(sec));
-// a single material beside wider cards is a card like them (its name on top, a whole card column), so
-// the cards after it stay on the page's column lines and its tile starts level with theirs
-const headed = (fam, block) => !fam.single || plain.value || block.families.some((f) => !f.single);
-const allFams = computed(() => layoutSections.value.flatMap((sec) => sec.blocks.flatMap((b) => b.families || [])));
+// a card named like the heading over it (coins, an EXP kind) doesn't say it twice
+const named = (fam, sec) => fam.label !== sec.label || !(plain.value || (sec.families.length === 1 && (fam.single || fam.exp)));
+const needText = (fam) => (fam.exp ? `${compactNum(s.expNeed(fam))} EXP` : compactNum((focusGoal.value ? focusGoal.value.materials : m.totalNeeds)[fam.items[0].id] || 0));
+const allFams = computed(() => rows.value.flatMap((row) => row.secs.flatMap((sec) => sec.blocks.flatMap((b) => b.families || []))));
 
 // ── the editor: covers the cards, with the clicked tier's box level with the clicked tile ──
-const matsEl = ref(null);
 const editorRef = ref(null);
 const editor = ref(null); // { fam, startId, lastId }
 const editorPos = reactive({ top: 0, left: 0, width: 760, ready: false });
 const editorStyle = computed(() => ({ top: `${editorPos.top}px`, left: `${editorPos.left}px`, width: `${editorPos.width}px`, visibility: editorPos.ready ? 'visible' : 'hidden' }));
-const isPhone = () => window.innerWidth <= 700;
 // where the editor stands and how wide it is. The Inventory's has one box a row, so it takes two card
 // columns, from the column line of the clicked tile (the last column: ending on the page's edge)
 const editorSpan = (key, id) => {
@@ -243,12 +268,13 @@ const editorSpan = (key, id) => {
   const card = plain.value && matsEl.value?.querySelector(`[data-fam="${attrValue(key)}"]`);
   const tile = card && card.querySelector(`.tile[data-tile="${attrValue(id)}"]`);
   if (!tile) return full;
-  const style = getComputedStyle(card.parentElement);
+  const grid = card.closest('.sec-row.strip') || card.parentElement; // (a strip's cards have no tracks of their own)
+  const style = getComputedStyle(grid);
   const tracks = style.gridTemplateColumns.split(' ').map(parseFloat);
   const pitch = 4 * (tracks[0] + parseFloat(style.columnGap));
   const columns = Math.floor(tracks.length / 4);
   if (!(pitch > 0) || columns < 3) return full;
-  const at = Math.floor((tile.getBoundingClientRect().left - card.parentElement.getBoundingClientRect().left + 1) / pitch);
+  const at = Math.floor((tile.getBoundingClientRect().left - grid.getBoundingClientRect().left + 1) / pitch);
   return { left: Math.min(at, columns - 2) * pitch, width: 2 * pitch - parseFloat(style.columnGap) };
 };
 const placeEditor = (key, id) => {

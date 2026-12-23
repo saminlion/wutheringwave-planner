@@ -335,7 +335,7 @@
     "planner.est.total_runs": "{n} runs in total",
     "planner.est.runs": "{n} runs",
     "planner.est.stamina": "{n} stamina",
-    "planner.card.noroute": "No farming route",
+    "planner.card.noroute": "No route",
     "planner.card.noroute.field": "Field pickup",
     "planner.card.noroute.event": "Events only",
     "planner.card.noroute.shop": "Shop",

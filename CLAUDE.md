@@ -497,8 +497,8 @@ When a sheet renames a type, update the config value to match.
   Cards come from `inventorySections()`: a tiered SubCategory = one
   card, an EXP category = one card (never split by version: it counts as its total value), the other
   materials of a SubCategory = one card of all of them (`group`, the whole row when it holds more
-  than 8 — `WIDE_GROUP`), one material = a single card; categories of one small card share a block
-  like the planner's (a whole-row group keeps its own heading).
+  than 8 — `WIDE_GROUP`), one material = a single card. Every category has its own heading; small
+  ones stand side by side as on the Planner (an EXP kind's owned total is beside its name).
 - It folds by **version inside a category**: the Materials tab's optional `Version`
   column (`Verison` typo accepted) syncs to `material.version`, a display-only field — characters
   pick materials through their own sheet columns, never through it. `groupInventory()`
@@ -748,12 +748,12 @@ Returns one `reactive({...})` (read `m.total`, not `m.total.value`):
   reserved), so a goal is `ready` only if it can be completed without taking from a goal above
   it. Its `eta` (days / runs / weeks / no-route / blocked stage) is the estimator run on its own
   shortage.
-- `sections` — one block per Category in data order. A SubCategory with several items of
+- `sections` — one section per Category in data order, **never two under one heading**. A SubCategory with several items of
   different tiers is a **tiered family** (one card, all tiers, T-chip from the data tier); other
-  materials are single cards; an EXP category (items with `value > 0`) is one card. Categories that
-  come to one card each (credits, each EXP kind…) share one block where the first of them is,
-  headed with their names joined. A heading is `category.<Category>`, else the translation of its
-  only SubCategory (WW `weekly` → `category.weeklyboss`), else the key.
+  materials are single cards; an EXP category (items with `value > 0`) is one card. A heading is `category.<Category>`, else the translation of its
+  only SubCategory (WW `weekly` → `category.weeklyboss`), else the key. A tier line the sheet has no
+  translation for is named, outside English, after the words its materials share (`warborn` → "전투 기원
+  성핵"), else its lowest tier (`lineName`); a sheet translation always wins.
 - `total.est.byCard` / `perGoal[key].est.byCard` — the farming time of each card (key = the card's
   key: `<Category>::<SubCategory>`, the EXP category, a single material's id); `sectionEta(sec)` — a
   heading's total, only when two or more of its cards have one.
@@ -768,13 +768,22 @@ red `-N` short (the engine's shortage, shortened like `-9.38M`), sky `⇈N` cove
 breakdown, green ✓ enough, grey — not needed. Under the tiles, the goals that use the card: a red
 ring = still short for that goal, faded = enough. Between them **how long the card takes to farm**
 (`.fam-est`, `estimateOf`: `~6 days · 34 runs · 1,360 stamina`, weeks for a weekly boss, "no route",
-or why not at this stage; nothing when nothing is short), and at the right end of the heading the
-category's total — hidden while searching or with one goal selected. The three parts of a card sit on
-subgrid rows, so they are level across a row of cards. A tile with a number waiting for Save shows
+or why not at this stage; nothing when nothing is short), and beside the heading's name the
+category's total — hidden while searching or with one goal selected. The four parts of a card (name ·
+tiles · time · goals) sit on subgrid rows, so they are level across a row of cards. A tile with a number waiting for Save shows
 it in gold on the icon (`→70`); its band stays the saved state's. **No inputs on the board** (they shrank icons and
-text); a click opens the editor. Card columns come in pairs so rows end on the board's right edge; a
-single material sharing a block with wider cards takes a whole card column too (`full`), or every
-card after it would sit off the page's column lines.
+text); a click opens the editor.
+
+**A category = its own heading over its own cards**, in every view (all goals, short only, one goal,
+search, Inventory). Small ones used to be merged under a joined heading ("coins · boss · ascension ·
+EXP"), which mixed unrelated materials and still named categories "short only" had emptied
+(2026-12-23). `boardRows()` (`src/services/boardRows.js`) saves the space instead: a category that needs
+less than a whole row stands **side by side** with others (`.sec-row.strip`, first row with room), each
+on the board's card-column lines; `cols` is measured with the same sums as the CSS auto-fill. A card
+column is two tracks: several single materials go two to a column (`narrow`), any other card takes a
+whole one (`full`). The name is over the tiles in every card; a card named like its heading (coins, EXP)
+says what is needed there instead. `tests/components/material-categories.test.js` reads every game's
+Planner and Inventory heading by heading (it fails on the merged version); `tests/services/boardRows.test.js`.
 
 ### The editor (one card)
 
@@ -1374,6 +1383,14 @@ keeps the first row's key and stores later ones as `<key>_<game_id>`, with a `ke
 than one row` warning in the sync log — except when both rows are unreleased placeholders (`unknown`
 in type/element/weapon), which share a stand-in name on purpose. The app keys by game_id, so nothing else changes; a `key`
 column in the sheet still wins. Tested in `tests/services/uniqueKey.test.js`.
+
+### A category is named as in another game
+`useLocale` merges the base texts, the current game's own `ui`, and from the **other** games only their
+`game.*` keys (header names and icons). It used to merge every game's whole `ui`, so a name the current
+game has no translation for came from another one (Silver Palace's `category.ascension` read WW's "채집
+재료", the same as its gathering heading; fixed 2026-12-23). A name still in English has no translation
+in the sheet. `tests/components/material-categories.test.js` checks it with the real `useLocale` — don't
+mock it there; the mock is what hid this.
 
 ### An event's description stops mid-sentence, or a locale file has sentences as keys
 The cell was typed with line breaks. The sync used to split the CSV into lines before reading the

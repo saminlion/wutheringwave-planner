@@ -199,39 +199,48 @@
 .pl .pick { padding: 1px 6px; border-radius: 4px; background: var(--ui-band); font-size: 12px; font-weight: 700; }
 .pl .open-btn { margin-left: auto; height: 32px; padding: 0 14px; border-radius: 8px; background: var(--ui-accent-fill); color: var(--ui-accent-ink); font-weight: 700; }
 
-/* section = heading outside the cards + a rule to the right */
-.pl .sec { display: flex; align-items: center; gap: 12px; margin: 26px 0 10px; font-size: 15px; font-weight: 700; color: var(--ui-text); }
+/* a category = its heading (with a rule to the right) over its own cards. Small ones share a row side by
+   side (services/boardRows.js), each on the board's column lines; the last runs on to the right edge.
+   The row's lines — heading, names, tiles, farming time, users — are level across its categories. */
+.pl .sec-row { margin-top: 26px; }
+.pl .sec-row.strip { display: grid; gap: 0 12px; grid-template-columns: repeat(var(--tracks), minmax(0, 1fr)); }
+.pl .strip .sec-box { display: grid; grid-row: span 5; grid-template: subgrid / subgrid; align-content: start; min-width: 0; }
+.pl .strip .sec { grid-column: 1 / -1; }
+.pl .strip .cards { grid-column: 1 / -1; grid-row: span 4; grid-template: subgrid / subgrid; margin-bottom: 0; }
+.pl .strip .fam { margin-bottom: 0; }
+.pl .sec { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--ui-text); }
 .pl .sec::after { content: ""; flex: 1; height: 1px; background: var(--ui-line); }
 .pl .sec > span:first-child { min-width: 0; }
-.pl .sec-est { order: 1; display: inline-flex; flex: none; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+/* beside its own name, not at the far end of the rule: there it stood against the next category's name */
+.pl .sec-est { display: inline-flex; flex: none; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
 .pl .sec-est > span { display: inline-flex; align-items: center; gap: 4px; }
 .pl .sec-est .ic { color: var(--ui-muted); }
-.pl .legend + .sec, .pl .focus-bar + .sec, .pl .plan-panel + .sec { margin-top: 18px; }
+.pl .legend + .sec-row, .pl .focus-bar + .sec-row, .pl .plan-panel + .sec-row { margin-top: 18px; }
 .pl .sec.unused { color: var(--ui-text-2); }
 .pl .more { margin: 8px 0 0; font-size: 13px; }
-/* each card spans three rows of the cards grid (body · farming time · users) and uses them as its own
+/* each card spans four rows of the cards grid (name · tiles · farming time · users) and uses them as its own
    rows, so those lines start at the same y in every card of a grid row and the cards end on the same
    edge. The rows have no gap of their own — a row of cards with nothing to farm must not keep an empty
    one — so the space under a card is its margin. */
-/* columns come in pairs, so a row of cards (two each) always ends on the board's right edge */
-.pl .cards { display: grid; gap: 0 12px; margin-bottom: -12px; grid-template-columns: repeat(auto-fill, minmax(147px, 1fr) minmax(147px, 1fr)); grid-auto-rows: auto; }
-.pl .focus-bar ~ .cards { margin-top: 12px; }
-.pl .fam { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; min-width: 0; margin-bottom: 12px; padding: 12px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 12px; cursor: pointer; }
-.pl .fam:not(.single), .pl .fam.full { grid-column: span 2; }
-.pl .fam.unused .fam-name, .pl .fam.unused .single-name { color: var(--ui-text-2); }
+/* columns come in pairs, so a row of cards (two each) always ends on the board's right edge (never wider
+   than half a board narrower than one pair) */
+.pl .cards { display: grid; gap: 0 12px; margin-bottom: -12px; grid-template-columns: repeat(auto-fill, minmax(min(147px, 50% - 6px), 1fr) minmax(min(147px, 50% - 6px), 1fr)); grid-auto-rows: auto; }
+.pl .fam { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; min-width: 0; margin-bottom: 12px; padding: 12px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 12px; cursor: pointer; }
+.pl .fam.full { grid-column: span 2; }
+.pl .fam.unused .fam-name { color: var(--ui-text-2); }
 .pl .fam:hover { border-color: var(--ui-line-2); }
 .pl .fam.editing { border-color: var(--ui-accent); }
-.pl .fam-body { min-width: 0; }
-.pl .fam-cat { margin: -2px 0 6px; font-size: 12px; color: var(--ui-muted); }
-.pl .fam-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 0 10px; }
+.pl .fam-top, .pl .fam-body { min-width: 0; }
+.pl .fam-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 0 0 10px; line-height: 20px; }
 .pl .fam-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl .mats:not(.plain) .fam-name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: normal; }
+.pl .fam-need { font-size: 13px; color: var(--ui-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl .fam-state { display: inline-flex; align-items: center; font-size: 13px; white-space: nowrap; color: var(--ui-muted); }
 .pl .fam-state .ic { margin-right: 3px; }
 .pl .fam-state b { margin-left: .3em; }
 .pl .fam-state.bad b { color: var(--ui-bad); font-weight: 700; }
 .pl .fam-state.ok { color: var(--ui-ok); font-weight: 600; }
 .pl .fam-state.craft { color: var(--ui-craft); font-weight: 600; }
-.pl .single-name { margin-top: 8px; font-size: 13px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* tile = the item: 64px icon on its rarity colour, owned count on the icon, status band under it */
 .pl .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -266,8 +275,9 @@
 /* the goals using a material: short = full colour + red ring; enough = faded, thin neutral ring */
 .pl .users-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 6px; width: 100%; padding: 8px 0 0; line-height: 24px; border-top: 1px solid var(--ui-line); font-size: 13px; }
 .pl .fam > .users-bar { margin-top: 10px; align-self: start; }
-/* how long the card takes: days first, then the runs and stamina behind them */
-.pl .fam-est { display: flex; align-items: center; min-width: 0; font-size: 13px; line-height: 20px; white-space: nowrap; overflow: hidden; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+/* how long the card takes: days first, then the runs and stamina behind them — a part that doesn't fit
+   wraps out of sight whole instead of being cut mid-word (the tooltip and the editor say it all) */
+.pl .fam-est { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; max-height: 20px; font-size: 13px; line-height: 20px; white-space: nowrap; overflow: hidden; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
 .pl .fam-est:not(:empty) { margin-top: 8px; }
 .pl .fam-est .ic { flex: none; margin-right: 5px; color: var(--ui-muted); }
 .pl .fam-est b { font-weight: 700; color: var(--ui-text); }
@@ -294,14 +304,18 @@
 .pl .mats.plain .cards { gap: 20px 12px; margin-bottom: 0; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr) minmax(64px, 1fr) minmax(64px, 1fr) minmax(64px, 1fr)); }
 .pl .mats.plain .fam { grid-column: span 4; grid-row: auto; margin-bottom: 0; grid-template-columns: subgrid; grid-template-rows: none; align-content: start; padding: 0; background: none; border: 0; border-radius: 0; }
 .pl .mats.plain .fam.wide { grid-column: 1 / -1; }
-.pl .mats.plain .fam-body, .pl .mats.plain .tiles { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.pl .mats.plain .fam-top, .pl .mats.plain .fam-body, .pl .mats.plain .tiles { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.pl .mats.plain .strip .sec-box { grid-row: span 3; }
+.pl .mats.plain .strip .cards { grid-row: span 2; grid-template: subgrid / subgrid; }
+.pl .mats.plain .strip .fam { grid-row: span 2; grid-template-rows: subgrid; }
 .pl .mats.plain .tiles { gap: 12px; }
 .pl .mats.plain .fam-head { grid-column: 1 / -1; justify-content: flex-start; padding-bottom: 8px; line-height: 20px; }
 .pl .fam-exp { font-size: 13px; color: var(--ui-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl .mats.plain .tile { width: auto; min-width: 0; }
 .pl .mats.plain .tile .art { width: 100%; height: auto; aspect-ratio: 1; }
 .pl .mats.plain .tile .art img { position: absolute; inset: 0; } /* a tall icon must not stretch its tile */
-.pl .mats.plain > .sec:first-child { margin-top: 0; min-height: 36px; } /* the first heading stands where every page's first heading does */
+.pl .mats.plain > .sec-row:first-child { margin-top: 0; }
+.pl .mats.plain > .sec-row:first-child .sec { min-height: 36px; } /* the first heading stands where every page's first heading does */
 /* a version fold inside a category: a line of text on the same left edge (its cards follow it while open) */
 .pl .fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; margin: 0; padding: 0; text-align: left; color: var(--ui-text-2); }
 .pl .fold:hover { color: var(--ui-text); }

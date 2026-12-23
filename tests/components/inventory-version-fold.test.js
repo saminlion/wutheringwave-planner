@@ -234,7 +234,6 @@ describe('Inventory — real WW data', () => {
     for (const fam of w.findAll('.fam')) {
       const label = fam.attributes('data-fam');
       expect(fam.classes('full'), label).toBe(true); // a single material too, or it shifts the ones after it
-      expect(fam.find('.single-name').exists(), label).toBe(false);
     }
     // a section's only card doesn't repeat the section's name
     const boss = w.findAll('.fam.wide').find((f) => f.attributes('data-fam').startsWith('boss::'));
@@ -270,13 +269,16 @@ describe('Inventory — real WW data', () => {
   it('a big group of untiered materials is one card across the row, not one card each', async () => {
     const w = await open();
     const bossCount = Object.values(wwMaterials.boss || {}).length;
+    const byCategory = Object.fromEntries(Object.entries(wwMaterials).flatMap(([cat, items]) => Object.values(items).map((x) => [String(x.game_id), cat])));
     const bossCard = w.findAll('.fam.group').find((f) => f.findAll('.tile').length === bossCount);
     expect(bossCard).toBeTruthy();
     expect(bossCard.classes()).toContain('wide');
-    // a card across the row keeps its own heading: merged with the lone small cards, the credit
-    // card sat alone on its row under a six-name heading
+    // one category, one heading: never the names of several joined
     const heading = bossCard.element.closest('.cards').previousElementSibling;
     expect(heading.matches('h3.sec')).toBe(true);
-    expect(heading.textContent).not.toMatch(/·/);
+    w.findAll('.sec-box').forEach((box) => {
+      const key = box.find('h3.sec').attributes('data-sec');
+      box.findAll('.tile').forEach((t) => expect(byCategory[t.attributes('data-tile')], key).toBe(key));
+    });
   });
 });

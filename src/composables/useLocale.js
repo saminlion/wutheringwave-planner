@@ -65,18 +65,19 @@ export function useLocale() {
     }
   });
 
-  // 현재 번역 (base + 모든 게임 ui 병합 + 현재 게임 전체)
+  // 현재 번역 (base + 모든 게임의 이름·아이콘 + 현재 게임 전체)
   const currentTranslations = computed(() => {
     const base = baseTranslationsCache.value[currentLocale.value] || {};
     const gameId = currentGameId.value;
     const gameCacheKey = gameId ? `${gameId}_${currentLocale.value}` : null;
     const game = gameCacheKey ? (gameTranslationsCache.value[gameCacheKey] || {}) : {};
 
-    // 모든 게임의 ui 섹션 병합 (game.name.*, game.icon.* 등이 어느 게임 선택 중에도 표시되도록)
+    // 다른 게임에서는 헤더·설정에 쓰는 game.* (이름, 아이콘)만 가져온다. ui 전체를 합치면 현재 게임에
+    // 번역이 없는 이름이 다른 게임 것으로 나온다 (실버 팰리스의 category.ascension → WW의 "채집 재료")
     const allGameUi = {};
     for (const [cacheKey, gameData] of Object.entries(gameTranslationsCache.value)) {
       if (cacheKey.endsWith(`_${currentLocale.value}`)) {
-        Object.assign(allGameUi, gameData.ui || {});
+        Object.entries(gameData.ui || {}).forEach(([key, text]) => { if (key.startsWith('game.')) allGameUi[key] = text; });
       }
     }
 
