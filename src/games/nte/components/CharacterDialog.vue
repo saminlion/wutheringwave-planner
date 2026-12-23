@@ -75,57 +75,8 @@
 
                 <!-- Skills Tab -->
                 <div v-if="currentTab === 'skills'">
-                    <!-- Active Skills -->
-                    <div class="subsection-title">Active Skills</div>
-                    <div v-for="(skill, index) in activeSkills" :key="'active-' + index" class="skill-row">
-                        <div class="skill-badge" :class="'badge-active-' + index">{{ index + 1 }}</div>
-                        <span class="skill-name">{{ skill.label }}</span>
-                        <div class="skill-controls">
-                            <select
-                                class="skill-select"
-                                :value="getActiveValue(skill, 'current')"
-                                @change="onActiveSkillChange(skill, 'current', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in MAX_ACTIVE_LEVEL" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                            <span class="skill-arrow">→</span>
-                            <select
-                                class="skill-select"
-                                :value="getActiveValue(skill, 'target')"
-                                @change="onActiveSkillChange(skill, 'target', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in MAX_ACTIVE_LEVEL" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Passive Skills (0 = locked, 1 = unlocked) -->
-                    <div class="subsection-title">Passive Skills</div>
-                    <div v-for="(skill, index) in passiveSkills" :key="'passive-' + index" class="skill-row">
-                        <div class="skill-badge badge-passive">P{{ index + 1 }}</div>
-                        <span class="skill-name">{{ skill.label }}</span>
-                        <div class="skill-controls">
-                            <select
-                                class="skill-select"
-                                :value="getPassiveValue(skill, 'current')"
-                                @change="onPassiveSkillChange(skill, 'current', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in getPassiveLevels(skill)" :key="lvl" :value="lvl">
-                                    {{ lvl === 0 ? 'Locked' : 'Unlocked' }}
-                                </option>
-                            </select>
-                            <span class="skill-arrow">→</span>
-                            <select
-                                class="skill-select"
-                                :value="getPassiveValue(skill, 'target')"
-                                @change="onPassiveSkillChange(skill, 'target', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in getPassiveLevels(skill)" :key="lvl" :value="lvl">
-                                    {{ lvl === 0 ? 'Locked' : 'Unlocked' }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
+                    <!-- The four skills; the two passives sit under the support skill, as in the game -->
+                    <SkillTable :groups="skillGroups" @change="onSkillChange" />
 
                     <div v-if="hasSkillMaterials" class="materials-section">
                         <div class="materials-title">Required Materials</div>
@@ -154,6 +105,8 @@ import { useLocale } from '@/composables/useLocale';
 import { calculateLevelMaterials, calculateSkillMaterials, calculatePassiveMaterials } from '@/services/materialHelper/character';
 import { getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
+import SkillTable from '@/components/common/SkillTable.vue';
+import { useSkillTable } from '@/composables/useSkillTable';
 
 const { tCharacter, tMaterial } = useLocale();
 
@@ -218,6 +171,13 @@ const updateCharacter = () => emit('updateCharacter');
 
 // Highest level the active-skill selects offer.
 const MAX_ACTIVE_LEVEL = 10;
+
+const { skillGroups, onSkillChange } = useSkillTable(props, {
+    gameId: 'nte',
+    maxActive: MAX_ACTIVE_LEVEL,
+    title: { key: 'skill.nte.group', fallback: 'Abilities' },
+    onChange: updateCharacter,
+});
 
 // Every target to the highest option its select offers; current values are left alone.
 const setAllMax = () => {
@@ -316,33 +276,6 @@ const onLevelChange = (type, value) => {
     updateCharacter();
 };
 
-const onActiveSkillChange = (skill, type, value) => {
-    const currentKey = `${skill.model_value}_current_level`;
-    const targetKey = `${skill.model_value}_target_level`;
-
-    if (type === 'current') {
-        props.settings.activeSkills[currentKey] = value;
-        if (value > props.settings.activeSkills[targetKey]) props.settings.activeSkills[targetKey] = value;
-    } else {
-        props.settings.activeSkills[targetKey] = value;
-        if (value < props.settings.activeSkills[currentKey]) props.settings.activeSkills[currentKey] = value;
-    }
-    updateCharacter();
-};
-
-const onPassiveSkillChange = (skill, type, value) => {
-    const currentKey = `${skill.model_value}_current_level`;
-    const targetKey = `${skill.model_value}_target_level`;
-
-    if (type === 'current') {
-        props.settings.passiveSkills[currentKey] = value;
-        if (value > props.settings.passiveSkills[targetKey]) props.settings.passiveSkills[targetKey] = value;
-    } else {
-        props.settings.passiveSkills[targetKey] = value;
-        if (value < props.settings.passiveSkills[currentKey]) props.settings.passiveSkills[currentKey] = value;
-    }
-    updateCharacter();
-};
 </script>
 
 <style scoped>
@@ -363,6 +296,7 @@ const onPassiveSkillChange = (skill, type, value) => {
     background: var(--bg-primary, #fff);
     border-radius: 12px;
     width: 600px;
+    max-width: calc(100vw - 16px);
     max-height: 85vh;
     overflow: hidden;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
@@ -449,14 +383,6 @@ const onPassiveSkillChange = (skill, type, value) => {
     border-radius: 4px;
 }
 
-.subsection-title {
-    color: var(--text-secondary, #666);
-    font-size: 12px;
-    margin: 16px 0 8px 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--border-color, #ddd);
-}
-
 .level-section {
     display: flex;
     align-items: center;
@@ -496,69 +422,11 @@ const onPassiveSkillChange = (skill, type, value) => {
     font-weight: bold;
 }
 
-.skill-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border-color, #eee);
-}
-
-.skill-badge {
-    width: 28px;
-    height: 24px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 11px;
-    font-weight: bold;
-    flex-shrink: 0;
-}
-
 /* NTE active skill colors match element palette */
-.badge-active-0 { background: #E04778; } /* incantation */
-.badge-active-1 { background: #38C297; } /* anima */
-.badge-active-2 { background: #6A71F4; } /* psyche */
-.badge-active-3 { background: #DDCB68; color: #333; } /* lakshana */
-.badge-passive  { background: #A36EDB; }
-
-.skill-name {
-    flex: 1;
-    font-size: 13px;
-    color: var(--text-primary, #333);
-}
-
-.skill-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.skill-select {
-    padding: 6px 12px;
-    font-size: 14px;
-    font-weight: bold;
-    border: 1px solid var(--border-color, #ccc);
-    border-radius: 4px;
-    background: var(--bg-secondary, #f5f5f5);
-    color: var(--text-primary, #333);
-    cursor: pointer;
-    min-width: 60px;
-    text-align: center;
-}
-
-.skill-select:focus {
-    outline: none;
-    border-color: var(--accent-color, #4a90e2);
-}
-
-.skill-arrow {
-    color: var(--accent-color, #4a90e2);
-    font-size: 14px;
-    font-weight: bold;
-}
+ /* incantation */
+ /* anima */
+ /* psyche */
+ /* lakshana */
 
 .materials-section {
     margin-top: 20px;

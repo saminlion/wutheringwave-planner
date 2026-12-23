@@ -84,55 +84,8 @@
 
                 <!-- Skills Tab -->
                 <div v-if="currentTab === 'skills'">
-                    <!-- Methods: Lv1 → Lv10, all four share one cost table -->
-                    <div class="subsection-title">Methods (Lv1 → Lv10)</div>
-                    <div v-for="(skill, index) in activeSkills" :key="'active-' + index" class="skill-row">
-                        <div class="skill-badge" :class="'badge-' + index">{{ index + 1 }}</div>
-                        <span class="skill-name">{{ skill.label }}</span>
-                        <div class="skill-controls">
-                            <select
-                                class="skill-select"
-                                :value="getActiveValue(skill, 'current')"
-                                @change="onActiveSkillChange(skill, 'current', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in MAX_ACTIVE_LEVEL" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                            <span class="skill-arrow">→</span>
-                            <select
-                                class="skill-select"
-                                :value="getActiveValue(skill, 'target')"
-                                @change="onActiveSkillChange(skill, 'target', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in MAX_ACTIVE_LEVEL" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- One-time unlocks: 0 = locked, 1 = unlocked. No level range. -->
-                    <div class="subsection-title">Passive &amp; Stat Nodes (one-time)</div>
-                    <div v-for="(skill, index) in passiveSkills" :key="'passive-' + index" class="skill-row">
-                        <div class="skill-badge badge-unlock">U</div>
-                        <span class="skill-name">{{ skill.label }}</span>
-                        <div class="skill-controls">
-                            <label class="unlock-toggle">
-                                <input
-                                    type="checkbox"
-                                    :checked="getPassiveValue(skill, 'current') > 0"
-                                    @change="onUnlockToggle(skill, 'current', $event.target.checked)"
-                                />
-                                <span>Owned</span>
-                            </label>
-                            <span class="skill-arrow">→</span>
-                            <label class="unlock-toggle">
-                                <input
-                                    type="checkbox"
-                                    :checked="getPassiveValue(skill, 'target') > 0"
-                                    @change="onUnlockToggle(skill, 'target', $event.target.checked)"
-                                />
-                                <span>Want</span>
-                            </label>
-                        </div>
-                    </div>
+                    <!-- One row per skill, left to right as in the game; the stat nodes stacked above it on the same row -->
+                    <SkillTable :groups="skillGroups" @change="onSkillChange" />
 
                     <!-- Skill Materials Display -->
                     <div v-if="hasSkillMaterials" class="materials-section">
@@ -160,16 +113,18 @@
 /**
  * Silver Palace character dialog (based on the DNA dialog).
  *
- * Level (Insight) + four Methods levelled 1 → 10, then the passive and the
- * twelve stat nodes. Those thirteen are one-time unlocks, so they render as
- * Owned/Want checkboxes that write 0/1 into the current_level/target_level
- * fields the progression engine reads (costs.character.passive[model_value]).
+ * Level (Insight) + four Methods levelled 1 → 10, the passive and twelve stat nodes. The skills
+ * tab draws them like the game's tree: one row per column, its level and "how many of the nodes
+ * above it are unlocked" (config `nodeChain`). The passive and the nodes are one-time unlocks
+ * stored as 0/1 in passiveSkills (costs.character.passive[model_value]).
  */
 import { ref, computed } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { calculateLevelMaterials, calculateSkillMaterials, calculatePassiveMaterials } from '@/services/materialHelper/character';
 import { getMaterialFieldById, getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
+import SkillTable from '@/components/common/SkillTable.vue';
+import { useSkillTable } from '@/composables/useSkillTable';
 
 const { tCharacter, tMaterial } = useLocale();
 
@@ -246,7 +201,7 @@ const updateCharacter = () => emit('updateCharacter');
 
 // Highest level the Method selects offer (options 1..MAX_ACTIVE_LEVEL) — costs.character.skill ends at 10
 const MAX_ACTIVE_LEVEL = 10;
-// Value a checked unlock box writes; unchecked writes 0
+// Value an unlocked passive / stat node holds (locked = 0)
 const UNLOCKED = 1;
 
 const getActiveValue = (skill, type) => {
@@ -290,53 +245,12 @@ const onLevelChange = (type, value) => {
     updateCharacter();
 };
 
-const onActiveSkillChange = (skill, type, value) => {
-    const currentKey = `${skill.model_value}_current_level`;
-    const targetKey = `${skill.model_value}_target_level`;
-
-    if (type === 'current') {
-        props.settings.activeSkills[currentKey] = value;
-        if (value > props.settings.activeSkills[targetKey]) {
-            props.settings.activeSkills[targetKey] = value;
-        }
-    } else {
-        props.settings.activeSkills[targetKey] = value;
-        if (value < props.settings.activeSkills[currentKey]) {
-            props.settings.activeSkills[currentKey] = value;
-        }
-    }
-
-    updateCharacter();
-};
-
-/**
- * Unlocks are binary. Checking "Owned" implies the goal is met, so it drags
- * "Want" along; unchecking "Want" drags "Owned" down for the same reason the
- * level selects clamp each other.
- */
-const onUnlockToggle = (skill, type, checked) => {
-    const currentKey = `${skill.model_value}_current_level`;
-    const targetKey = `${skill.model_value}_target_level`;
-    const value = checked ? UNLOCKED : 0;
-
-    if (!props.settings.passiveSkills) {
-        props.settings.passiveSkills = {};
-    }
-
-    if (type === 'current') {
-        props.settings.passiveSkills[currentKey] = value;
-        if (value > (props.settings.passiveSkills[targetKey] ?? 0)) {
-            props.settings.passiveSkills[targetKey] = value;
-        }
-    } else {
-        props.settings.passiveSkills[targetKey] = value;
-        if (value < (props.settings.passiveSkills[currentKey] ?? 0)) {
-            props.settings.passiveSkills[currentKey] = value;
-        }
-    }
-
-    updateCharacter();
-};
+const { skillGroups, onSkillChange } = useSkillTable(props, {
+    gameId: 'silverpalace',
+    maxActive: MAX_ACTIVE_LEVEL,
+    title: { key: 'skilltable.group.tree', fallback: 'Skills · left to right as in game' },
+    onChange: updateCharacter,
+});
 
 /**
  * Every target to the highest value its control offers; currents are left
@@ -420,6 +334,7 @@ const completeSkills = () => {
     background: var(--bg-primary, #fff);
     border-radius: 12px;
     width: 600px;
+    max-width: calc(100vw - 16px);
     max-height: 85vh;
     overflow: hidden;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
@@ -516,14 +431,6 @@ const completeSkills = () => {
     border-radius: 4px;
 }
 
-.subsection-title {
-    color: var(--text-secondary, #666);
-    font-size: 12px;
-    margin: 16px 0 8px 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--border-color, #ddd);
-}
-
 /* Level Section */
 .level-section {
     display: flex;
@@ -598,82 +505,8 @@ const completeSkills = () => {
 }
 
 /* Skill Row */
-.skill-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border-color, #eee);
-}
-
-.skill-badge {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 12px;
-    font-weight: bold;
-    flex-shrink: 0;
-}
-
-.badge-0 { background: #e74c3c; }
-.badge-1 { background: #3498db; }
-.badge-2 { background: #2ecc71; }
-.badge-unlock { background: #9b59b6; }
-
-.skill-name {
-    flex: 1;
-    font-size: 13px;
-    color: var(--text-primary, #333);
-}
-
-.skill-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.skill-select {
-    padding: 6px 12px;
-    font-size: 14px;
-    font-weight: bold;
-    border: 1px solid var(--border-color, #ccc);
-    border-radius: 4px;
-    background: var(--bg-secondary, #f5f5f5);
-    color: var(--text-primary, #333);
-    cursor: pointer;
-    min-width: 60px;
-    text-align: center;
-}
-
-.skill-select:focus {
-    outline: none;
-    border-color: var(--accent-color, #4a90e2);
-}
-
-.skill-arrow {
-    color: var(--accent-color, #4a90e2);
-    font-size: 14px;
-    font-weight: bold;
-}
 
 /* Unlock toggles */
-.unlock-toggle {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    color: var(--text-secondary, #666);
-    cursor: pointer;
-    user-select: none;
-}
-
-.unlock-toggle input {
-    cursor: pointer;
-}
 
 /* Materials Section */
 .materials-section {

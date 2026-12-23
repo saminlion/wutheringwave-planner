@@ -62,6 +62,10 @@ export const mergeMaterials = (...materialSources) =>
  * @returns {Array} currentLevel+1からtargetLevelまでのコストデータ配列
  */
 export const getLevelRangeDiff = (arrayData, currentLevel, targetLevel) => {
+  // Nothing to raise. Checked first: a level the cost data has no row for ('1' in Silver Palace /
+  // Endfield) otherwise warned "Target level not found" on every skill change.
+  if (currentLevel === targetLevel) return [];
+
   const sortedData = arrayData.sort((a, b) =>
     a.level.localeCompare(b.level, undefined, { numeric: true })
   );

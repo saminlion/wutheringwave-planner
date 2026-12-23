@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 
 /**
- * Final Material Needs with a staged FarmingRates, on the real Silver Palace materials:
+ * The planner estimate with a staged FarmingRates, on the real Silver Palace materials:
  * the estimate uses the stage picked in Settings, a stage without upper tiers covers them by
  * synthesis alone, and a stage that can't reach a needed tier says so instead of a run count.
  */
@@ -22,9 +21,10 @@ const { current } = vi.hoisted(() => {
   return { current: { game: null } };
 });
 
-vi.mock('@/composables/useLocale', () => ({
-  useLocale: () => ({ tUI: (k) => k, tMaterial: (_i, n) => n, locale: { value: 'en' } }),
-}));
+vi.mock('@/composables/useLocale', async () => {
+  const { ui } = (await import('@/locales/en.json')).default;
+  return { useLocale: () => ({ tUI: (k) => ui[k] ?? k, tMaterial: (_i, n) => n, tCharacter: (_i, n) => n, tWeapon: (_i, n) => n, locale: { value: 'en' } }) };
+});
 vi.mock('@/store/game', () => ({
   useGameStore: () => ({
     get currentGameId() { return current.game.id; },
@@ -35,12 +35,13 @@ vi.mock('@/store/game', () => ({
 }));
 
 import { getGame } from '@/games';
-import { useUserProfileStore } from '@/store/userProfile';
-import FinalMaterialNeeds from '@/components/planner/FinalMaterialNeeds.vue';
+import { plannerFor, estOf } from '../helpers/plannerModel';
 
 const real = getGame('silverpalace');
-const heroT3 = Object.values(real.getData('materials').forgery)
-  .find((m) => m.SubCategory === 'hero' && m.tier === 3);
+const heroOf = (tier) => Object.values(real.getData('materials').forgery)
+  .find((m) => m.SubCategory === 'hero' && m.tier === tier);
+const heroT1 = heroOf(1);
+const heroT3 = heroOf(3);
 
 beforeEach(() => {
   localStorage.clear();
@@ -62,48 +63,41 @@ beforeEach(() => {
   };
 });
 
-const heroT1 = Object.values(real.getData('materials').forgery)
-  .find((m) => m.SubCategory === 'hero' && m.tier === 1);
+const run = (stage, needs = { [heroT3.game_id]: 2 }) => plannerFor(current.game, { needs, dungeonLevels: { 'Method Mastery': stage } });
 
-const render = (materials = { [heroT3.game_id]: { need: 2, owned: 0, synthesize: 0, shortage: 2 } }) => mount(FinalMaterialNeeds, {
-  props: { materials },
-  global: { stubs: { ItemDialog: true } },
-});
-
-describe('FinalMaterialNeeds — farming stage estimate', () => {
+describe('planner estimate — farming stage', () => {
   it('stage 1 (T1 only): 2 × T3 = 18 × T1 by synthesis → 3 runs', async () => {
-    useUserProfileStore().setDungeonLevel('Method Mastery', 1);
-    const wrapper = render();
-    await nextTick();
-    expect(wrapper.text()).toContain('final.estimated_runs: 3');
-    expect(wrapper.find('.estimate-note').text()).toBe('final.stage_synthesis_only');
+    const { m, panel } = await run(1);
+    expect(estOf(m, 'hero').run).toBe(3);
+    expect(estOf(m, 'hero').note.key).toBe('final.stage_synthesis_only');
+    expect(panel.find('.estimate-note').text()).toBe("Stage 1: T3 don't drop — covered by synthesis only");
   });
 
   it('stage 6 drops T3 directly: 2 × T3 / 3 per run → 1 run', async () => {
-    useUserProfileStore().setDungeonLevel('Method Mastery', 6);
-    const wrapper = render();
-    await nextTick();
-    expect(wrapper.text()).toContain('final.estimated_runs: 1');
-    expect(wrapper.find('.estimate-note').text()).toBe('final.stage_used');
+    const { m, panel } = await run(6);
+    expect(estOf(m, 'hero').run).toBe(1);
+    expect(panel.find('.er-runs').text()).toBe('1 runs');
+    expect(panel.find('.estimate-note').text()).toBe('Based on Stage 6');
   });
 
   it('changing the stage in Settings updates the open planner', async () => {
-    const profile = useUserProfileStore();
-    profile.setDungeonLevel('Method Mastery', 6);
-    const wrapper = render();
-    await nextTick();
-    expect(wrapper.text()).toContain('final.estimated_runs: 1');
+    const { m, panel, profile } = await run(6);
+    expect(estOf(m, 'hero').run).toBe(1);
     profile.setDungeonLevel('Method Mastery', 1);
     await nextTick();
-    await nextTick();
-    expect(wrapper.text()).toContain('final.estimated_runs: 3');
+    expect(estOf(m, 'hero').run).toBe(3);
+    expect(panel.find('.er-runs').text()).toBe('3 runs');
   });
 
   it('stage 6 can\'t reach a T1 need: no run count, the note says to change the stage', async () => {
-    useUserProfileStore().setDungeonLevel('Method Mastery', 6);
-    const wrapper = render({ [heroT1.game_id]: { need: 5, owned: 0, synthesize: 0, shortage: 5 } });
-    await nextTick();
-    expect(wrapper.text()).not.toContain('final.estimated_runs');
-    expect(wrapper.find('.estimate-note').text()).toBe('final.stage_blocked');
+    const { m, panel } = await run(6, { [heroT1.game_id]: 5 });
+    const e = estOf(m, 'hero');
+    expect(e.run).toBe('');
+    expect(e.blocked).toBe(true);
+    expect(panel.find('.er-runs').exists()).toBe(false);
+    expect(panel.find('.estimate-note').text()).toBe("T1 doesn't drop at Stage 6 — pick another stage in Settings");
+    // the summary and the goal's line say so instead of a day count
+    expect(m.totalEta.map((p) => p.icon)).toEqual(['alert']);
+    expect(m.goalState(m.goals[0].key).eta.map((p) => p.text)).toEqual(['1 need another stage']);
   });
 });

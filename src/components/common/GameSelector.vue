@@ -9,7 +9,7 @@
       :title="getGameName(game)"
     >
       <template v-if="getGameIcon(game)">
-        <img :src="getGameIcon(game)" class="game-tab-icon-img" :alt="game.shortName" />
+        <img :src="getGameIcon(game)" @error="iconFailed(game)" class="game-tab-icon-img" :alt="game.shortName" />
       </template>
       <span v-else class="game-tab-icon">{{ game.icon }}</span>
       <span class="game-tab-shortname">{{ game.shortName }}</span>
@@ -27,7 +27,7 @@
         @click="selectGame(game.id)"
       >
         <template v-if="getGameIcon(game)">
-          <img :src="getGameIcon(game)" class="game-icon-img" :alt="getGameName(game)" />
+          <img :src="getGameIcon(game)" @error="iconFailed(game)" class="game-icon-img" :alt="getGameName(game)" />
         </template>
         <span v-else class="game-icon">{{ game.icon }}</span>
         <span class="game-name">{{ getGameName(game) }}</span>
@@ -44,6 +44,7 @@ import { computed } from 'vue';
 import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';
 import { useGameSwitch } from '@/composables/useGameSwitch';
+import { useGameIcon } from '@/composables/useGameIcon';
 
 const props = defineProps({
   compact: {
@@ -70,10 +71,8 @@ const getGameName = (game) => {
   return translatedName;
 };
 
-const getGameIcon = (game) => {
-  const url = tUI(`game.icon.${game.id}`);
-  return url !== `game.icon.${game.id}` ? url : null;
-};
+// no icon when the sheet has none or its host refuses it (see useGameIcon)
+const { iconOf: getGameIcon, iconFailed } = useGameIcon();
 
 const selectGame = async (gameId) => {
   if (await switchTo(gameId)) emit('gameChanged', gameId);

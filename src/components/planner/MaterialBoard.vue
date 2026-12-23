@@ -1,0 +1,278 @@
+<template>
+  <section ref="matsEl" class="mats" :aria-label="tUI('planner.board.label')">
+    <div v-if="focusGoal" class="focus-bar">
+      <img :src="focusGoal.icon" class="face" :class="focusGoal.type" alt="" />
+      <b class="fb-name">{{ focusGoal.name }}</b>
+      <span class="fb-desc">{{ tUI('planner.focus.desc') }}</span>
+      <button class="link" @click="ui.focusKey = null">{{ tUI('planner.focus.show_all') }}</button>
+    </div>
+    <p v-else class="legend">
+      <span class="lg-item"><span class="band bad lg-band">-27</span> {{ tUI('planner.legend.short') }}</span>
+      <span class="lg-item"><span class="band craft lg-band"><Icon name="craft" :size="12" :stroke="2.5" />25</span> {{ tUI('planner.legend.craft') }}</span>
+      <span class="lg-item"><span class="band ok lg-band"><Icon name="check" :size="13" :stroke="3" /></span> {{ tUI('planner.legend.enough') }}</span>
+      <span class="lg-item lg-face"><span class="face-mini bad legend-face"></span> {{ tUI('planner.legend.goal_short') }} <span class="face-mini ok legend-face"></span> {{ tUI('planner.legend.goal_enough') }}</span>
+      <span class="lg-edit"><Icon name="pencil" :size="13" /> {{ tUI('planner.legend.edit') }}</span>
+    </p>
+
+    <!-- what Complete crafts on the way (the same plan the badges come from) -->
+    <details v-if="!focusGoal && m.craftSteps.length" class="plan-panel">
+      <summary><Icon name="craft" :size="15" :stroke="2.5" class="pp-ic craft" /><b>{{ tUI('final.crafting_plan') }}</b>
+        <span class="muted">· {{ m.fill('planner.plan.steps', { n: m.craftSteps.length }) }} · {{ tUI('planner.plan.auto') }}</span>
+        <Icon name="chevronDown" :size="14" class="caret" /></summary>
+      <div class="plan-steps">
+        <span v-for="(s, i) in m.craftSteps" :key="i" class="plan-step" :title="`${m.label(s.fromId)} ×${s.fromQty} → ${m.label(s.toId)} ×${s.toQty}`">
+          <Icon :name="s.type === 'decomposition' ? 'breakdown' : 'craft'" :size="13" :stroke="2.5" class="craft" />
+          <img :src="iconOf(s.fromId)" alt="" /><b>×{{ fmt(s.fromQty) }}</b>
+          <Icon name="arrowRight" :size="13" class="muted" />
+          <img :src="iconOf(s.toId)" alt="" /><b class="ok">×{{ fmt(s.toQty) }}</b>
+        </span>
+      </div>
+    </details>
+
+    <!-- owned boxes are not counted as materials: the shortage stays, this says which to open -->
+    <section v-if="!focusGoal && m.boxPlan.steps.length" class="plan-panel open">
+      <div class="pp-title"><Icon name="box" :size="15" class="pp-ic" /><b>{{ tUI('final.box_plan') }}</b> <span class="muted">· {{ boxSummary }}</span></div>
+      <div class="plan-rows">
+        <div v-for="step in m.boxPlan.steps" :key="step.boxId + ':' + (step.choice ?? '')" class="plan-row">
+          <img :src="iconOf(step.boxId)" alt="" /><span class="pr-name">{{ m.label(step.boxId) }}</span><b>×{{ fmt(step.count) }}</b>
+          <Icon name="arrowRight" :size="13" class="muted" />
+          <span v-if="step.type === 'select'" class="pick">{{ tUI('final.box_pick') }}</span>
+          <span v-for="(qty, gid) in step.gains" :key="gid" class="gain" :title="m.label(gid)"><img :src="iconOf(gid)" alt="" /><b class="ok">×{{ fmt(qty) }}</b></span>
+          <button class="open-btn" @click="openBoxes(step)">{{ tUI('final.box_open') }}</button>
+        </div>
+      </div>
+    </section>
+    <!-- substitutes: the game spends them itself, so there is nothing to press -->
+    <section v-if="!focusGoal && m.substitutePlan.uses.length" class="plan-panel open">
+      <div class="pp-title"><Icon name="swap" :size="15" class="pp-ic" /><b>{{ tUI('final.substitute_plan') }}</b> <span class="muted">· {{ substituteSummary }}</span></div>
+      <div class="plan-rows">
+        <div v-for="use in m.substitutePlan.uses" :key="use.substituteId + ':' + use.materialId" class="plan-row">
+          <img :src="iconOf(use.substituteId)" alt="" /><span class="pr-name">{{ m.label(use.substituteId) }}</span><b>×{{ fmt(use.count) }}</b>
+          <Icon name="arrowRight" :size="13" class="muted" />
+          <span class="gain" :title="m.label(use.materialId)"><img :src="iconOf(use.materialId)" alt="" /><b class="ok">×{{ fmt(use.covers) }}</b></span>
+        </div>
+      </div>
+    </section>
+
+    <p v-if="!layoutSections.length" class="muted board-empty">
+      {{ ui.query ? tUI('planner.board.no_match') : focusGoal ? tUI('planner.board.goal_nothing') : tUI('planner.board.nothing') }}
+    </p>
+
+    <!-- seelie-style: the icon is the item. 64px tile on its rarity colour, owned count on the icon
+         like the game bag, a status band under it, the goals that use it under the tiles. -->
+    <template v-for="sec in layoutSections" :key="sec.key">
+      <h3 v-if="sec.label" class="sec" :class="{ unused: sec.key === 'unused' }"><span>{{ sec.label }}<span v-if="sec.key === 'unused'" class="muted"> · {{ tUI('planner.board.unused_note') }}</span></span></h3>
+      <div class="cards">
+        <article v-for="fam in sec.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, editing: editor && editor.fam.key === fam.key }"
+                 @click="openEditor(fam, fam.items[0].id)">
+          <div class="fam-body">
+            <div v-if="!sec.label" class="fam-cat">{{ fam.sec }}</div>
+            <div v-if="!fam.single" class="fam-head">
+              <span class="fam-name" :title="fam.label">{{ fam.label }}</span>
+              <span class="fam-state" :class="s.famState(fam).cls"><Icon v-if="s.famState(fam).icon" :name="s.famState(fam).icon" :size="13" :stroke="2.5" />{{ s.famState(fam).text }}<b v-if="s.famState(fam).num">{{ s.famState(fam).num }}</b></span>
+            </div>
+            <div class="tiles">
+              <button v-for="(it, i) in fam.items" :key="it.id" class="tile" :data-tile="it.id" :title="it.label"
+                      :class="{ dim: focusGoal && !fam.exp && !focusGoal.materials[it.id], bumped: bumped === it.id, changed: changed.has(it.id), covered: isResolved(it.id) }"
+                      :aria-label="s.tileName(it, fam)" @click.stop="openEditor(fam, it.id)">
+                <span class="art" :class="'r' + (it.rarity || 0)">
+                  <img :src="it.icon" alt="" loading="lazy" />
+                  <span v-if="fam.tiered" class="tier">{{ s.tierName(it, i) }}</span>
+                  <span v-else-if="fam.exp" class="tier">×{{ shortValue(it.value) }}</span>
+                  <span v-if="coverOf(it.id)" class="cover" :title="coverTitle(it.id)"><Icon :name="m.boxPlan.covered[it.id] ? 'box' : 'swap'" :size="11" :stroke="2.5" /></span>
+                  <span class="own">{{ compactNum(m.inventory[it.id] || 0) }}</span>
+                </span>
+                <span v-if="!fam.exp" class="band" :class="s.band(it.id).cls"><Icon v-if="s.band(it.id).icon" :name="s.band(it.id).icon" :size="s.band(it.id).icon === 'check' ? 14 : 12" :stroke="s.band(it.id).icon === 'check' ? 3 : 2.5" />{{ s.band(it.id).text }}</span>
+              </button>
+            </div>
+            <div v-if="fam.single" class="single-name">{{ fam.label }}</div>
+            <div v-if="fam.exp && !fam.unused" class="exp-line">
+              {{ focusGoal ? tUI('planner.this_goal') : tUI('planner.need') }} {{ compactNum(s.expNeed(fam)) }} EXP ·
+              <b :class="s.expShortOf(fam) ? 'bad' : 'ok'"><template v-if="s.expShortOf(fam)">-{{ compactNum(s.expShortOf(fam)) }}</template><Icon v-else name="check" :size="14" :stroke="3" /></b>
+            </div>
+          </div>
+          <!-- second track of the card's subgrid: the same y for every card in the grid row -->
+          <div v-if="fam.unused" class="users-bar"><span class="muted">{{ tUI('planner.users.none') }}</span></div>
+          <div v-else class="users-bar">
+            <span v-if="s.usersLabel(fam)" class="muted">{{ s.usersLabel(fam) }}</span>
+            <template v-else>
+              <span v-for="u in m.usersOf(fam)" :key="u.key" class="fm"><img :src="u.icon" class="face-mini" :class="[u.type, u.ok ? 'ok' : 'bad', { me: u.key === ui.focusKey }]"
+                    :alt="u.name + (u.ok ? ' ' + tUI('planner.state.enough') : ' ' + tUI('planner.state.short') + ' ' + u.shortText)" :title="u.name + (u.ok ? ' · ' + tUI('planner.state.enough') : ' · ' + tUI('planner.state.short') + ' ' + u.shortText)" /></span>
+            </template>
+            <span class="ub-count" :class="s.badUsers(fam) ? 'bad' : 'ok'"><template v-if="s.badUsers(fam)">{{ tUI('planner.state.short') }}<b>{{ s.badUsers(fam) }}</b><span class="of">/{{ m.usersOf(fam).length }}</span></template><template v-else><Icon name="check" :size="13" :stroke="3" /> {{ tUI('planner.users.all_enough') }}</template></span>
+          </div>
+        </article>
+      </div>
+      <p v-if="sec.more" class="muted more">{{ m.fill('planner.board.more_matches', { n: sec.more }) }}</p>
+    </template>
+
+    <div v-if="editor" class="ed-scrim" @click="closeEditor()"></div>
+    <MaterialEditor v-if="editor" ref="editorRef" :key="editor.fam.key" :fam="editor.fam" :start-id="editor.startId" :pos="editorStyle"
+                    @close="closeEditor" @step="stepFamily" @focused="(id) => { editor.lastId = id; }" @committed="flashCell" />
+  </section>
+</template>
+
+<script setup>
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useLocale } from '@/composables/useLocale';
+import { fmt, compactNum } from '@/composables/usePlannerModel';
+import { useMaterialStates } from '@/composables/useMaterialStates';
+import Icon from '@/components/common/Icon.vue';
+import { attrValue } from '@/utils/attrValue';
+import MaterialEditor from './MaterialEditor.vue';
+
+const m = inject('planner');
+const { ui, focusGoal, say } = inject('plannerUi');
+const { tUI } = useLocale();
+const s = useMaterialStates(m, focusGoal);
+
+const iconOf = (id) => m.byId[String(id)]?.icon || '';
+const shortValue = (v) => (v >= 1000 ? `${v / 1000}k` : String(v));
+const coverOf = (id) => (m.boxPlan.covered?.[id] || 0) + (m.substitutePlan.covered?.[id] || 0);
+const isResolved = (id) => (m.boxPlan.resolved || []).map(String).includes(String(id)) || (m.substitutePlan.resolved || []).map(String).includes(String(id));
+const coverTitle = (id) => {
+  const box = m.boxPlan.covered?.[id] || 0;
+  const sub = m.substitutePlan.covered?.[id] || 0;
+  return [
+    box ? (isResolved(id) ? tUI('final.box_resolves') : m.fill('final.box_covers', { n: fmt(box) })) : '',
+    sub ? m.fill('final.substitute_covers', { n: fmt(sub) }) : '',
+  ].filter(Boolean).join(' · ');
+};
+const boxSummary = computed(() => m.fill(Object.keys(m.boxPlan.after || {}).length ? 'final.box_summary' : 'final.box_summary_all', { resolved: m.boxPlan.resolved.length, remaining: Object.keys(m.boxPlan.after || {}).length }));
+const substituteSummary = computed(() => m.fill(Object.keys(m.substitutePlan.remaining || {}).length ? 'final.substitute_summary' : 'final.substitute_summary_all', { resolved: m.substitutePlan.resolved.length, remaining: Object.keys(m.substitutePlan.remaining || {}).length }));
+const openBoxes = (step) => { if (!m.openBoxes(step)) say(tUI('planner.board.boxes_missing')); };
+
+// ── which cards ──
+// "short only" would drop a card the moment a commit fills it: the cards on screen while editing stay
+const frozen = ref(null);
+const usedByFocus = (fam) => (fam.exp ? focusGoal.value.materials[fam.key] > 0 : fam.items.some((it) => focusGoal.value.materials[it.id] > 0));
+const matches = (fam, q) => fam.label.toLowerCase().includes(q) || fam.items.some((it) => (it.label || '').toLowerCase().includes(q));
+const visibleSections = computed(() => {
+  const q = ui.query.trim().toLowerCase();
+  return m.sections.map((sec) => ({
+    ...sec,
+    families: sec.families.filter((fam) => {
+      if (focusGoal.value && !usedByFocus(fam)) return false;
+      if (ui.shortOnly && s.famState(fam).cls !== 'bad' && !frozen.value?.has(fam.key)) return false;
+      return !q || matches(fam, q);
+    }),
+  })).filter((sec) => sec.families.length);
+});
+// searching also reaches materials no goal uses (to record stock picked up anyway)
+const UNUSED_MAX = 24;
+const unusedMatches = computed(() => {
+  const q = ui.query.trim().toLowerCase();
+  if (!q) return [];
+  const used = new Set(m.sections.flatMap((sec) => sec.families.map((f) => f.key)));
+  return m.catalog.filter((f) => !used.has(f.key) && matches(f, q)).map((f) => ({ ...f, unused: true }));
+});
+// all goals: one block per category; one goal: few cards, so one grid with the category on each card
+const layoutSections = computed(() => {
+  const secs = visibleSections.value;
+  const out = focusGoal.value ? (secs.length ? [{ key: 'one', label: null, families: secs.flatMap((sec) => sec.families) }] : []) : [...secs];
+  const un = unusedMatches.value;
+  if (un.length) out.push({ key: 'unused', label: m.fill('planner.board.unused', { n: un.length }), families: un.slice(0, UNUSED_MAX), more: Math.max(0, un.length - UNUSED_MAX) });
+  return out;
+});
+const allFams = computed(() => layoutSections.value.flatMap((sec) => sec.families));
+
+// ── the editor: covers the cards, with the clicked tier's box level with the clicked tile ──
+const matsEl = ref(null);
+const editorRef = ref(null);
+const editor = ref(null); // { fam, startId, lastId }
+const editorPos = reactive({ top: 0, width: 760, ready: false });
+const editorStyle = computed(() => ({ top: `${editorPos.top}px`, left: '0px', width: `${editorPos.width}px`, visibility: editorPos.ready ? 'visible' : 'hidden' }));
+const isPhone = () => window.innerWidth <= 700;
+const placeEditor = (key, id) => {
+  const card = matsEl.value?.querySelector(`[data-fam="${attrValue(key)}"]`);
+  const ed = matsEl.value?.querySelector('.pl-editor');
+  if (!card || !ed) { editorPos.ready = true; return; }
+  if (isPhone()) { editorPos.ready = true; return; }
+  const mr = matsEl.value.getBoundingClientRect();
+  const tile = card.querySelector(`.tile[data-tile="${attrValue(id)}"]`)?.getBoundingClientRect() || card.getBoundingClientRect();
+  const row = ed.querySelector(`input[data-id="${attrValue(id)}"]`)?.closest('.ed-row');
+  const rowMid = row ? row.offsetTop + row.offsetHeight / 2 : 0;
+  const minTop = (document.querySelector('.pl .pl-head')?.getBoundingClientRect().bottom || 0) + 8;
+  const maxTop = window.innerHeight - ed.offsetHeight - 72; // the undo toast sits at the bottom
+  const vTop = Math.max(minTop, Math.min(tile.top + tile.height / 2 - rowMid, maxTop));
+  editorPos.top = vTop - mr.top;
+  editorPos.width = mr.width;
+  editorPos.ready = true;
+};
+const openEditor = (fam, id) => {
+  const a = document.activeElement;
+  if (a?.matches?.('.pl-editor input')) a.blur(); // save what was typed in the previous one
+  if (!frozen.value) frozen.value = new Set(allFams.value.map((f) => f.key));
+  // final width before the first measure: a narrower panel wraps names, is taller and gets clamped
+  editorPos.width = matsEl.value?.getBoundingClientRect().width || 760;
+  editorPos.ready = false;
+  editor.value = { fam, startId: id, lastId: id };
+  nextTick(() => {
+    placeEditor(fam.key, id);
+    // focus once visible (a visibility:hidden box cannot take focus)
+    nextTick(() => editorRef.value?.focusRow(id));
+  });
+};
+const closeEditor = (lastId) => {
+  const ed = editor.value;
+  if (!ed) return;
+  editorRef.value?.flush();
+  editor.value = null;
+  frozen.value = null;
+  const id = lastId || ed.lastId;
+  nextTick(() => (matsEl.value?.querySelector(`.tile[data-tile="${attrValue(id)}"]`) || matsEl.value?.querySelector(`[data-fam="${attrValue(ed.fam.key)}"] .tile`))?.focus({ preventScroll: true }));
+};
+// Enter on the last box goes on to the next family, Shift+Enter on the first back to the previous
+const stepFamily = (d) => {
+  const fams = allFams.value;
+  const k = fams.findIndex((f) => f.key === editor.value?.fam.key);
+  const nf = fams[k + d];
+  if (nf) openEditor(nf, (d > 0 ? nf.items[0] : nf.items[nf.items.length - 1]).id);
+};
+const openFirst = () => { const f = allFams.value[0]; if (f) openEditor(f, f.items[0].id); };
+
+const onOutside = (e) => {
+  if (!editor.value) return;
+  if (e.target.closest?.('.pl-editor, .fam, .pl-toast, .pl-log, .done-menu')) return;
+  closeEditor();
+};
+watch(() => !!editor.value && isPhone(), (on) => { document.documentElement.style.overflow = on ? 'hidden' : ''; });
+onMounted(() => window.addEventListener('pointerdown', onOutside));
+onBeforeUnmount(() => { window.removeEventListener('pointerdown', onOutside); document.documentElement.style.overflow = ''; });
+const onEsc = (e) => { if (e.key === 'Escape' && editor.value && !e.defaultPrevented) closeEditor(); };
+onMounted(() => window.addEventListener('keydown', onEsc));
+onBeforeUnmount(() => window.removeEventListener('keydown', onEsc));
+
+// ── feedback on a change ──
+const bumped = ref(null);
+let bumpTimer = null;
+const flashCell = (id) => { bumped.value = id; clearTimeout(bumpTimer); bumpTimer = setTimeout(() => { bumped.value = null; }, 600); };
+const changed = ref(new Set());
+let changedTimer = null;
+const bandMap = computed(() => {
+  const o = {};
+  m.sections.forEach((sec) => sec.families.forEach((f) => f.items.forEach((it) => { const b = s.band(it.id); o[it.id] = b.cls + b.text; })));
+  return o;
+});
+watch([() => m.inventory, bandMap], ([inv, nv], [oldInv, ov]) => {
+  if (inv === oldInv || !ov) return;
+  const ids = Object.keys(nv).filter((k) => nv[k] !== ov[k]);
+  if (!ids.length) return;
+  changed.value = new Set(ids);
+  clearTimeout(changedTimer);
+  changedTimer = setTimeout(() => { changed.value = new Set(); }, 1400);
+});
+const afterUndo = (h) => {
+  editorRef.value?.clearDrafts();
+  if (!h.materialId) return;
+  flashCell(h.materialId);
+  nextTick(() => {
+    const box = matsEl.value?.querySelector(`.pl-editor input[data-id="${attrValue(h.materialId)}"]`) || matsEl.value?.querySelector(`.tile[data-tile="${attrValue(h.materialId)}"]`);
+    const r = box?.getBoundingClientRect();
+    if (r && (r.top < 120 || r.bottom > window.innerHeight - 60)) box.scrollIntoView({ block: 'center' });
+  });
+};
+watch(() => ui.focusKey, () => { if (editor.value) closeEditor(); });
+
+defineExpose({ openFirst, afterUndo });
+</script>

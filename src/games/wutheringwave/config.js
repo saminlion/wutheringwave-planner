@@ -100,19 +100,23 @@ export const wutheringWaveConfig = {
       { value: '80A', label: 'Level 80 Ascended' },
       { value: '90', label: 'Level 90' },
     ],
+    // The skill tree, left to right as the game draws it. Every column has two nodes above the
+    // skill (`nodes`, 0~2): stat nodes, except Forte Circuit's, which are the two inherent skills.
+    // All five skills share one cost table and the four stat columns cost the same, so which
+    // bonus_stat_N sits on which column only decides where it is shown. Names: skill.wutheringwave.*
     characterActiveSkills: [
-      { label: 'Primary Attack', model_value: 'primary_attack' },
-      { label: 'Special Ability', model_value: 'special_ability' },
-      { label: 'Ultimate Move', model_value: 'ultimate_move' },
-      { label: 'Support Skill', model_value: 'support_skill' },
-      { label: 'Enhanced Mode', model_value: 'enhanced_mode' },
+      { label: 'Basic Attack', model_value: 'primary_attack', nodes: 'bonus_stat_1' },
+      { label: 'Resonance Skill', model_value: 'special_ability', nodes: 'bonus_stat_2' },
+      { label: 'Forte Circuit', model_value: 'enhanced_mode', nodes: 'passive_ability', note: 'skill.wutheringwave.enhanced_mode.note' },
+      { label: 'Resonance Liberation', model_value: 'ultimate_move', nodes: 'bonus_stat_3' },
+      { label: 'Intro Skill', model_value: 'support_skill', nodes: 'bonus_stat_4' },
     ],
     characterPassiveSkills: [
-      { label: 'Passive Ability', model_value: 'passive_ability', min: 0, max: 2 },
-      { label: 'Bonus Stat 1', model_value: 'bonus_stat_1', min: 0, max: 2 },
-      { label: 'Bonus Stat 2', model_value: 'bonus_stat_2', min: 0, max: 2 },
-      { label: 'Bonus Stat 3', model_value: 'bonus_stat_3', min: 0, max: 2 },
-      { label: 'Bonus Stat 4', model_value: 'bonus_stat_4', min: 0, max: 2 },
+      { label: 'Inherent Skill', model_value: 'passive_ability', min: 0, max: 2 },
+      { label: 'Stat Nodes 1', model_value: 'bonus_stat_1', min: 0, max: 2 },
+      { label: 'Stat Nodes 2', model_value: 'bonus_stat_2', min: 0, max: 2 },
+      { label: 'Stat Nodes 3', model_value: 'bonus_stat_3', min: 0, max: 2 },
+      { label: 'Stat Nodes 4', model_value: 'bonus_stat_4', min: 0, max: 2 },
     ],
   },
 

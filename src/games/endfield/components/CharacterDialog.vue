@@ -85,123 +85,9 @@
 
                 <!-- Skills Tab -->
                 <div v-if="currentTab === 'skills'" class="tab-content">
-                    <div class="section-title">SKILLS</div>
-                    <div class="skills-layout">
-                        <!-- Left: Skill Controls -->
-                        <div class="skills-left">
-                            <!-- Combat Skills -->
-                            <div v-for="(skill, index) in characterSkills" :key="skill.model_value" class="skill-row">
-                                <span :class="['skill-badge', `badge-${index}`]">{{ getSkillBadge(index) }}</span>
-                                <span class="skill-name">{{ skill.label }}</span>
-                                <div class="skill-controls">
-                                    <select
-                                        class="skill-select"
-                                        :value="getSkillValue(skill, 'current')"
-                                        @change="setSkillLevel(skill, 'current', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in skill.maxLevel" :key="n" :value="n">{{ n }}</option>
-                                    </select>
-                                    <span class="skill-arrow">>></span>
-                                    <select
-                                        class="skill-select"
-                                        :value="getSkillValue(skill, 'target')"
-                                        @change="setSkillLevel(skill, 'target', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in skill.maxLevel" :key="n" :value="n">{{ n }}</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Mastery Section -->
-                            <div class="subsection-title">Mastery</div>
-                            <div v-for="(skill, index) in characterSkills" :key="'mastery-' + skill.model_value" class="skill-row">
-                                <span :class="['skill-badge', `badge-${index}`]">M</span>
-                                <span class="skill-name">{{ skill.label }}</span>
-                                <div class="skill-controls">
-                                    <select
-                                        class="skill-select"
-                                        :value="getMasteryValue(skill, 'current')"
-                                        @change="setMastery(skill, 'current', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in (skill.maxMasteryLevel + 1)" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-                                    </select>
-                                    <span class="skill-arrow">>></span>
-                                    <select
-                                        class="skill-select"
-                                        :value="getMasteryValue(skill, 'target')"
-                                        @change="setMastery(skill, 'target', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in (skill.maxMasteryLevel + 1)" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Talent -->
-                            <div class="subsection-title">Talent</div>
-                            <div v-for="(skill, index) in characterSpecial" :key="skill.model_value" class="skill-row">
-                                <span class="skill-badge badge-talent">T</span>
-                                <span class="skill-name">{{ skill.label }}</span>
-                                <div class="skill-controls">
-                                    <select
-                                        class="skill-select"
-                                        :value="getSpecialValue(skill, 'current')"
-                                        @change="setSpecialLevel(skill, 'current', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in (skill.maxLevel + 1)" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-                                    </select>
-                                    <span class="skill-arrow">>></span>
-                                    <select
-                                        class="skill-select"
-                                        :value="getSpecialValue(skill, 'target')"
-                                        @change="setSpecialLevel(skill, 'target', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in (skill.maxLevel + 1)" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Base Skill -->
-                            <div class="subsection-title">Base Skill</div>
-                            <div v-for="(skill, index) in characterBaseSkill" :key="skill.model_value" class="skill-row">
-                                <span class="skill-badge badge-base">B</span>
-                                <span class="skill-name">{{ skill.label }}</span>
-                                <div class="skill-controls">
-                                    <select
-                                        class="skill-select"
-                                        :value="getBaseSkillValue(skill, 'current')"
-                                        @change="setBaseSkillLevel(skill, 'current', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in (skill.maxLevel + 1)" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-                                    </select>
-                                    <span class="skill-arrow">>></span>
-                                    <select
-                                        class="skill-select"
-                                        :value="getBaseSkillValue(skill, 'target')"
-                                        @change="setBaseSkillLevel(skill, 'target', Number($event.target.value))"
-                                    >
-                                        <option v-for="n in (skill.maxLevel + 1)" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Right: Attribute Checklist -->
-                        <div class="skills-right">
-                            <div class="checklist-title">Attributes</div>
-                            <div v-for="attr in characterAttributes" :key="attr.model_value" class="checklist-item">
-                                <span class="checklist-label">{{ attr.label }}</span>
-                                <label class="checkbox-wrapper">
-                                    <input
-                                        type="checkbox"
-                                        v-model="settings.attributes[attr.model_value]"
-                                        @change="updateCharacter"
-                                    />
-                                    <span class="checkmark"></span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
+                    <!-- Combat skills: rank and mastery on one row. Talent array: talents (steps per character
+                         from the sheet's talent_costs), base skills α→β→γ, attribute boosts 0→4 -->
+                    <SkillTable :groups="skillGroups" @change="onSkillChange" />
                     <!-- Skill Materials Display -->
                     <div v-if="hasSkillMaterials" class="materials-section">
                         <div class="materials-title">Required Materials</div>
@@ -234,6 +120,7 @@ import { useGameStore } from '@/store/game';
 import { calculateLevelMaterials, calculateSkillMaterials } from '@/services/materialHelper/character';
 import { getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
+import SkillTable from '@/components/common/SkillTable.vue';
 
 const { tUI, tCharacter, tMaterial } = useLocale();
 const gameStore = useGameStore();
@@ -258,6 +145,97 @@ const characterSpecial = computed(() => {
 });
 const characterBaseSkill = computed(() => gameStore.formFields?.characterBaseSkill || []);
 const characterAttributes = computed(() => gameStore.formFields?.characterAttributes || []);
+
+const tr = (key, fallback) => { const v = tUI(key); return v === key ? fallback : v; };
+const BASE_SKILL_GRADES = ['α', 'β', 'γ'];
+
+/*
+ * Attribute boosts are four one-time nodes (the top row of the talent array). The engine reads
+ * `attributes.attribute_k = true` as "k still has to be unlocked"; how many are unlocked and how
+ * many are wanted live in `attributeLevel` so the table can show 0→4 like the other rows. Settings
+ * saved before attributeLevel existed are read from the flags (the unlocked run before the first
+ * true one).
+ */
+const attributeLevel = () => {
+    const s = props.settings || {};
+    if (s.attributeLevel) {
+        return { current: s.attributeLevel.current_level ?? 0, target: s.attributeLevel.target_level ?? 0 };
+    }
+    const on = characterAttributes.value.map((a, i) => (s.attributes?.[a.model_value] ? i + 1 : 0)).filter(Boolean);
+    return on.length ? { current: Math.min(...on) - 1, target: Math.max(...on) } : { current: 0, target: 0 };
+};
+const attributeFlags = (current, target) =>
+    Object.fromEntries(characterAttributes.value.map((a, i) => [a.model_value, current < i + 1 && i + 1 <= target]));
+const setAttributeLevel = (current, target) => {
+    props.settings.attributeLevel = { current_level: current, target_level: target };
+    props.settings.attributes = attributeFlags(current, target);
+};
+
+const skillGroups = computed(() => {
+    const s = props.settings || {};
+    const rank = tr('skilltable.col.rank', 'Rank');
+    const mastery = tr('skilltable.col.mastery', 'Mastery');
+    const step = tr('skilltable.col.step', 'Step');
+    const pair = (group, model, min) => ({
+        current: s[group]?.[model]?.current_level ?? min,
+        target: s[group]?.[model]?.target_level ?? min,
+    });
+    const name = (entry) => tr(`skill.endfield.${entry.model_value}`, entry.label);
+
+    const combat = characterSkills.value.map((skill) => {
+        const d = s.skills?.[skill.model_value] || {};
+        return {
+            id: skill.model_value,
+            label: name(skill),
+            cells: [
+                { key: `skill|${skill.model_value}`, tag: rank, min: 1, max: skill.maxLevel, current: d.current_level ?? 1, target: d.target_level ?? 1 },
+                { key: `mastery|${skill.model_value}`, tag: mastery, min: 0, max: skill.maxMasteryLevel, dots: true, current: d.current_mastery ?? 0, target: d.target_mastery ?? 0 },
+            ],
+        };
+    });
+    const talents = characterSpecial.value.map((t) => ({
+        id: t.model_value,
+        label: name(t),
+        cells: [{ key: `special|${t.model_value}`, tag: step, min: 0, max: t.maxLevel, dots: true, ...pair('special', t.model_value, 0) }],
+    }));
+    const bases = characterBaseSkill.value.map((b) => ({
+        id: b.model_value,
+        label: name(b),
+        cells: [{
+            key: `baseSkill|${b.model_value}`, tag: step, min: 0, max: b.maxLevel, dots: true,
+            labels: BASE_SKILL_GRADES.slice(0, b.maxLevel + 1), ...pair('baseSkill', b.model_value, 0),
+        }],
+    }));
+    const attrs = characterAttributes.value.length
+        ? [{
+            id: 'attributes',
+            label: tr('skill.endfield.attributes', 'Attribute Boost'),
+            cells: [{ key: 'attributes|', tag: step, min: 0, max: characterAttributes.value.length, dots: true, ...attributeLevel() }],
+        }]
+        : [];
+
+    return [
+        { id: 'combat', title: tr('skill.endfield.group.combat', 'Combat Skills'), cols: [rank, mastery], rows: combat },
+        { id: 'talents', title: tr('skill.endfield.group.talents', 'Talent Array'), cols: [step], rows: [...talents, ...bases, ...attrs] },
+    ];
+});
+
+const onSkillChange = (key, { current, target }) => {
+    const [kind, model] = key.split('|');
+    const s = props.settings;
+    if (kind === 'skill' || kind === 'mastery') {
+        if (!s.skills) s.skills = {};
+        const d = s.skills[model] || (s.skills[model] = { current_level: 1, target_level: 1, current_mastery: 0, target_mastery: 0 });
+        if (kind === 'skill') { d.current_level = current; d.target_level = target; }
+        else { d.current_mastery = current; d.target_mastery = target; }
+    } else if (kind === 'special' || kind === 'baseSkill') {
+        if (!s[kind]) s[kind] = {};
+        s[kind][model] = { current_level: current, target_level: target };
+    } else if (kind === 'attributes') {
+        setAttributeLevel(current, target);
+    }
+    updateCharacter();
+};
 
 const tabs = [
     { id: 'level', label: 'LEVEL', icon: '⬆' },
@@ -291,10 +269,7 @@ const setAllMax = () => {
         getBaseSkillValue(skill, 'current');
         props.settings.baseSkill[skill.model_value].target_level = skill.maxLevel;
     });
-    if (!props.settings.attributes) props.settings.attributes = {};
-    characterAttributes.value.forEach((attr) => {
-        props.settings.attributes[attr.model_value] = true;
-    });
+    if (characterAttributes.value.length) setAttributeLevel(attributeLevel().current, characterAttributes.value.length);
 
     updateCharacter();
 };
@@ -342,8 +317,10 @@ const completeSkills = () => {
         settingsUpdate.baseSkill = newBase;
     }
 
-    if (props.settings.attributes) {
-        settingsUpdate.attributes = { ...props.settings.attributes };
+    if (characterAttributes.value.length) {
+        const { target } = attributeLevel();
+        settingsUpdate.attributeLevel = { current_level: target, target_level: target };
+        settingsUpdate.attributes = attributeFlags(target, target);
     }
 
     emit('completeTab', {
@@ -397,9 +374,6 @@ const updateLevel = (type, value) => {
     updateCharacter();
 };
 
-// Skill badge
-const getSkillBadge = (index) => ['B', 'S', 'C', 'U'][index] || '?';
-
 // --- Combat Skills ヘルパー (未初期化対応) ---
 const getSkillValue = (skill, type) => {
     const key = type === 'current' ? 'current_level' : 'target_level';
@@ -417,52 +391,6 @@ const getSkillValue = (skill, type) => {
     return props.settings.skills[skill.model_value][key];
 };
 
-const setSkillLevel = (skill, type, value) => {
-    const skillData = props.settings.skills[skill.model_value];
-    const key = type === 'current' ? 'current_level' : 'target_level';
-    skillData[key] = value;
-
-    // 自動調整: current > target の場合
-    if (type === 'current' && value > skillData.target_level) {
-        skillData.target_level = value;
-    }
-    if (type === 'target' && value < skillData.current_level) {
-        skillData.current_level = value;
-    }
-    updateCharacter();
-};
-
-// --- Mastery ヘルパー ---
-const getMasteryValue = (skill, type) => {
-    const key = type === 'current' ? 'current_mastery' : 'target_mastery';
-    if (!props.settings.skills) {
-        props.settings.skills = {};
-    }
-    if (!props.settings.skills[skill.model_value]) {
-        props.settings.skills[skill.model_value] = {
-            current_level: 1,
-            target_level: 1,
-            current_mastery: 0,
-            target_mastery: 0,
-        };
-    }
-    return props.settings.skills[skill.model_value][key];
-};
-
-const setMastery = (skill, type, value) => {
-    const skillData = props.settings.skills[skill.model_value];
-    const key = type === 'current' ? 'current_mastery' : 'target_mastery';
-    skillData[key] = value;
-
-    if (type === 'current' && value > skillData.target_mastery) {
-        skillData.target_mastery = value;
-    }
-    if (type === 'target' && value < skillData.current_mastery) {
-        skillData.current_mastery = value;
-    }
-    updateCharacter();
-};
-
 // --- Talent (Special) ヘルパー ---
 const getSpecialValue = (skill, type) => {
     const key = type === 'current' ? 'current_level' : 'target_level';
@@ -476,20 +404,6 @@ const getSpecialValue = (skill, type) => {
         };
     }
     return props.settings.special[skill.model_value][key];
-};
-
-const setSpecialLevel = (skill, type, value) => {
-    const specialData = props.settings.special[skill.model_value];
-    const key = type === 'current' ? 'current_level' : 'target_level';
-    specialData[key] = value;
-
-    if (type === 'current' && value > specialData.target_level) {
-        specialData.target_level = value;
-    }
-    if (type === 'target' && value < specialData.current_level) {
-        specialData.current_level = value;
-    }
-    updateCharacter();
 };
 
 // --- Base Skill ヘルパー ---
@@ -507,19 +421,6 @@ const getBaseSkillValue = (skill, type) => {
     return props.settings.baseSkill[skill.model_value][key];
 };
 
-const setBaseSkillLevel = (skill, type, value) => {
-    const baseSkillData = props.settings.baseSkill[skill.model_value];
-    const key = type === 'current' ? 'current_level' : 'target_level';
-    baseSkillData[key] = value;
-
-    if (type === 'current' && value > baseSkillData.target_level) {
-        baseSkillData.target_level = value;
-    }
-    if (type === 'target' && value < baseSkillData.current_level) {
-        baseSkillData.current_level = value;
-    }
-    updateCharacter();
-};
 </script>
 
 <style scoped>
@@ -540,6 +441,7 @@ const setBaseSkillLevel = (skill, type, value) => {
     background: var(--bg-primary, #fff);
     border-radius: 12px;
     width: 700px;
+    max-width: calc(100vw - 16px);
     max-height: 85vh;
     overflow: hidden;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
@@ -636,14 +538,6 @@ const setBaseSkillLevel = (skill, type, value) => {
     border-radius: 4px;
 }
 
-.subsection-title {
-    color: var(--text-secondary, #666);
-    font-size: 12px;
-    margin: 16px 0 8px 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--border-color, #ddd);
-}
-
 /* Level Section */
 .level-section {
     display: flex;
@@ -692,145 +586,10 @@ const setBaseSkillLevel = (skill, type, value) => {
 }
 
 /* Skills Layout */
-.skills-layout {
-    display: flex;
-    gap: 24px;
-}
-
-.skills-left {
-    flex: 2;
-}
-
-.skills-right {
-    flex: 1;
-    background: var(--bg-secondary, #f5f5f5);
-    border-radius: 8px;
-    padding: 12px;
-}
 
 /* Skill Row */
-.skill-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border-color, #eee);
-}
-
-.skill-badge {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    color: #fff;
-}
-
-.badge-0 { background: #4a90d9; }
-.badge-1 { background: #d94a4a; }
-.badge-2 { background: #4ad94a; }
-.badge-3 { background: #d9d94a; }
-.badge-talent { background: #9b59b6; }
-.badge-base { background: #3498db; }
-
-.skill-name {
-    flex: 1;
-    font-size: 13px;
-    color: var(--text-primary, #333);
-}
-
-.skill-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.skill-select {
-    width: 60px;
-    padding: 6px 8px;
-    background: var(--bg-secondary, #f5f5f5);
-    border: 1px solid var(--border-color, #ccc);
-    border-radius: 4px;
-    font-size: 14px;
-    font-weight: bold;
-    text-align: center;
-    color: var(--text-primary, #333);
-    cursor: pointer;
-}
-
-.skill-select:hover {
-    border-color: var(--accent-color, #4a90e2);
-}
-
-.skill-select:focus {
-    outline: none;
-    border-color: var(--accent-color, #4a90e2);
-    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
-}
-
-.skill-arrow {
-    color: var(--accent-color, #4a90e2);
-    font-size: 14px;
-    font-weight: bold;
-}
 
 /* Checklist */
-.checklist-title {
-    color: var(--accent-color, #4a90e2);
-    font-size: 12px;
-    margin-bottom: 12px;
-    text-align: center;
-    font-weight: bold;
-}
-
-.checklist-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border-color, #eee);
-}
-
-.checklist-label {
-    font-size: 12px;
-    color: var(--text-primary, #333);
-}
-
-.checkbox-wrapper {
-    position: relative;
-    cursor: pointer;
-}
-
-.checkbox-wrapper input {
-    opacity: 0;
-    position: absolute;
-}
-
-.checkmark {
-    display: inline-block;
-    width: 20px;
-    height: 20px;
-    background: var(--bg-primary, #fff);
-    border: 1px solid var(--border-color, #ccc);
-    border-radius: 4px;
-}
-
-.checkbox-wrapper input:checked + .checkmark {
-    background: var(--success-color, #4ad94a);
-    border-color: var(--success-color, #4ad94a);
-}
-
-.checkbox-wrapper input:checked + .checkmark::after {
-    content: '✓';
-    display: block;
-    text-align: center;
-    color: #fff;
-    font-size: 14px;
-    line-height: 20px;
-}
 
 /* Materials Section */
 .materials-section {

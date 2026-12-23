@@ -19,7 +19,7 @@
             :disabled="isLastVisible(game.id)"
             @change="toggle(game.id, $event.target.checked)"
           />
-          <img v-if="getGameIcon(game)" :src="getGameIcon(game)" class="game-icon-img" :alt="game.shortName" />
+          <img v-if="getGameIcon(game)" :src="getGameIcon(game)" @error="iconFailed(game)" class="game-icon-img" :alt="game.shortName" />
           <span v-else class="game-icon">{{ game.icon }}</span>
           <span class="game-name">{{ getGameName(game) }}</span>
         </label>
@@ -32,6 +32,7 @@
 import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';
 import { useGameSwitch } from '@/composables/useGameSwitch';
+import { useGameIcon } from '@/composables/useGameIcon';
 
 const gameStore = useGameStore();
 const { tUI } = useLocale();
@@ -46,10 +47,8 @@ const getGameName = (game) => {
   return translated === `game.name.${game.id}` ? game.name : translated;
 };
 
-const getGameIcon = (game) => {
-  const url = tUI(`game.icon.${game.id}`);
-  return url !== `game.icon.${game.id}` ? url : null;
-};
+// no icon when the sheet has none or its host refuses it (see useGameIcon)
+const { iconOf: getGameIcon, iconFailed } = useGameIcon();
 
 async function toggle(gameId, visible) {
   if (!gameStore.setGameHidden(gameId, !visible)) return;

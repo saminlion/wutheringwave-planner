@@ -1,12 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 
 /**
  * Weekly bosses are capped per week (the cap differs per game), so the planner keeps them out
  * of the stamina day estimate and shows the total as "N days / M weeks".
- * Rendered on the real WutheringWaves materials and config.
+ * Run through the planner page's model on the real WutheringWaves materials and config.
  */
 const { current } = vi.hoisted(() => {
   class MemoryStorage {
@@ -22,9 +20,10 @@ const { current } = vi.hoisted(() => {
   return { current: { game: null } };
 });
 
-vi.mock('@/composables/useLocale', () => ({
-  useLocale: () => ({ tUI: (k) => k, tMaterial: (_i, n) => n, locale: { value: 'en' } }),
-}));
+vi.mock('@/composables/useLocale', async () => {
+  const { ui } = (await import('@/locales/en.json')).default;
+  return { useLocale: () => ({ tUI: (k) => ui[k] ?? k, tMaterial: (_i, n) => n, tCharacter: (_i, n) => n, tWeapon: (_i, n) => n, locale: { value: 'en' } }) };
+});
 vi.mock('@/store/game', () => ({
   useGameStore: () => ({
     get currentGameId() { return current.game.id; },
@@ -36,7 +35,7 @@ vi.mock('@/store/game', () => ({
 
 import { getGame, supportedGames } from '@/games';
 import { isWeeklyBoss, weeklyLimitOf, DEFAULT_WEEKLY_LIMIT } from '@/services/weeklyBoss';
-import FinalMaterialNeeds from '@/components/planner/FinalMaterialNeeds.vue';
+import { plannerFor, estOf, totalsOf } from '../helpers/plannerModel';
 
 const ww = getGame('wutheringwave');
 const wwMaterials = ww.getData('materials');
@@ -54,71 +53,57 @@ beforeEach(() => {
   current.game = ww;
 });
 
-const need = (n) => ({ need: n, owned: 0, synthesize: 0, shortage: n });
-
 // boss 46 → ceil(46 / 4.3) = 11 runs × 60 = 660 Waveplates
 // weekly 26 → ceil(26 / 3) = 9 runs × 60 = 540 Waveplates
-const render = (materials = { [boss.game_id]: need(46), [weekly.game_id]: need(26) }) => mount(FinalMaterialNeeds, {
-  props: { materials },
-  global: { stubs: { ItemDialog: true } },
-});
+const run = (needs = { [boss.game_id]: 46, [weekly.game_id]: 26 }) => plannerFor(current.game, { needs });
+const etaIcons = (m) => m.totalEta.map((p) => `${p.icon}:${p.text}`);
 
-const summary = (wrapper) => {
-  const [resinCard, daysCard] = wrapper.findAll('.summary-card');
-  return {
-    resin: resinCard.find('p').text(),
-    days: daysCard.find('.total-days').text(),
-    weeks: daysCard.find('.total-weeks'),
-  };
-};
-
-describe('FinalMaterialNeeds — weekly boss estimate', () => {
-  it('day total leaves weekly bosses out; weeks are shown separately', async () => {
-    const wrapper = render();
-    await nextTick();
-    const s = summary(wrapper);
+describe('planner estimate — weekly bosses', () => {
+  it('day total leaves weekly bosses out; weeks are counted separately', async () => {
+    const { m, panel } = await run();
+    const t = totalsOf(m);
     // Total stamina still counts every run, weekly included: 660 + 540
-    expect(s.resin).toBe('1200');
+    expect(t.totalResin).toBe(1200);
+    expect(panel.find('.est-head').text()).toContain('1,200 stamina in total');
     // Days from the boss stamina only: ceil(660 / 240) = 3 (was ceil(1200 / 240) = 5)
-    expect(s.days).toBe('3 final.days');
+    expect(t.totalDays).toBe(3);
     // 9 weekly runs at WW's 3 a week = 3 weeks
-    expect(s.weeks.exists()).toBe(true);
-    expect(s.weeks.text()).toBe('/ 3 final.weeks');
-    // The weekly card itself says weeks, not days
-    expect(wrapper.text()).toContain('final.estimated_date: 3 final.weeks');
+    expect(t.totalWeeks).toBe(3);
+    expect(etaIcons(m)).toEqual(['calendar:~3 days', 'crown:3 wk']);
+    // The weekly line itself says weeks, not days
+    const e = estOf(m, weekly.SubCategory);
+    expect(e.weekly).toBe(true);
+    expect(e.date).toBe(3);
+    const row = panel.findAll('.est-row').find((r) => r.text().includes('9 runs'));
+    expect(row.text()).toContain('3 wk');
   });
 
   it('reads the weekly cap from the game config (stamina.weeklyLimit)', async () => {
     expect(ww.config.stamina.weeklyLimit).toBe(3);
     current.game = withStamina({ weeklyLimit: 1 });
-    const wrapper = render();
-    await nextTick();
-    expect(summary(wrapper).weeks.text()).toBe('/ 9 final.weeks');
-    expect(wrapper.text()).toContain('final.estimated_date: 9 final.weeks');
+    const { m } = await run();
+    expect(totalsOf(m).totalWeeks).toBe(9);
+    expect(estOf(m, weekly.SubCategory).date).toBe(9);
   });
 
   it('a game without weeklyLimit falls back to 3 a week', async () => {
     current.game = withStamina({ weeklyLimit: undefined });
-    const wrapper = render();
-    await nextTick();
-    expect(summary(wrapper).weeks.text()).toBe('/ 3 final.weeks');
+    const { m } = await run();
+    expect(totalsOf(m).totalWeeks).toBe(3);
     expect(weeklyLimitOf({})).toBe(DEFAULT_WEEKLY_LIMIT);
   });
 
-  it('hides "/ M weeks" when no weekly boss material is still needed', async () => {
-    const wrapper = render({ [boss.game_id]: need(46) });
-    await nextTick();
-    const s = summary(wrapper);
-    expect(s.days).toBe('3 final.days');
-    expect(s.weeks.exists()).toBe(false);
+  it('shows no weeks when no weekly boss material is still needed', async () => {
+    const { m } = await run({ [boss.game_id]: 46 });
+    expect(totalsOf(m).totalDays).toBe(3);
+    expect(totalsOf(m).totalWeeks).toBe(0);
+    expect(etaIcons(m)).toEqual(['calendar:~3 days']);
   });
 
-  it('shows a single week in the singular', async () => {
-    const wrapper = render({ [weekly.game_id]: need(3) });
-    await nextTick();
-    const s = summary(wrapper);
-    expect(s.days).toBe('0 final.days');
-    expect(s.weeks.text()).toBe('/ 1 final.week');
+  it('weekly only: no day chip, one week', async () => {
+    const { m } = await run({ [weekly.game_id]: 3 });
+    expect(totalsOf(m).totalDays).toBe(0);
+    expect(etaIcons(m)).toEqual(['crown:1 wk']);
   });
 });
 

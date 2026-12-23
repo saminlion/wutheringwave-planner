@@ -380,6 +380,32 @@ select/checkbox offers, and leaves current values alone. Rules:
 `tests/games/max-button.test.js` fails for any game in `src/games/index.js` whose CharacterDialog
 lacks it; `tests/components/max-button.test.js` checks the WW and weapon behaviour.
 
+**The skills tab is `SkillTable`** (`src/components/common/SkillTable.vue`, mockups
+`LocalOnly/mockups/10a–10d-skills-*.png`): one row per skill **in the game's left-to-right order**,
+its level and the nodes that hang off it on the same row (`current → target /max` + dots: filled =
+owned, gold ring = planned). Narrow dialogs (container ≤460px) stack each control under the name
+with a short tag and 44px selects. It emits `change(key, { current, target })` with the pair
+already kept in order; the dialog only writes it back.
+- WW / SP / NTE build the rows from config through `useSkillTable()` → `buildSkillRows()` /
+  `applySkillChange()` (`src/services/skillLayout.js`). Optional fields on a
+  `characterActiveSkills` entry: `nodes: '<passive model>'` (one levelled passive shown as that
+  skill's node column — WW bonus stats), `nodeChain: [...]` (several one-time nodes, shown as a
+  count; writing n sets the first n to the unlocked value, the rest to 0 — SP's 12 stat nodes, mapped
+  from hideoutgacha `stats[].parent` 1→6, 2→7→11, 3→8, 4→9→12, passive 5→10), `passives: [...]`
+  (child rows under it — NTE passives 1·2 under the support skill), `note: '<i18n key>'`. A
+  `characterPassiveSkills` entry may carry `nodeChain` too; passives no entry references get their
+  own rows at the end. The stored settings keys are unchanged.
+- Endfield builds its groups in the dialog (combat: rank + mastery; talent array: talents with the
+  max from the character's `talent_costs`, base skills α→β→γ, attribute boosts 0→4). Attribute
+  boosts are stored as `attributeLevel { current_level, target_level }` **plus** the
+  `attributes.attribute_k` booleans the engine charges (true = still to unlock, i.e.
+  current < k ≤ target); saves without `attributeLevel` are read back from the booleans. A Complete
+  (tab or goal, `completedSettings`) sets every attribute flag false — copying them kept charging
+  a completed goal.
+- Labels: `skill.<gameId>.<model_value>` (and `skilltable.*`) in the base locales, falling back to
+  the config's English `label`.
+Tested in `tests/components/skill-table.test.js` (real configs and Endfield data, every dialog mounted).
+
 ### Step 8: Add Tests
 
 Create `tests/games/newgame-materialProcessor.test.js`:
@@ -491,7 +517,7 @@ backwardConversion() [top tier down: surplus high-tier → low-tier; with suppor
                        Rules: tests/helpers/synthesisInvariants.js, run on every game's real chains
                        in tests/services/noDecomposition.test.js]
   ↓
-FinalMaterialNeeds.vue displays results
+the Planner page (usePlannerModel → MaterialBoard) displays results
 ```
 
 ### Crafting plan: what Complete carries out (`craftPlan.js`)
@@ -606,108 +632,99 @@ stamina: {
 
 ---
 
-## FinalMaterialNeeds UI System
+## Planner Page UI
 
-The planner displays required materials with a simplified card UI and detailed dialog. **No code changes required** for new games - all features work automatically based on data structure.
-
-### Material Card Display
-
-Cards show only the **need number** (required - owned - synthesis). Clicking opens ItemDialog.
+`/planner` is a goal rail on the left and the material board on the right (one column on a
+phone, the rail opens as a full-screen sheet). **No code changes are needed for a new game** —
+everything is derived from the data (Category / SubCategory / tier / value / rarity).
 
 ```
-┌─────────────┐
-│   [icon]    │
-│     123     │  ← Need number only (red color)
-└─────────────┘
+src/views/PlannerView.vue                 # page shell: head, toast + undo, growth dialogs, Tab Complete
+src/composables/usePlannerModel.js        # everything the page computes and does (provide('planner'))
+src/composables/usePlannerHistory.js      # undo stack + change log
+src/composables/useMaterialStates.js      # card / tile / row states and wording
+src/services/plannerEstimates.js          # farming estimate (pure; whole plan and per goal)
+src/services/inventoryInput.js            # what a stock box accepts
+src/components/planner/GoalRail.vue       # goals in priority order, action strip, done menu
+src/components/planner/MaterialBoard.vue  # sections → cards → 64px tiles, plans, editor placement
+src/components/planner/MaterialEditor.vue # the editor one card opens
+src/components/planner/EstimatePanel.vue  # the breakdown behind the head summary
+src/components/planner/ChangeLog.vue      # the change log drawer
+src/components/planner/planner.css        # every rule under .pl; light defaults, :root.dark .pl overrides
 ```
 
-**Features (Automatic):**
-- Cards are clickable → opens ItemDialog
-- Complete items are hidden (`v-show="!isTaskComplete(task)"`)
-- Items sorted by tier ascending (T1, T2, T3, T4)
+### The model (`usePlannerModel`)
 
-### ItemDialog Component
+Returns one `reactive({...})` (read `m.total`, not `m.total.value`):
+- `total` — the whole plan: engine shortages (`calculateMaterials`), the crafting Complete would do
+  (`planMaterials`), `tierStock` (`spareTierStock`) and the estimate.
+- `perGoal[key]` — goals take stock **in priority order**: each goal's needs are paid from what the
+  goals above it left (`planMaterials` + `stockAfter`, EXP highest value first, substitutes
+  reserved), so a goal is `ready` only if it can be completed without taking from a goal above
+  it. Its `eta` (days / runs / weeks / no-route / blocked stage) is the estimator run on its own
+  shortage.
+- `sections` — one block per Category in data order. A SubCategory with several items of
+  different tiers is a **tiered family** (one card, all tiers, T-chip from the data tier); other
+  materials are single cards; an EXP category (items with `value > 0`) is one card. Categories that
+  come to one card each (credits, each EXP kind…) share one block where the first of them is,
+  headed with their names joined. A heading is `category.<Category>`, else the translation of its
+  only SubCategory (WW `weekly` → `category.weeklyboss`), else the key.
+- actions: `setOwned(id, n, 'add'|'set')`, `completeGoal(key, deduct)`, `moveGoal`, `removeGoal`,
+  `setHidden`, `openBoxes`, `revertEntry`, `beginEdit`/`flushEdit` (one log entry per dialog session).
 
-`src/components/planner/ItemDialog.vue` - Shared component for all games.
+### Cards and tiles
 
-**Single Item Display:**
-- Required, Owned, Synthesis, Need values
-- Inventory input at bottom
+A tile is the item: 64px icon on its rarity colour, owned count on the icon, a band under it —
+red `-N` short (the engine's shortage, shortened like `-9.38M`), sky `⇈N` covered by crafting /
+breakdown, green ✓ enough, grey — not needed. Under the tiles, the goals that use the card: a red
+ring = still short for that goal, faded = enough. **No inputs on the board** (they shrank icons and
+text); a click opens the editor.
 
-**Tiered Lineup Display:**
-- All tiers shown in one dialog (T1, T2, T3, T4)
-- Each tier has individual inventory input
-- Complete tiers shown with reduced opacity
+### The editor (one card)
 
-**EXP Category Display:**
-- All EXP items shown (sorted by value ascending)
-- Each item shows EXP value
-- Individual inventory input per item
+Opens over the cards with the clicked tile's row level with it, cursor in that row's box:
+- the box is **what was just received**, added to the stock — `20` + Enter. `=339` overwrites the
+  total (the stock button with ✎ does the same with a mouse). There is **no mode toggle**.
+- `parseAdd` / `parseTotal`: commas and spaces ignored; blank = nothing to do (never 0); a received
+  amount is a whole number from 1, a total from 0. Anything else (`0`, `-3`, `1.5`, `abc`) is
+  refused on its own row with the reason, and nothing is saved.
+- Enter saves and moves to the next box (last box → next card); Tab goes box 1 → 2 → 3 → … → close
+  and wraps (the stock buttons are `tabindex=-1`); Esc clears the box, a second Esc closes.
+- While typing, the row shows what Enter would do (`+20 → 70`, and the shortage before → after for
+  the whole plan or the focused goal).
 
-**Inventory write modes (`add` / `set`):**
+### Goal rail
 
-The footer has a two-way toggle that decides how the number in each box is applied:
+Click = show only that goal's materials (Esc shows all). Drag the handle or use the action strip
+(top / up / down, Complete, edit, hide, delete); keyboard: ↑↓ select, Alt+↑↓ move, Enter edit,
+Delete remove. Complete opens two choices: **deduct the materials** (crafting / substitutes as the
+plan says; disabled with the missing list when the stock can't pay) or **mark as done only** (stock
+untouched). Either way current = target (`completedSettings`) and the goal moves to Hidden, from
+where it can be shown again or deleted. Tab Complete inside a growth dialog keeps its confirm dialog.
 
-| Mode | Sign | Behaviour | Store action |
-|------|------|-----------|--------------|
-| `add` (default) | `+` | Adds to the current stock | `addMaterial()` |
-| `set` | `=` | Overwrites the owned count | `setMaterialQuantity()` |
+### Undo and the change log
 
-Only one mode is live at a time, deliberately — two boxes per item would leave a `+3` and a `=12`
-fighting over the same row with no sane winner. Switching to `set` prefills every box with the
-current stock so the user edits a real number; switching back to `add` empties them.
+Every change goes through `history.record()` before it is applied:
+- **undo** (`⌘Z` / `Ctrl+Z`, or the toast's button) puts back the inventory, the goals and the
+  settings of the touched goal as they were — in memory, up to 100 steps, per game. A box with
+  unsaved text undoes its own text first. Each step keeps a fingerprint of the state right after
+  it; when the stores no longer match (stock or goals changed on another page in between), the
+  stack is dropped instead of wiping those changes (`dropStale`, also run on mount) and the toast
+  points to the log.
+- **the log** (`gameplanner_planner_log_<gameId>`, newest 200, cloud-synced) lists each change
+  with its stock difference; **Revert** undoes that one change only (later edits stay; a stock
+  already spent below it stops at 0 and is named). For a Complete / dialog edit / tab Complete it
+  puts back only the setting values still as that change left them (`revertSettings`: a target
+  changed since stays), re-derives the goal's materials, and doesn't bring back a goal deleted
+  since. An overwrite that drops a stock of 20+ below half is flagged in the toast.
+- A growth dialog session is one entry (`beginEdit` → `flushEdit` on close). A tab Complete
+  inside it flushes the edits so far, records itself, then `restartEdit()`s — flushing again
+  there would log the Complete a second time as an edit.
 
-Two edge cases the input parser has to keep apart:
-- **a blank box is "skip this item"**, not 0. Reading it as 0 in `set` mode would wipe a stock the
-  user never touched.
-- **0 is a real edit in `set` mode** (that is how you clear a stock) but a no-op in `add` mode.
-
-The emitted payload is `{ id, quantity, mode }`. `FinalMaterialNeeds` mirrors the change onto the
-open dialog's `owned` the same way the store will, and `PlannerView.handleInventoryUpdate` carries
-the mode through its debounced queue (`mode` defaults to `'add'`, so any other caller is
-unaffected). Covered by `tests/components/item-dialog-inventory.test.js`.
-
-### Tiered Lineup Detection (Game-Agnostic)
-
-Tiered lineups are detected automatically based on data:
-
-```javascript
-// Detection logic in openItemDialog()
-const tiers = subCategory.task.map(t => t.tier).filter(t => t !== undefined && t !== null);
-const uniqueTiers = new Set(tiers);
-const isTieredLineup = tiers.length > 1 && uniqueTiers.size > 1;
-```
-
-**Conditions for tiered lineup:**
-1. Multiple items in subcategory (`tiers.length > 1`)
-2. Multiple unique tier values (`uniqueTiers.size > 1`)
-
-**Examples:**
-- `bolete` (T1, T2, T3, T4) → Tiered lineup → Show all in one dialog
-- `special` (all T4) → NOT tiered → Show each individually
-
-### Data Requirements for UI Features
-
-| Feature | Required Field | Example |
-|---------|---------------|---------|
-| Tiered display | `tier` | `"tier": 2` |
-| EXP display | `value` | `"value": 1000` |
-| Complete detection | `need`, `owned`, `synthesize` | Calculated at runtime |
-| Sort order | `tier` or `value` | Ascending (low to high) |
-
-### Adding Materials (No Code Changes Needed)
-
-1. **Tiered materials**: Add `tier` field to materials.json
-   ```json
-   { "tier": 1 }, { "tier": 2 }, { "tier": 3 }, { "tier": 4 }
-   ```
-
-2. **EXP materials**: Add `value` field to materials.json
-   ```json
-   { "value": 200 }, { "value": 1000 }, { "value": 5000 }
-   ```
-
-3. **Single items**: No special fields needed
+Tests: `tests/components/planner-page.test.js` (real WW data: tiles, editor, Tab, undo, typo,
+focus, Complete, boxes, substitutes), `tests/components/planner-all-games.test.js` (every game
+renders), `tests/composables/planner-model.test.js` (priority, Complete deduct / mark-only, undo,
+revert), `tests/services/inventoryInput.test.js`. The estimate tests below run through the model.
 
 ---
 
@@ -737,8 +754,9 @@ Tested in `tests/services/farmingStages.test.js`, `tests/components/farming-stag
 A shortage is reported at the tier where it is missing, so a higher-tier craft the plan could not
 finish leaves stock below it: own T1 ×20, need T1 ×10 + T4 ×1 → "T4 ×1 short, T1 ×10 left". The
 cards keep showing that, but the run estimate must not farm the whole T4: the 10 T1 still go into
-it (27 − 10 = 17 T1-worth left). PlannerView passes `tierStock` (`spareTierStock()` — tiered
-`final_inventory` left after the plan) to FinalMaterialNeeds, and every tiered estimate (pooled,
+it (27 − 10 = 17 T1-worth left). The model passes `tierStock` (`spareTierStock()` — tiered
+`final_inventory` left after the plan; per goal, the stock its plan leaves) to the estimator
+(`plannerEstimates.js`), and every tiered estimate (pooled,
 staged, Endfield tier-separated) runs the shortage through `settleStock()` first: stock covers its
 own tier, the rest carries up at the synthesis ratio, never down (expected values, as the estimate).
 Tested in `tests/services/farmingStages.test.js` and `tests/components/leftover-stock-estimate.test.js`
@@ -752,8 +770,8 @@ estimate split per choice (`getChoiceSeparatedExpEstimates`). Below Lv.3 the dun
 Record only, which can't level 61-90: early gets runs, late gets the notice
 `final.exp_requires_dungeon_level` ("from dungeon Lv.{level}", level = `choiceAvailableFrom`)
 instead of a run count, and the totals count early only. Each category's need is its EXP total
-less the value of *its own* owned items (level-bound, so neither covers the other). The early card carries the combined estimate; once early needs
-nothing more (its card is hidden), the late card carries it, and the day total counts it either way.
+less the value of *its own* owned items (level-bound, so neither covers the other). The early line carries the combined estimate; once early needs
+nothing more, the late line carries it, and the day total counts it either way.
 ⚠️ `uiHandlers` methods are called as `uiHandlers.fn()`, so `this` there is `uiHandlers`, not the
 config — `sharedDungeonCategories` is a module constant for that reason (reading
 `this.sharedDungeonCategories` kept the split off until 2026-12-21). Tested in
@@ -761,11 +779,11 @@ config — `sharedDungeonCategories` is a module constant for that reason (readi
 
 ### Weekly bosses: weeks, not days
 
-Weekly bosses are capped per week, and the cap differs per game, so the planner's top summary
-reads **"N days / M weeks"**: days = stamina of everything *except* weekly bosses ÷ daily stamina,
+Weekly bosses are capped per week, and the cap differs per game, so the planner's head summary
+reads **"~N days · M weeks"**: days = stamina of everything *except* weekly bosses ÷ daily stamina,
 weeks = all unfinished weekly-boss runs ÷ `stamina.weeklyLimit` (one cap shared by every weekly
-boss of the game; unset → 3, WW sets 3). "/ M weeks" is hidden when no weekly boss is needed.
-The total-stamina card still includes weekly-boss stamina. Detection is `isWeeklyBoss()`
+boss of the game; unset → 3, WW sets 3). The weeks part is hidden when no weekly boss is needed.
+The total stamina in the estimate breakdown still includes weekly-boss stamina. Detection is `isWeeklyBoss()`
 (`src/services/weeklyBoss.js`): Category **or** SubCategory is `weekly`/`weeklyboss` (case and `_`
 ignored) — WW `weekly`/`weeklyboss`, NTE `weeklyBoss`/`weeklyBoss`, Silver Palace
 `weeklyBoss`/`skill_boss`, DNA `weeklyBoss`/`ring`. Tested in
@@ -964,7 +982,7 @@ Output: `{ "<box game_id>": { game_id, type, picks?, contents: [{ game_id, qty }
 `contents: [{ game_id, cost, scope? }]`. Unresolvable rows, bad qty/cost/picks/type, or a box
 declared with two types are logged and skipped — never guessed.
 
-**Unopened boxes are not owned materials.** Final Material Needs and goal completion are unchanged;
+**Unopened boxes are not owned materials.** The material cards and goal completion are unchanged;
 the shortage stays a shortage. `planBoxOpening()` (`src/services/materialHelper/boxPlan.js`) says
 which boxes to open, and what to pick from `select` boxes, to cover it — boxes before farming:
 greedy rounds, each choosing the box/pick with the best shortage reduction per box opened, with a
@@ -972,10 +990,10 @@ binary search for the fewest boxes that reach that reduction. Every evaluation r
 calculator (`createShortageEvaluator`), so T1 contents count towards a T3 shortage via synthesis,
 and EXP contents count by `value`. The score is unit-free (each initially short material weighs 1).
 
-UI: a **Box Opening Plan** section above the dungeon selector, a `fa-box-open` badge on each card
-(`-n` covered / `✓` resolved, dashed border when resolved), a box row in ItemDialog, and an
+UI: a **Box Opening Plan** panel above the cards, a box badge on each tile it covers (dashed
+outline when it resolves the shortage), and an
 **Open** button per step that removes the boxes and adds what they give
-(`PlannerView.handleOpenBoxes` → `batchUpdateMaterials`). The plan is skipped entirely when no
+(`model.openBoxes` → `batchUpdateMaterials`, one undoable log entry). The plan is skipped entirely when no
 box is owned. Tested in `tests/services/boxPlan.test.js` (plan + sync transform);
 `data-integrity.test.js` checks every box id and content id exists in materials.json.
 
@@ -1006,7 +1024,7 @@ used in three places in `PlannerView`:
   deducted with the materials.
 - `substitutePlan` — what substitutes cover of the shortage left **after the box plan** (specific
   boxes are spent before wildcards). The card's shortage number does **not** change; it gets a
-  `fa-exchange-alt` badge (`-n` / `✓`), ItemDialog a row, and a **Substitutes** section lists them.
+  swap badge on the tile, and a **Substitutes** panel lists them.
   No button: the game spends them itself.
 
 `planBoxOpening()` ignores substitutes. Tested in `tests/services/substitutes.test.js`.
@@ -1143,7 +1161,7 @@ Synthesis ratio: 3:1
 ## Troubleshooting
 
 ### Planner shows nothing to farm, but Complete says "insufficient"
-A goal holds a material id that materials.json doesn't have: Final Material Needs can't place it
+A goal holds a material id that materials.json doesn't have: the material board can't place it
 under a category so it's hidden, while Complete still counts it missing. Run
 `npx vitest run tests/games/data-integrity.test.js` — it names the character and the id. Usual
 causes: code holding a hardcoded id, a renumbered material in the sheet, a processor that let an
@@ -1162,6 +1180,12 @@ Silver Palace `gathering_name`) wins, and every disagreement is logged as `stale
 A sheet with only the id column (DNA `ascension` = SubCategory, `weekly_boss`) is read as before.
 Boss/weekly ids carry SubCatCode in their digits (`41 40 SS NNNN`), so changing a boss row's
 SubCatCode renumbers it.
+
+### A game's tab shows its emoji instead of its icon
+The tab icon is the sheet's `game.icon.<id>` translation (a URL). `i.namu.wiki` answers hotlinked
+requests with 403 (Endfield, GFL2, Mongil as of 2026-12-23), so the browser gets no image;
+`useGameIcon` then drops the `<img>` and the tab falls back to the plugin's `icon` emoji. Fix it in
+the sheet with a URL that allows hotlinking (the game's own CDN, like WW/NTE's `nanoka.cc`).
 
 ### Material game_ids must stay stable
 Inventories, goals and `tiers.js` are all keyed by `game_id`. Editing Category/SubCatCode/Seq of an

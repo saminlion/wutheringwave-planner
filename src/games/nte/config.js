@@ -100,7 +100,8 @@ export const nteConfig = {
       { label: 'Normal Attack', model_value: 'normal_attack' },
       { label: 'Byrail Skill', model_value: 'byrail_skill' },
       { label: 'Ultimate', model_value: 'ultimate' },
-      { label: 'Support Skill', model_value: 'support_skill' },
+      // The game shows the two passives inside the support skill's box
+      { label: 'Support Skill', model_value: 'support_skill', passives: ['passive_1', 'passive_2'] },
     ],
     // Passive skills are 1-time unlock (0 = locked, 1 = unlocked)
     characterPassiveSkills: [

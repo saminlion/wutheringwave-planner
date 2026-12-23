@@ -1,5 +1,6 @@
 <template>
-  <div id="app">
+  <!-- index.html mounts this into #app: no second id="app" (its padding used to apply twice) -->
+  <div class="app-shell">
     <header>
       <div class="header-content">
         <h1 class="app-title">{{ tUI('app.title') }}</h1>
@@ -151,5 +152,20 @@ nav a.router-link-active {
 main {
   /* 1200px 캡 제거 — 넓은 화면에서 양옆 여백 낭비를 없애고 가로를 꽉 채움 */
   padding: 1rem;
+}
+
+/* Phone: the header scrolls away with the page and takes three short rows — title + theme,
+   the game tabs, the pages — each scrolling sideways instead of wrapping into a tall column. */
+@media (max-width: 700px) {
+  body #app { padding: 0; }
+  header { position: static; padding: 8px 12px 0; }
+  .header-content { flex-wrap: wrap; gap: 6px 8px; }
+  .header-right { display: contents; }
+  .theme-toggle { margin-left: auto; min-width: 44px; min-height: 44px; }
+  header .header-right .game-tabs { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  header .header-right .game-tab { flex: none; min-height: 40px; }
+  nav { display: flex; margin: 2px -12px 0; padding: 0 2px; overflow-x: auto; scrollbar-width: none; }
+  nav a { flex: none; margin: 0; padding: 12px 10px; }
+  main { padding: 12px; }
 }
 </style>

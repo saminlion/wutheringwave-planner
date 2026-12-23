@@ -76,55 +76,8 @@
 
                 <!-- Skills Tab -->
                 <div v-if="currentTab === 'skills'">
-                    <!-- Active Skills -->
-                    <div class="subsection-title">Active Skills</div>
-                    <div v-for="(skill, index) in activeSkills" :key="'active-' + index" class="skill-row">
-                        <div class="skill-badge" :class="'badge-' + index">{{ index + 1 }}</div>
-                        <span class="skill-name">{{ skill.label }}</span>
-                        <div class="skill-controls">
-                            <select
-                                class="skill-select"
-                                :value="getActiveValue(skill, 'current')"
-                                @change="onActiveSkillChange(skill, 'current', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in MAX_ACTIVE_LEVEL" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                            <span class="skill-arrow">→</span>
-                            <select
-                                class="skill-select"
-                                :value="getActiveValue(skill, 'target')"
-                                @change="onActiveSkillChange(skill, 'target', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in MAX_ACTIVE_LEVEL" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Passive Skills (0 → 1(Tier1) → 2(Tier2)) -->
-                    <div class="subsection-title">Passive Skills</div>
-                    <div v-for="(skill, index) in passiveSkills" :key="'passive-' + index" class="skill-row">
-                        <div class="skill-badge" :class="index === 0 ? 'badge-passive' : 'badge-stat'">
-                            {{ index === 0 ? 'P' : 'S' }}
-                        </div>
-                        <span class="skill-name">{{ skill.label }}</span>
-                        <div class="skill-controls">
-                            <select
-                                class="skill-select"
-                                :value="getPassiveValue(skill, 'current')"
-                                @change="onPassiveSkillChange(skill, 'current', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in getPassiveLevels(skill)" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                            <span class="skill-arrow">→</span>
-                            <select
-                                class="skill-select"
-                                :value="getPassiveValue(skill, 'target')"
-                                @change="onPassiveSkillChange(skill, 'target', Number($event.target.value))"
-                            >
-                                <option v-for="lvl in getPassiveLevels(skill)" :key="lvl" :value="lvl">{{ lvl }}</option>
-                            </select>
-                        </div>
-                    </div>
+                    <!-- One row per skill, left to right as in the game; the two nodes above it on the same row -->
+                    <SkillTable :groups="skillGroups" @change="onSkillChange" />
 
                     <!-- Skill Materials Display -->
                     <div v-if="hasSkillMaterials" class="materials-section">
@@ -158,6 +111,8 @@ import { useLocale } from '@/composables/useLocale';
 import { calculateLevelMaterials, calculateSkillMaterials, calculatePassiveMaterials } from '@/services/materialHelper/character';
 import { getMaterialFieldById, getMaterialIcon as lookupMaterialIcon } from '@/services/materialHelper/dbUtils';
 import MaxButton from '@/components/common/MaxButton.vue';
+import SkillTable from '@/components/common/SkillTable.vue';
+import { useSkillTable } from '@/composables/useSkillTable';
 
 const { tUI, tCharacter, tMaterial } = useLocale();
 
@@ -236,17 +191,6 @@ const updateCharacter = () => {
     emit('updateCharacter');
 };
 
-// パッシブスキルのレベル配列生成 (0, 1, 2)
-const getPassiveLevels = (skill) => {
-    const min = skill.min ?? 0;
-    const max = skill.max ?? 2;
-    const levels = [];
-    for (let i = min; i <= max; i++) {
-        levels.push(i);
-    }
-    return levels;
-};
-
 // アクティブスキルの値を取得 (未初期化の場合は1を返す)
 const getActiveValue = (skill, type) => {
     const key = `${skill.model_value}_${type}_level`;
@@ -296,28 +240,15 @@ const onLevelChange = (type, value) => {
     updateCharacter();
 };
 
-// アクティブスキル変更ハンドラ
-const onActiveSkillChange = (skill, type, value) => {
-    const currentKey = `${skill.model_value}_current_level`;
-    const targetKey = `${skill.model_value}_target_level`;
-
-    if (type === 'current') {
-        props.settings.activeSkills[currentKey] = value;
-        if (value > props.settings.activeSkills[targetKey]) {
-            props.settings.activeSkills[targetKey] = value;
-        }
-    } else {
-        props.settings.activeSkills[targetKey] = value;
-        if (value < props.settings.activeSkills[currentKey]) {
-            props.settings.activeSkills[currentKey] = value;
-        }
-    }
-
-    updateCharacter();
-};
-
 /** Highest active skill level offered by the skill selects. */
 const MAX_ACTIVE_LEVEL = 10;
+
+const { skillGroups, onSkillChange } = useSkillTable(props, {
+    gameId: 'wutheringwave',
+    maxActive: MAX_ACTIVE_LEVEL,
+    title: { key: 'skilltable.group.tree', fallback: 'Skills · left to right as in game' },
+    onChange: updateCharacter,
+});
 
 /**
  * MAX: every target (level, active skills, passives) → the highest value its select offers,
@@ -381,26 +312,6 @@ const completeSkills = () => {
         settingsUpdate,
     });
 };
-
-// パッシブスキル変更ハンドラ
-const onPassiveSkillChange = (skill, type, value) => {
-    const currentKey = `${skill.model_value}_current_level`;
-    const targetKey = `${skill.model_value}_target_level`;
-
-    if (type === 'current') {
-        props.settings.passiveSkills[currentKey] = value;
-        if (value > props.settings.passiveSkills[targetKey]) {
-            props.settings.passiveSkills[targetKey] = value;
-        }
-    } else {
-        props.settings.passiveSkills[targetKey] = value;
-        if (value < props.settings.passiveSkills[currentKey]) {
-            props.settings.passiveSkills[currentKey] = value;
-        }
-    }
-
-    updateCharacter();
-};
 </script>
 
 <style scoped>
@@ -422,6 +333,7 @@ const onPassiveSkillChange = (skill, type, value) => {
     background: var(--bg-primary, #fff);
     border-radius: 12px;
     width: 600px;
+    max-width: calc(100vw - 16px);
     max-height: 85vh;
     overflow: hidden;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
@@ -518,14 +430,6 @@ const onPassiveSkillChange = (skill, type, value) => {
     border-radius: 4px;
 }
 
-.subsection-title {
-    color: var(--text-secondary, #666);
-    font-size: 12px;
-    margin: 16px 0 8px 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--border-color, #ddd);
-}
-
 /* Level Section */
 .level-section {
     display: flex;
@@ -569,70 +473,6 @@ const onPassiveSkillChange = (skill, type, value) => {
 }
 
 /* Skill Row */
-.skill-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border-color, #eee);
-}
-
-.skill-badge {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 12px;
-    font-weight: bold;
-    flex-shrink: 0;
-}
-
-.badge-0 { background: #e74c3c; }
-.badge-1 { background: #3498db; }
-.badge-2 { background: #2ecc71; }
-.badge-3 { background: #f39c12; }
-.badge-4 { background: #9b59b6; }
-.badge-passive { background: #9b59b6; }
-.badge-stat { background: #95a5a6; }
-
-.skill-name {
-    flex: 1;
-    font-size: 13px;
-    color: var(--text-primary, #333);
-}
-
-.skill-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.skill-select {
-    padding: 6px 12px;
-    font-size: 14px;
-    font-weight: bold;
-    border: 1px solid var(--border-color, #ccc);
-    border-radius: 4px;
-    background: var(--bg-secondary, #f5f5f5);
-    color: var(--text-primary, #333);
-    cursor: pointer;
-    min-width: 60px;
-    text-align: center;
-}
-
-.skill-select:focus {
-    outline: none;
-    border-color: var(--accent-color, #4a90e2);
-}
-
-.skill-arrow {
-    color: var(--accent-color, #4a90e2);
-    font-size: 14px;
-    font-weight: bold;
-}
 
 /* Materials Section */
 .materials-section {

@@ -93,16 +93,20 @@ export const silverPalaceConfig = {
     characterLevelItems: levelItems([{ value: '80', label: 'Level 80' }]),
     weaponLevelItems: levelItems([{ value: '80', label: 'Level 80' }]),
     // Four Methods, Lv1 → 10, one shared cost table (costs.character.skill)
+    // Left to right as the game draws the skill tree. `nodeChain` = the stat nodes stacked above
+    // that skill, bottom first. passive_node_N is numbered by unlock level (Lv1, 10, 20 … 80), not by
+    // position; the game data (hideoutgacha v1.0.0.17, LocalOnly/silverpalace/DATA, `stats[].parent`,
+    // same for all 21 characters) hangs them as 1→6, 2→7→11, 3→8, 4→9→12 and passive 5→10.
     characterActiveSkills: [
-      { label: 'Basic Attack', model_value: 'basic_attack' },
-      { label: 'Skill', model_value: 'skill' },
-      { label: 'Ultimate', model_value: 'ultimate' },
-      { label: 'Tactical Assault', model_value: 'tactical_assault' },
+      { label: 'Basic Attack', model_value: 'basic_attack', nodeChain: ['passive_node_1', 'passive_node_6'] },
+      { label: 'Skill', model_value: 'skill', nodeChain: ['passive_node_2', 'passive_node_7', 'passive_node_11'] },
+      { label: 'Ultimate', model_value: 'ultimate', nodeChain: ['passive_node_3', 'passive_node_8'] },
+      { label: 'Tactical Assault', model_value: 'tactical_assault', nodeChain: ['passive_node_4', 'passive_node_9', 'passive_node_12'] },
     ],
     // One-time unlocks (0 → 1). model_value must start with "passive_": the engine
     // then charges costs.character.passive[model_value] once.
     characterPassiveSkills: [
-      { label: 'Passive', model_value: 'passive_1', min: 0, max: 1 },
+      { label: 'Passive', model_value: 'passive_1', min: 0, max: 1, nodeChain: ['passive_node_5', 'passive_node_10'] },
       ...Array.from({ length: 12 }, (_, i) => ({
         label: `Stat Node ${i + 1}`,
         model_value: `passive_node_${i + 1}`,

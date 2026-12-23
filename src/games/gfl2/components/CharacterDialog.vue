@@ -226,8 +226,9 @@ const completeSkills = () => {
         settingsUpdate.special = newSpecial;
     }
 
+    // A checked bonus stat means "still to unlock" (that is what gets charged); done = none left
     if (props.settings.attributes) {
-        settingsUpdate.attributes = { ...props.settings.attributes };
+        settingsUpdate.attributes = Object.fromEntries(Object.keys(props.settings.attributes).map((k) => [k, false]));
     }
 
     emit('completeTab', {
