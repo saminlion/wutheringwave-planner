@@ -226,14 +226,14 @@ describe('Planner page — real WW data', () => {
     key(document.body, 'z', { metaKey: true });
     await settle();
     expect(inventory.inventory[id]).toBe(5);
-    expect(w.find('.pl-toast').text()).toBe('1 materials are not saved yet. Save or cancel them first.');
+    expect(w.find('.pl-toast').text()).toBe('1 material is not saved yet. Save or cancel it first.');
     expect(w.find('.undo-btn').exists()).toBe(false);
     await w.findAll('.rail .goal')[0].trigger('click');
     await w.find('.rail .complete').trigger('click');
     await settle();
     const [first, second] = document.querySelectorAll('.done-menu .dm-opt');
     expect(first.tagName).toBe('DIV'); // not a button
-    expect(first.textContent).toContain('Save or cancel them first');
+    expect(first.textContent).toContain('Save or cancel it first');
     expect(second.textContent).toContain('Mark as done only');
   });
 

@@ -706,6 +706,11 @@ One look for the whole app — the Planner page set it, every page and dialog fo
 - **Broken pictures**: `src/utils/brokenImages.js` catches every `<img>` error once (GFL2's portraits are dead
   URLs). A portrait carries `data-name` and becomes the first letter of the name; anything else is hidden.
   Put `data-name` on any new portrait. Catalog cards, event covers and game icons have their own fallback.
+- **Counts**: `fillText(tUI(key), { n })` (`src/utils/fillText.js`), never `.replace('{n}')`. English texts carry both
+  words, `"{n} {n:run|runs}"` → "1 run" / "34 runs" (the words may hold `{n}`: `"Every {n:day|{n} days}"`);
+  Korean just uses `{n}`. `tests/utils/fillText.test.js` fails for a new English text with a plural only.
+- **Texts are for players**: none mentions the sheet or a sync (the empty timeline used to).
+- **Search placeholders** go through `searchHint()`: a phone has no `/` key to name.
 - **Wrapping**: `.ui` and `.pl` are `word-break: keep-all` (Korean wraps between words). A name takes a second
   line rather than `…` wherever the row can grow.
 - **Materials**: the 64px tile (planner, inventory) or `.ui-item` (48px) in dialogs. Never an input
@@ -762,7 +767,7 @@ Returns one `reactive({...})` (read `m.total`, not `m.total.value`):
 - `total.est.byCard` / `perGoal[key].est.byCard` — the farming time of each card (key = the card's
   key: `<Category>::<SubCategory>`, the EXP category, a single material's id); `sectionEta(sec)` — a
   heading's total, only when two or more of its cards have one.
-- The estimate panel's rows read like the cards: time · runs · stamina; "stage N" only where there is a run count.
+- The estimate panel's rows read like the cards: time · runs · stamina (`.er-parts`: a part that starts a line loses its dot); a SubCategory that is all its category holds goes by the heading's name (`estName`: Silver Palace said "Break Material" there and "Gathering Material" on the board); no "0 stamina in total" when nothing short can be farmed; "stage N" only where there is a run count.
 - `drafts` — `useStockDrafts()`; `unsavedNote()` — '' or why another stock change has to wait.
 - actions: `completeGoal(key, deduct)`, `moveGoal`, `removeGoal`,
   `setHidden`, `openBoxes`, `revertEntry`, `beginEdit`/`flushEdit` (one log entry per dialog session).
@@ -771,7 +776,9 @@ Returns one `reactive({...})` (read `m.total`, not `m.total.value`):
 
 A tile is the item: 64px icon on its rarity colour, owned count on the icon, a band under it —
 red `-N` short (the engine's shortage, shortened like `-9.38M`), sky `⇈N` covered by crafting /
-breakdown, green ✓ enough, grey — not needed. Under the tiles, the goals that use the card: a red
+breakdown, green ✓ enough, grey — not needed. With one goal selected the band says the same four things
+for that goal, from its own plan (`perGoal[key].crafted`): ✓ only where the stock itself pays, never beside an
+owned 0 (it was an empty grey band, the look of "not needed", until 2026-12-24). Under the tiles, the goals that use the card: a red
 ring = still short for that goal, faded = enough. Between them **how long the card takes to farm**
 (`.fam-est`, `estimateOf`: `~6 days · 34 runs · 1,360 stamina`, weeks for a weekly boss, "no route",
 or why not at this stage; nothing when nothing is short), and beside the heading's name the
@@ -793,7 +800,7 @@ needs stand under their own category too (not under one joined "not needed" head
 one name (`coinName`: the material's translation, else `category.credit`).
 `tests/components/material-categories.test.js` reads every game's
 Planner and Inventory heading by heading (it fails on the merged version); `tests/components/every-screen.test.js`
-reads the other pages in Korean with the real `useLocale` (no keys, filters, group counts, banners' track); `tests/services/boardRows.test.js`.
+(and `every-screen-english.test.js`) reads the other pages in Korean with the real `useLocale` (no keys, filters, group counts, banners' track); `tests/services/boardRows.test.js`.
 
 ### The editor (one card)
 
@@ -856,6 +863,8 @@ second Complete.
   pointer leaves), so pressing again moves the same goal again. Drag the handle for longer moves.
 - An action is ignored for 350 ms after the click that opened the row (`guard`): a double click must
   not press Hide. Tests wait for it.
+- A name takes two lines and is never narrower than its longest word; beside Complete the shortage goes
+  under it (English "Sanhua" was "Sa…"). The third line of facts wraps, it is never cut.
 - Hide / Delete with the mouse clears the selection; from the keyboard it goes on to the next goal.
 - Keyboard: ↑↓ select, Alt+↑↓ move, Enter edit, H hide, Delete remove, Esc clear.
 - The done menu opens beside the pressed Complete; `.rail.asking` lifts the sticky rail above the
@@ -912,7 +921,7 @@ Every change goes through `history.record()` before it is applied:
 Tests: `tests/components/planner-page.test.js` (real WW data: tiles, editor, Tab, undo, typo,
 focus, Save / Cancel / Fix, back to all goals, kept toggles, card times, one Complete per row, word actions, undo → cancel undo, dialog outside `.pl` + Esc, Complete,
 boxes, substitutes), `tests/components/planner-all-games.test.js` (every game
-renders), `tests/composables/planner-model.test.js` (priority, Complete deduct / mark-only, undo,
+renders; every tile's band with one goal selected), `tests/composables/planner-model.test.js` (priority, Complete deduct / mark-only, undo,
 redo, revert), `tests/services/inventoryInput.test.js`. The estimate tests below run through the model.
 
 ---
@@ -1081,6 +1090,9 @@ View preferences — the gantt/list tab plus both filter checkboxes — persist 
 The number on a group's heading is **how many there are** (`total`), not how many cards the limit or View
 less leaves. A gantt bar's label sticks to the visible left edge and is as wide as the part of the bar
 still on screen (`--from` / `--to` / `--seen`), so a bar scrolling off cuts the end of its name.
+An ended or ticked-off event fades its picture and bar, not its name (`--ui-muted`; the whole thing used to go to
+45% opacity). With a mouse the tick lies over the bar's end while hovering, so it takes no room from the name;
+on a touch screen it is always there, except on an ended event.
 
 An opened list stays open in the tab (`useViewState`, `keep: 'tab'`) — going to another page and back
 must not undo what the user set; a new tab starts folded.
@@ -1110,7 +1122,7 @@ the blurb under `<eventID>.desc` in the `events` section of each locale file; `u
 both through `tEvent()`, so either can stay blank and fall back to the sheet's English text.
 A blank cell is filled where no translator is needed (`src/services/eventText.js`): a weapon banner is
 named like its weapon, and a description that only says the kind ("LoginEvent", "Nitsa Ark Banner")
-reads from `timeline.kind.*`; a sentence stays the sheet's. `tEvent(key, '')` returns `''` for a missing
+reads from `timeline.kind.*`, in English too (the `en` column repeats the code word, which is no translation); a sentence stays the sheet's. `tEvent(key, '')` returns `''` for a missing
 key — it used to return the key, and `9402990040.desc` stood on the page.
 Because localization happens inside `useEvents`, every consumer (cards, gantt bars, tooltips, the
 home widget) picks it up with no per-component work.

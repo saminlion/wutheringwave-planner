@@ -49,5 +49,8 @@ const optionLabel = (item) => {
 .dlg-level-arrow { flex: none; margin-bottom: 9px; color: var(--ui-muted); }
 @media (max-width: 700px) {
   .dlg-level-arrow { margin-bottom: 13px; }
+  /* room for "Lv. 70 · Ascended" in half a phone */
+  .dlg-level-row { gap: 6px; }
+  .ui .dlg-level-row .ui-select { padding-left: 8px; padding-right: 22px; background-position: right 7px center; }
 }
 </style>

@@ -168,7 +168,7 @@ describe('the bar on every page', () => {
     expect(press('s', { metaKey: true }).defaultPrevented).toBe(false);
     drafts.put(a, '20');
     await nextTick();
-    expect(wrapper.find('.save-bar').text()).toContain('1 materials not saved');
+    expect(wrapper.find('.save-bar').text()).toContain('1 material not saved');
     drafts.editing = true;
     await nextTick();
     expect(wrapper.find('.save-bar').exists()).toBe(false);
@@ -183,7 +183,7 @@ describe('the bar on every page', () => {
     const router = await open('/character');
     drafts.put(a, 'abc');
     await nextTick();
-    expect(wrapper.text()).toContain('1 wrong number(s)');
+    expect(wrapper.text()).toContain('1 wrong number');
     await wrapper.find('.ss-save').trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.path).toBe('/planner');
@@ -195,7 +195,7 @@ describe('the bar on every page', () => {
     drafts.put(a, '20');
     await nextTick();
     await wrapper.find('.ss-cancel').trigger('click');
-    expect(wrapper.text()).toContain('Discarded 1 typed amounts');
+    expect(wrapper.text()).toContain('Discarded 1 typed amount');
     await wrapper.find('button').trigger('click');
     expect(drafts.byId[a].text).toBe('20');
   });

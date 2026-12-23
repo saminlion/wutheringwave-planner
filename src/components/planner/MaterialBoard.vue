@@ -17,7 +17,7 @@
 
     <!-- what Complete crafts on the way (the same plan the badges come from) -->
     <details v-if="mode === 'planner' && !focusGoal && m.craftSteps.length" class="plan-panel" :open="ui.craftOpen" @toggle="ui.craftOpen = $event.target.open">
-      <summary><Icon name="craft" :size="15" :stroke="2.5" class="pp-ic craft" /><b>{{ tUI('final.crafting_plan') }}</b>
+      <summary><Icon name="craft" :size="15" :stroke="2.5" class="pp-ic craft" /><b class="nw">{{ tUI('final.crafting_plan') }}</b>
         <span class="muted">· {{ m.fill('planner.plan.steps', { n: m.craftSteps.length }) }} · {{ tUI('planner.plan.auto') }}</span>
         <Icon name="chevronDown" :size="14" class="caret" /></summary>
       <div class="plan-steps">

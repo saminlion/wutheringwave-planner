@@ -16,11 +16,12 @@ import { reactive } from 'vue';
 import { useLocale } from '@/composables/useLocale';
 import { useStockDrafts } from '@/composables/useStockDrafts';
 import Icon from '@/components/common/Icon.vue';
+import { fillText } from '@/utils/fillText';
 
 defineEmits(['fix']);
 const { tUI } = useLocale();
 const drafts = reactive(useStockDrafts());
-const fill = (key, vars) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
+const fill = (key, vars) => fillText(tUI(key), vars);
 const saveKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘S' : 'Ctrl+S';
 </script>
 

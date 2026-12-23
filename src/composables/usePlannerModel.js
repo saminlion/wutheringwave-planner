@@ -12,6 +12,7 @@ import { planBoxOpening, createShortageEvaluator } from '@/services/materialHelp
 import { getSubstitutes, ownsSubstitute, allocateSubstitutes, partNeedsOf } from '@/services/materialHelper/substitutes';
 import { spareTierStock } from '@/services/farmingStages';
 import { createEstimator } from '@/services/plannerEstimates';
+import { fillText } from '@/utils/fillText';
 
 /**
  * Everything the planner page shows and does, game-agnostic:
@@ -111,7 +112,7 @@ export function usePlannerModel() {
   const { locale, tUI, tMaterial, tCharacter, tWeapon } = useLocale();
   const history = usePlannerHistory();
 
-  const fill = (key, vars = {}) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
+  const fill = (key, vars = {}) => fillText(tUI(key), vars);
   // A tier line the sheet has no translation for yet: its key is an English code, so another language
   // takes the words its materials share ("저주파수 / 중주파수 전투 기원 성핵" → "전투 기원 성핵"), or
   // else the lowest tier's name
@@ -140,6 +141,12 @@ export function usePlannerModel() {
   // A Category's name goes through sectionName (it may borrow its SubCategory's); anything else
   // (a SubCategory, an estimate line) is its own translation
   const catName = (name) => (db.value[name] ? sectionName(name, db.value[name]) : plainName(name));
+  // An estimate line of a SubCategory that is all its category holds is that category's time: it goes by
+  // the heading's name (Silver Palace: "Gathering Material" on the board, "Break Material" in the panel)
+  const estName = (cat, sub) => {
+    const items = Object.values(db.value[cat] || {});
+    return items.length && items.every((m) => m?.SubCategory === sub) ? sectionName(cat, db.value[cat]) : catName(sub);
+  };
 
   // ── game data ──
   const config = computed(() => gameStore.currentGame?.config || {});
@@ -290,7 +297,7 @@ export function usePlannerModel() {
       const sources = [...new Set(est.noRoute.map((r) => r.source || ''))];
       const key = sources.length === 1 && sources[0] ? `planner.noroute.${sources[0]}` : 'planner.noroute';
       const text = tUI(key) !== key ? fill(key, { n: est.noRoute.length }) : fill('planner.noroute', { n: est.noRoute.length });
-      parts.push({ icon: 'leaf', text, title: est.noRoute.map((r) => catName(r.subCategory)).join(', ') });
+      parts.push({ icon: 'leaf', text, title: est.noRoute.map((r) => estName(r.category, r.subCategory)).join(', ') });
     }
     const blocked = Object.values(est.bySub).filter((e) => e.blocked).length;
     if (blocked) parts.push({ icon: 'alert', text: fill('planner.eta.blocked', { n: blocked }), title: tUI('planner.eta.blocked_title') });
@@ -322,6 +329,7 @@ export function usePlannerModel() {
       const est = shortCount ? estimator.value(materials, { inventory: before, tierStock: spareTierStock(tiers.value, r.remaining) }) : null;
       out[goal.key] = {
         shortages: r.shortages, expShort: r.expShort, shortCount, ready: shortCount === 0,
+        crafted: { up: r.plan.synthesized || {}, down: r.plan.decomposedGained || {} },
         est, eta: est ? etaOf(est) : [],
       };
     }
@@ -661,7 +669,7 @@ export function usePlannerModel() {
   // reactive: computeds read as plain values (m.total.plan, m.goals) in templates and scripts alike
   return reactive({
     // data
-    config, db, tiers, ratio, hasStamina, supportsDecomposition, inventory, byId, expCats, isExp, label, catName, sectionName, fill, hasOwnedSubstitute,
+    config, db, tiers, ratio, hasStamina, supportsDecomposition, inventory, byId, expCats, isExp, label, catName, sectionName, estName, fill, hasOwnedSubstitute,
     goals, hiddenGoals, calcGoals, allGoals, perGoal, goalState, readyCount, total, totalEta, sectionEta, totalNeeds,
     sections, catalog, catalogSections, usersOf, shortAfter, expValueOf, boxPlan, substitutePlan, craftSteps,
     // actions

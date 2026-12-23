@@ -1,5 +1,6 @@
 import { resolveStagedRates, runsForTiers, settleStock } from '@/services/farmingStages';
 import { isWeeklyBoss, weeklyLimitOf, weeksForRuns } from '@/services/weeklyBoss';
+import { fillText } from '@/utils/fillText';
 
 /**
  * Farming estimate for a set of material needs: runs, stamina and days per subcategory, and the
@@ -379,7 +380,7 @@ export function createEstimator({ config = {}, materialsDb = {}, tiers = {}, dun
 export const noteText = (note, tUI) => {
   if (!note) return '';
   if (note.text) return note.text;
-  return Object.entries(note.vars || {}).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(note.key));
+  return fillText(tUI(note.key), note.vars);
 };
 
 export default createEstimator;

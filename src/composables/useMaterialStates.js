@@ -23,9 +23,17 @@ export function useMaterialStates(m, focusGoal) {
   };
   const expNeed = (fam) => (focusGoal.value ? focusGoal.value.materials[fam.key] || 0 : m.totalNeeds[fam.key] || 0);
   const expShortOf = (fam) => (focusState.value ? focusState.value.expShort[fam.key] || 0 : m.total.expShort[fam.key] || 0);
+  // what crafting / breaking down puts into a tier: the whole plan's, or the focused goal's own
   const crafted = (id) => {
+    if (focusState.value) return { up: focusState.value.crafted?.up[id] || 0, down: focusState.value.crafted?.down[id] || 0 };
     const t = m.total.materials[id];
     return t ? { up: t.synthesize || 0, down: t.decomposedGained || 0 } : { up: 0, down: 0 };
+  };
+
+  const madeState = (fam) => {
+    if (fam.items.some((it) => crafted(it.id).up > 0)) return { cls: 'craft', text: m.fill('planner.state.by_crafting'), icon: 'craft' };
+    if (fam.items.some((it) => crafted(it.id).down > 0)) return { cls: 'craft', text: m.fill('planner.state.by_breakdown'), icon: 'breakdown' };
+    return null;
   };
 
   const famState = (fam) => {
@@ -33,7 +41,7 @@ export function useMaterialStates(m, focusGoal) {
     const lowest = tierName(fam.items[0], 0);
     if (focusGoal.value) {
       const short = fam.exp ? expShortOf(fam) : fam.items.some((it) => (shortages()[it.id] || 0) > 0);
-      if (!short) return { cls: 'ok', text: m.fill('planner.state.goal_enough'), icon: 'check' };
+      if (!short) return (!fam.exp && madeState(fam)) || { cls: 'ok', text: m.fill('planner.state.goal_enough'), icon: 'check' };
       return fam.tiered
         ? { cls: 'bad', text: m.fill('planner.state.goal_eq', { tier: lowest }), num: `-${fmt(eqShort(fam))}` }
         : { cls: 'bad', text: m.fill('planner.state.goal'), num: m.fill('planner.state.short') };
@@ -42,20 +50,14 @@ export function useMaterialStates(m, focusGoal) {
     if (fam.items.some((it) => (m.total.shortages[it.id] || 0) > 0)) {
       return fam.tiered ? { cls: 'bad', text: m.fill('planner.state.eq', { tier: lowest }), num: `-${fmt(eqShort(fam))}` } : { cls: 'bad', text: '', num: m.fill('planner.state.short') };
     }
-    if (fam.items.some((it) => crafted(it.id).up > 0)) return { cls: 'craft', text: m.fill('planner.state.by_crafting'), icon: 'craft' };
-    if (fam.items.some((it) => crafted(it.id).down > 0)) return { cls: 'craft', text: m.fill('planner.state.by_breakdown'), icon: 'breakdown' };
-    return { cls: 'ok', text: m.fill('planner.state.enough'), icon: 'check' };
+    return madeState(fam) || { cls: 'ok', text: m.fill('planner.state.enough'), icon: 'check' };
   };
 
   // the state after "필요 N ·" in an editor row
+  const needOf = (id) => (focusGoal.value ? focusGoal.value.materials[id] : m.totalNeeds[id]) || 0;
   const cellState = (id) => {
-    if (focusGoal.value) {
-      if (!focusGoal.value.materials[id]) return { cls: 'muted', text: '' };
-      const s = shortages()[id] || 0;
-      return s > 0 ? { cls: 'bad', text: `-${fmt(s)}` } : { cls: 'ok', text: '' };
-    }
-    if (!m.totalNeeds[id]) return { cls: 'muted', text: '' };
-    const s = m.total.shortages[id] || 0;
+    if (!needOf(id)) return { cls: 'muted', text: '' };
+    const s = shortages()[id] || 0;
     if (s > 0) return { cls: 'bad', text: `-${fmt(s)}` };
     const c = crafted(id);
     if (c.up > 0) return { cls: 'craft', text: fmt(c.up), icon: 'craft' };
@@ -65,12 +67,8 @@ export function useMaterialStates(m, focusGoal) {
 
   // the strip under a tile: −N short / ⇈N crafted / ✓ enough / nothing when not needed
   const band = (id) => {
-    if (focusGoal.value) {
-      const st = cellState(id);
-      return st.cls === 'muted' ? { cls: 'none', text: '' } : { ...st, text: st.cls === 'bad' ? `-${compactNum(shortages()[id] || 0)}` : st.text };
-    }
-    if (!m.totalNeeds[id]) return { cls: 'none', text: '' };
-    const s = m.total.shortages[id] || 0;
+    if (!needOf(id)) return { cls: 'none', text: '' };
+    const s = shortages()[id] || 0;
     if (s > 0) return { cls: 'bad', text: `-${compactNum(s)}` };
     const c = crafted(id);
     if (c.up > 0) return { cls: 'craft', text: compactNum(c.up), icon: 'craft' };

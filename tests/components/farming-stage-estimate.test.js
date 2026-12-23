@@ -76,7 +76,7 @@ describe('planner estimate — farming stage', () => {
   it('stage 6 drops T3 directly: 2 × T3 / 3 per run → 1 run', async () => {
     const { m, panel } = await run(6);
     expect(estOf(m, 'hero').run).toBe(1);
-    expect(panel.find('.er-runs').text()).toBe('1 runs');
+    expect(panel.find('.er-runs').text()).toBe('1 run');
     expect(panel.find('.estimate-note').text()).toBe('Based on Stage 6');
   });
 
@@ -98,6 +98,6 @@ describe('planner estimate — farming stage', () => {
     expect(panel.find('.estimate-note').text()).toBe("T1 doesn't drop at Stage 6 — pick another stage in Settings");
     // the summary and the goal's line say so instead of a day count
     expect(m.totalEta.map((p) => p.icon)).toEqual(['alert']);
-    expect(m.goalState(m.goals[0].key).eta.map((p) => p.text)).toEqual(['1 need another stage']);
+    expect(m.goalState(m.goals[0].key).eta.map((p) => p.text)).toEqual(['1 needs another stage']);
   });
 });

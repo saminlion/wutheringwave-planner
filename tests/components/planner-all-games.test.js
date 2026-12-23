@@ -91,6 +91,56 @@ describe.each(supportedGames.map((g) => g.id))('Planner page — %s', (gameId) =
     expect(wrapper.findAll('.est-row').length).toBe(Object.keys(m.total.est.bySub).length);
   });
 
+  // a goal's covered materials had an empty grey band — the look of "not needed" — while the card's
+  // head said "Enough for this goal"
+  it('with one goal selected, a tile says ✓ enough, ⇈N from crafting, -N short or nothing (not needed)', async () => {
+    const game = getGame(gameId);
+    current.game = game;
+    const planner = usePlannerStore();
+    const inventory = useInventoryStore();
+    planner.currentGameId = gameId;
+    inventory.currentGameId = gameId;
+    const ff = game.config.formFields || {};
+    const c = Object.values(game.getData('characters') || {}).find((x) => x.rarity);
+    planner.updateCharacterSettings(c.game_id, { ...(game.config.createCharacterInitialSettings?.() || {}), currentLevel: '1', targetLevel: ff.characterLevelItems?.at(-1)?.value || '1' });
+    const materials = planner.calculateAllMaterials(c.game_id, 'character');
+    planner.addGoal({ id: c.game_id, type: 'character', materials });
+    wrapper = mount(PlannerView, { attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } });
+    await flushPromises();
+    const m = wrapper.vm.$.setupState.m;
+    // everything the goal needs is owned in full, but for one line the game can craft (only its
+    // lowest tier, plenty of it) and one material outside that line (none)
+    const chain = Object.values(game.getData('tiers') || {})
+      .map((tiers) => Object.keys(tiers).sort((a, b) => a - b).map((t) => String(tiers[t].game_id)))
+      .find((ids) => ids.length > 1 && ids.slice(1).some((id) => materials[id])) || [];
+    const plain = Object.keys(materials).filter((id) => m.byId[id] && !m.isExp(id));
+    plain.forEach((id) => { inventory.inventory[id] = materials[id]; });
+    chain.forEach((id, i) => { inventory.inventory[id] = i === 0 ? 1e6 : 0; });
+    inventory.inventory[plain.filter((id) => !chain.includes(id)).at(-1)] = 0;
+    await flushPromises();
+    await wrapper.find('.rail .goal').trigger('click');
+    await flushPromises();
+    await nextTick();
+    expect(wrapper.find('.focus-bar').exists()).toBe(true);
+
+    const { shortages } = Object.values(m.perGoal)[0];
+    const seen = { ok: 0, bad: 0, craft: 0 };
+    wrapper.findAll('.tile[data-tile]').filter((t) => t.find('.band').exists()).forEach((t) => {
+      const id = t.attributes('data-tile');
+      const band = t.find('.band');
+      // enough = the stock itself pays the goal; paid any other way = crafted, never a bare ✓
+      const own = inventory.inventory[id] || 0;
+      const kind = !materials[id] ? 'none' : shortages[id] > 0 ? 'bad' : own >= materials[id] ? 'ok' : 'craft';
+      expect(band.classes(), id).toContain(kind);
+      expect(band.find('svg').exists(), `${id} icon`).toBe(kind === 'ok' || kind === 'craft');
+      expect(band.text(), id).toMatch({ none: /^$/, ok: /^$/, bad: /^-\d/, craft: /^\d/ }[kind]);
+      if (kind !== 'none') seen[kind] += 1;
+    });
+    expect(seen.ok).toBeGreaterThan(0);
+    expect(seen.bad).toBeGreaterThan(0);
+    if (chain.length) expect(seen.craft).toBeGreaterThan(0);
+  });
+
   // Endfield's player_exp_early / _late share the SubCategory `player_exp`: both used to be named
   // after it in the heading ("Combat Record · Combat Record") and fell back to "Player Exp Early"
   // on their cards

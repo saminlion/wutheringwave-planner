@@ -4,7 +4,7 @@
       <span class="sub num">{{ narrowed ? fill('character.count_filtered', { shown: filteredCharacters.length, n: characters.length }) : fill('character.count', { n: characters.length }) }}</span>
       <span v-if="plannedCount" class="ui-badge planned-sum"><Icon name="check" :size="13" :stroke="2.5" />{{ fill('character.in_plan_count', { n: plannedCount }) }}</span>
       <template #actions>
-        <input ref="searchEl" v-model="query" class="ui-search" type="search" :placeholder="tUI('character.search')" :aria-label="tUI('character.search_label')"
+        <input ref="searchEl" v-model="query" class="ui-search" type="search" :placeholder="searchHint(tUI('character.search'))" :aria-label="tUI('character.search_label')"
                @keydown.enter.prevent="openFirst" @keydown.esc="query = ''" />
       </template>
     </PageHead>
@@ -62,9 +62,11 @@ import CatalogCard from '@/components/catalog/CatalogCard.vue';
 import { useCatalog } from '@/components/catalog/useCatalog';
 import '@/components/catalog/catalog.css';
 import logger from '@/utils/logger';
+import { fillText } from '@/utils/fillText';
+import { searchHint } from '@/utils/searchHint';
 
 const { tCharacter, tUI } = useLocale();
-const fill = (key, vars = {}) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
+const fill = (key, vars = {}) => fillText(tUI(key), vars);
 
 const plannerStore = usePlannerStore();
 const gameStore = useGameStore();

@@ -144,7 +144,7 @@
     "timeline.startsToday": "오늘 시작",
     "timeline.inDays": "{n}일 후",
     "timeline.empty": "표시할 이벤트가 없습니다.",
-    "timeline.emptyHint": "이 게임의 이벤트 데이터가 아직 없습니다. Google Sheets의 \"Events\" 탭에 행을 추가한 뒤 데이터 동기화를 실행하세요.",
+    "timeline.emptyHint": "이 게임의 이벤트 일정은 아직 없습니다. 일정이 등록되면 여기에 표시됩니다.",
     "timeline.tba": "미정",
     "timeline.dateTba": "일정 미정",
     "timeline.noEnd": "종료일 미정",

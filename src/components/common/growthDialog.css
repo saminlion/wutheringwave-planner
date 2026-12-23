@@ -15,7 +15,8 @@
 .dlg .dlg-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--ui-band); }
 .dlg .dlg-avatar[data-broken] { display: none; } /* no gap before the name */
 .dlg .dlg-avatar.weapon { border-radius: 8px; background: var(--ui-weapon); object-fit: contain; box-shadow: inset 0 0 0 1px var(--ui-line-2); }
-.dlg .dlg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* two lines rather than cut ("Broadblade of Ni…" on a phone) */
+.dlg .dlg-name { min-width: 0; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .dlg .dlg-tabs { flex: none; padding: 0 4px; }
 .dlg .ui-dialog-body { padding: 16px calc(16px - var(--ui-sbw, 0px)) 16px 16px; }
 .dlg .ui-dialog-foot { flex: none; }

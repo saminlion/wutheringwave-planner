@@ -10,7 +10,7 @@
       </span>
       <span class="inv-hint">{{ tUI('inventory.hint') }}</span>
       <div class="spacer"></div>
-      <input ref="searchEl" v-model="ui.query" class="search" type="search" :placeholder="tUI('inventory.search')" :aria-label="tUI('inventory.search_label')"
+      <input ref="searchEl" v-model="ui.query" class="search" type="search" :placeholder="searchHint(tUI('inventory.search'))" :aria-label="tUI('inventory.search_label')"
              @keydown.enter.prevent="board?.openFirst()" @keydown.esc="ui.query = ''" />
       <template v-if="hasVersions">
         <button class="log-btn fold-all" @click="setAllOpen(true)"><Icon name="chevronDown" :size="15" /> {{ tUI('inventory.expandAll') }}</button>
@@ -38,6 +38,7 @@ import Icon from '@/components/common/Icon.vue';
 import MaterialBoard from '@/components/planner/MaterialBoard.vue';
 import UndoToast from '@/components/planner/UndoToast.vue';
 import '@/components/planner/planner.css';
+import { searchHint } from '@/utils/searchHint';
 
 const { tUI } = useLocale();
 const inventoryStore = useInventoryStore();
@@ -113,6 +114,7 @@ onMounted(() => {
   .pl.inventory .pl-head .search { flex: 1 1 100%; width: 100%; height: 44px; }
   .pl.inventory .inv-summary { flex: none; width: auto; }
   .pl.inventory .pl-head .spacer { display: none; }
-  .pl.inventory .log-btn { flex: 1; justify-content: center; height: 44px; }
+  /* each as wide as its words need: in equal thirds "Collapse all" took two lines */
+  .pl.inventory .log-btn { flex: 1 1 auto; justify-content: center; height: 44px; white-space: nowrap; }
 }
 </style>

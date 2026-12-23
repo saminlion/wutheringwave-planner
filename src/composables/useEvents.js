@@ -222,6 +222,11 @@ export function useEvents(options = {}) {
       { items: game?.getData?.('weapons'), t: tWeapon },
       { items: game?.getData?.('characters'), t: tCharacter },
     ] });
+    // The sheet's English column repeats the code it was typed with ("LoginEvent"): that is no
+    // translation, so it reads as words too ("Login Event"). A real sentence stays as it is.
+    const describe = (translated, source = '') => (translated && translated.trim() !== String(source ?? '').trim()
+      ? translated
+      : text.description(source) || source || '');
 
     for (const row of rawEvents.value) {
       const utcOffset = row.utcOffset ?? DEFAULT_UTC_OFFSET;
@@ -248,9 +253,9 @@ export function useEvents(options = {}) {
         ...row,
         id,
         // While a ko row is still blank: what the sheet translates elsewhere (services/eventText.js),
-        // else its English text. A blank description stays blank.
+        // else its English text
         name: tEvent(id, '') || text.name(row.name) || row.name,
-        description: tEvent(`${id}.desc`, '') || text.description(row.description) || row.description || '',
+        description: describe(tEvent(`${id}.desc`, ''), row.description),
         category: row.category === 'banner' ? 'banner' : 'event',
         cover: row.cover || '',
         color: row.color || '#667eea',

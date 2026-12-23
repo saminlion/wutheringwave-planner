@@ -152,7 +152,11 @@ describe.each(supportedGames.map((g) => g.id))('headings over the materials — 
     expect(rows.length).toBeGreaterThan(0);
     rows.forEach((r) => {
       const runs = r.find('.er-runs');
-      if (runs.exists() && current.game.config.stamina?.dailyLimit) expect(runs.element.parentElement.textContent.trim()).toMatch(/^(~[\d,]+일|[\d,]+주) · [\d,]+회 · 스태미나 [\d,]+$/);
+      if (runs.exists() && current.game.config.stamina?.dailyLimit) {
+        // three parts in this order; the dots between them are drawn by planner.css (.er-parts)
+        expect(runs.element.closest('.er-parts'), r.text()).not.toBeNull();
+        expect([...runs.element.closest('.er-parts').children].map((p) => p.textContent.trim()).join(' · ')).toMatch(/^(~[\d,]+일|[\d,]+주) · [\d,]+회 · 스태미나 [\d,]+$/);
+      }
       if (r.find('.estimate-unobtainable').exists()) expect(r.find('.estimate-note').exists(), r.text()).toBe(false);
     });
   });

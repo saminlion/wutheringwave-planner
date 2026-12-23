@@ -11,7 +11,7 @@
         </template>
       </button>
       <div class="spacer"></div>
-      <input ref="searchEl" v-model="ui.query" class="search" type="search" :placeholder="tUI('planner.search')" :aria-label="tUI('planner.search_label')"
+      <input ref="searchEl" v-model="ui.query" class="search" type="search" :placeholder="searchHint(tUI('planner.search'))" :aria-label="tUI('planner.search_label')"
              @keydown.enter.prevent="board?.openFirst()" @keydown.esc="ui.query = ''" />
       <label class="check"><input v-model="ui.shortOnly" type="checkbox" /> {{ tUI('planner.short_only') }}</label>
       <button class="log-btn" @click="ui.showLog = !ui.showLog"><Icon name="history" :size="15" /> {{ tUI('planner.log.title_short') }}<span v-if="logCount" class="muted"> {{ logCount }}</span></button>
@@ -86,6 +86,7 @@ import UndoToast from '@/components/planner/UndoToast.vue';
 import { usePlannerPage } from '@/composables/usePlannerPage';
 import WeaponDialog from '@/components/weapon/WeaponDialog.vue';
 import '@/components/planner/planner.css';
+import { searchHint } from '@/utils/searchHint';
 
 const plannerStore = usePlannerStore();
 const gameStore = useGameStore();

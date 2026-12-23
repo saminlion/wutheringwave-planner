@@ -182,6 +182,7 @@ import { customColor } from './eventColor';
 import { packLanes } from '@/composables/useEvents';
 import { useLocale } from '@/composables/useLocale';
 import { useViewState } from '@/composables/useViewState';
+import { fillText } from '@/utils/fillText';
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -405,7 +406,7 @@ const chipWhen = (event) => {
   if (event.recurrence) {
     return event.recurrence.days === 0
       ? tUI('timeline.always')
-      : tUI('timeline.everyDays').replace('{n}', event.recurrence.days);
+      : fillText(tUI('timeline.everyDays'), { n: event.recurrence.days });
   }
   return event.status === 'tba' ? tUI('timeline.tba') : '';
 };
@@ -489,8 +490,13 @@ watch(() => props.events.length, async () => {
   border-style: dashed;
 }
 
+.unscheduled-chip.is-completed {
+  background: var(--ui-panel-2);
+  border-color: var(--ui-line);
+}
+
 .unscheduled-chip.is-completed .chip-link {
-  opacity: 0.45;
+  color: var(--ui-muted);
 }
 
 .chip-link {
@@ -709,9 +715,23 @@ a.chip-link:hover .chip-name {
   background: color-mix(in srgb, var(--event-color) 12%, var(--ui-panel));
 }
 
+/* over, or ticked off: the bar and its picture fade, the name stays readable (the whole bar used to
+   go to 45%: its name was hard to read, most of all in the light theme) */
 .gantt-bar.is-ended,
 .gantt-bar.is-completed {
-  opacity: 0.45;
+  background: var(--ui-panel-2);
+  outline-color: var(--ui-line);
+  box-shadow: none;
+}
+
+.is-ended .bar-cover,
+.is-completed .bar-cover {
+  opacity: 0.5;
+}
+
+.is-ended .bar-name,
+.is-completed .bar-name {
+  color: var(--ui-muted);
 }
 
 .bar-link {
@@ -789,10 +809,15 @@ a.bar-link:hover .bar-name {
   display: none;
 }
 
-/* touch screens have no hover: the tick stays visible */
+/* touch screens have no hover: the tick stays visible — but not on an event that is over, where it
+   only took the room of the name ("Offl…" ✓); the list still has it */
 @media (hover: none) {
   .bar-check {
     opacity: 1;
+  }
+
+  .gantt-bar.is-ended:not(.is-completed) .bar-check {
+    display: none;
   }
 }
 
@@ -807,5 +832,19 @@ a.bar-link:hover .bar-name {
   }
 
   .gantt-bar:not(.is-narrow) { --tick: 46px; }
+  .gantt-bar.is-ended:not(.is-completed) { --tick: 2px; }
+}
+
+/* with a mouse the tick only comes up under the cursor: it lies over the end of the bar then, and the
+   name has the whole bar until it does (a short bar cut its name beside 38 empty pixels) */
+@media (hover: hover) {
+  .gantt-bar:not(.is-completed) { --tick: 2px; }
+
+  .bar-check:not(.is-on) {
+    position: absolute;
+    inset: 2px 2px 2px auto; /* inside the outline of the bar */
+    border-radius: 0 6px 6px 0;
+    background: inherit;
+  }
 }
 </style>

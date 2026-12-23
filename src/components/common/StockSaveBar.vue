@@ -17,12 +17,13 @@ import { toast } from 'vue3-toastify';
 import { useLocale } from '@/composables/useLocale';
 import { useStockDrafts } from '@/composables/useStockDrafts';
 import StockSave from '@/components/common/StockSave.vue';
+import { fillText } from '@/utils/fillText';
 
 const { tUI } = useLocale();
 const route = useRoute();
 const router = useRouter();
 const drafts = reactive(useStockDrafts());
-const fill = (key, vars) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
+const fill = (key, vars) => fillText(tUI(key), vars);
 
 // the pages with a material board fix a number in place and have their own toast
 const onBoardPage = () => ['/planner', '/inventory'].includes(route.path);

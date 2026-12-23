@@ -166,7 +166,7 @@ describe('tab Complete outside the Planner', () => {
     await settle();
     await wrapper.find('.complete-tab-btn').trigger('click');
     await settle();
-    expect(toasts).toEqual([['info', expect.stringContaining('Save or cancel them first')]]);
+    expect(toasts).toEqual([['info', expect.stringContaining('Save or cancel')]]);
     expect(inventory.inventory).toEqual(owned);
     expect(planner.weaponSettings[weapon.game_id].currentLevel).toBe('1');
   });

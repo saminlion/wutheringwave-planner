@@ -5,6 +5,7 @@ import { useLocale } from '@/composables/useLocale';
 import { usePlannerHistory } from '@/composables/usePlannerHistory';
 import { parseAdd } from '@/services/inventoryInput';
 import logger from '@/utils/logger';
+import { fillText } from '@/utils/fillText';
 
 /**
  * Stock numbers typed but not saved yet, for the whole app.
@@ -59,7 +60,7 @@ export function useStockDrafts() {
   const { tUI, tMaterial } = useLocale();
   if (!texts.value) texts.value = read();
 
-  const fill = (key, vars) => Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), tUI(key));
+  const fill = (key, vars) => fillText(tUI(key), vars);
   const fmt = (n) => Number(n).toLocaleString('en-US');
   const labelOf = (id) => {
     for (const category of Object.values(gameStore.getData('materials') || {})) {

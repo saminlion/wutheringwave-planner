@@ -28,7 +28,7 @@
             <!-- line 1: name + how many kinds are short (right-aligned: the counts form one column) -->
             <div class="gtop">
               <span class="gname" :title="g.name">{{ g.name }}</span>
-              <span v-if="!ui.compact && state(g) && !state(g).ready" class="part bad gshort"><Icon name="alert" :size="13" />{{ tUI('planner.rail.short') }} <b>{{ state(g).shortCount }}</b>{{ tUI('planner.rail.kinds') }}</span>
+              <span v-if="!ui.compact && state(g) && !state(g).ready" class="part bad gshort"><Icon name="alert" :size="13" />{{ tUI('planner.rail.short') }} <b>{{ state(g).shortCount }}</b>{{ m.fill('planner.rail.kinds', { n: state(g).shortCount }) }}</span>
             </div>
             <!-- line 2: ready, or what it takes (one line) -->
             <div v-if="!ui.compact" class="gstate">
@@ -91,7 +91,7 @@
       </button>
       <div v-else class="dm-opt off">
         <b><Icon name="lock" :size="14" /> {{ tUI('planner.done.cannot_deduct') }}</b>
-        <span class="dm-sub">{{ tUI('planner.rail.short') }} <b class="bad">{{ done.validation.shortages.length }}</b>{{ tUI('planner.rail.kinds') }}: {{ shortNames }}</span>
+        <span class="dm-sub">{{ tUI('planner.rail.short') }} <b class="bad">{{ done.validation.shortages.length }}</b>{{ m.fill('planner.rail.kinds', { n: done.validation.shortages.length }) }}: {{ shortNames }}</span>
       </div>
       <button class="dm-opt" :class="{ primary: !done.validation.canComplete }" @click="doDone(false)">
         <b>{{ tUI('planner.done.mark_only') }}</b><span class="dm-sub">{{ tUI('planner.done.mark_only_sub') }}</span>

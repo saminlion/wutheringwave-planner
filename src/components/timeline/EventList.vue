@@ -99,6 +99,7 @@ import Icon from '@/components/common/Icon.vue';
 import { customColor } from './eventColor';
 import { useLocale } from '@/composables/useLocale';
 import { useViewState } from '@/composables/useViewState';
+import { fillText } from '@/utils/fillText';
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -178,7 +179,7 @@ const recurrenceLabel = (event) => {
   if (!event.recurrence) return '';
   return event.recurrence.days === 0
     ? tUI('timeline.always')
-    : tUI('timeline.everyDays').replace('{n}', event.recurrence.days);
+    : fillText(tUI('timeline.everyDays'), { n: event.recurrence.days });
 };
 
 /** An ongoing event this close to its end gets the warning tone instead of green. */
@@ -309,8 +310,15 @@ const formatRange = (event) => {
   border-color: var(--ui-accent);
 }
 
-.event-row.is-completed .event-card {
+/* over, or ticked off: the picture fades and the name goes grey, still readable */
+.event-row.is-completed .card-cover,
+.event-card.is-ended .card-cover {
   opacity: 0.5;
+}
+
+.event-row.is-completed .card-name,
+.event-card.is-ended .card-name {
+  color: var(--ui-muted);
 }
 
 .event-card {
@@ -331,10 +339,6 @@ const formatRange = (event) => {
 
 a.event-card:hover .card-name {
   text-decoration: underline;
-}
-
-.event-card.is-ended {
-  opacity: 0.55;
 }
 
 .card-check {
