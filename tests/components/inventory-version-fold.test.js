@@ -174,7 +174,7 @@ describe('Inventory — real WW data', () => {
     expect(box.matches('.pl-editor input.ed-set')).toBe(true);
     expect(box.dataset.id).toBe(id);
     expect(box.value).toBe('1,234');
-    expect(document.querySelectorAll('.pl-editor .ed-add, .pl-editor .add-slot')).toHaveLength(0); // no "received" box
+    expect(document.querySelectorAll('.pl-editor .ed-add, .pl-editor .ed-mode')).toHaveLength(0); // no "received", no switch
     box.value = '1220';
     box.dispatchEvent(new Event('input', { bubbles: true }));
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));

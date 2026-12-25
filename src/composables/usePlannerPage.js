@@ -27,7 +27,7 @@ export function usePlannerPage(m, { name = 'planner', board = ref(null), search 
   const view = useViewState(name, { shortOnly: false, compact: false, breakdown: false, craftOpen: false, hiddenOpen: false });
   // what was being looked at, per game: still there after another page or a reload
   const place = useViewState(name, { query: '' }, { keep: 'tab', perGame: true });
-  // the editor's column used last (`add` = received, `set` = total): the next card opens on it
+  // the editor's switch: what its boxes take (`add` = received, `set` = the total), for every card
   const entry = useViewState(name, { editCol: 'add' }, { keep: 'tab' });
   const ui = reactive({
     ...toRefs(view),

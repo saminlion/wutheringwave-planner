@@ -16,7 +16,7 @@ import { fillText } from '@/utils/fillText';
  * for a few seconds).
  *
  * One text per material, in the planner's syntax (`parseAdd`): `20` = received, added to the stock;
- * `=70` = the new total, written by the Total box and by the Inventory's (the owned count). So both pages
+ * `=70` = the new total, written by the Planner's boxes on Total and by the Inventory's (the owned count). So both pages
  * show the same unsaved numbers.
  *
  * Kept per game on this device (`gameplanner_stock_drafts`, a DEVICE_KEYS entry): leaving the page,
