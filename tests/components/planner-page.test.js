@@ -122,6 +122,7 @@ describe('Planner page — real WW data', () => {
   });
 
   const boxOf = (id) => document.querySelector(`.pl-editor input.ed-add[data-id="${id}"]`);
+  const totalOf = (id) => document.querySelector(`.pl-editor input.ed-set[data-id="${id}"]`);
   const saveBtn = () => document.querySelector('.pl-editor .ss-save');
 
   it('numbers typed in every box change nothing until Save; Save is one change, one undo', async () => {
@@ -138,7 +139,8 @@ describe('Planner page — real WW data', () => {
     expect(saveBtn().disabled).toBe(true); // nothing typed
 
     await typeInto(box, '20');
-    expect(document.querySelector('.pl-editor .ed-need.live').textContent).toContain('+20 → 20');
+    expect(document.querySelector('.pl-editor .ed-need.live').textContent).toContain('0 → 20');
+    expect(totalOf(ids[1]).value).toBe('20'); // the total it comes to, beside it
     key(box, 'Enter');
     await settle();
     expect(document.activeElement.dataset.id).toBe(ids[2]); // next tier
@@ -166,7 +168,38 @@ describe('Planner page — real WW data', () => {
     expect(inventory.inventory).toEqual({});
   });
 
-  it('"=N" and the stock button set the total; deleting its digits doesn\'t turn it into an amount', async () => {
+  it('every row has its total to type over; Enter goes down the totals and on to the next card\'s, one Save', async () => {
+    seed(2);
+    const w = await open();
+    const fams = w.findAll('.fam:not(.single)').filter((f) => f.findAll('.tile[data-tile]').length > 2);
+    const ids = fams[0].findAll('.tile[data-tile]').map((t) => t.attributes('data-tile'));
+    inventory.inventory = Object.fromEntries(ids.map((id, i) => [id, 1040 + i]));
+    await settle();
+    await fams[0].find('.tile').trigger('click');
+    await settle();
+    expect(document.activeElement).toBe(boxOf(ids[0])); // the first time: what was received
+    expect(ids.map((id) => totalOf(id).value)).toEqual(ids.map((_, i) => (1040 + i).toLocaleString('en-US')));
+    totalOf(ids[0]).focus();
+    for (const [i, id] of ids.entries()) {
+      expect(document.activeElement, `row ${i + 1}`).toBe(totalOf(id)); // no click in between
+      await typeInto(document.activeElement, String(10 + i));
+      key(document.activeElement, 'Enter');
+      await settle();
+    }
+    // the next card, still on the totals; another card opened with a click too
+    expect(ids).not.toContain(document.activeElement.dataset.id);
+    expect(document.activeElement.matches('input.ed-set')).toBe(true);
+    await fams[1].find('.tile').trigger('click');
+    await settle();
+    expect(document.activeElement.matches('input.ed-set')).toBe(true);
+    expect(inventory.inventory[ids[0]]).toBe(1040); // nothing saved yet
+    saveBtn().click();
+    await settle();
+    expect(ids.map((id) => inventory.inventory[id])).toEqual(ids.map((_, i) => 10 + i));
+    expect(w.vm.$.setupState.m.history.log().length).toBe(1);
+  });
+
+  it('the two boxes of a row are one number: the last one typed counts, an emptied one gives way', async () => {
     seed(1);
     const w = await open();
     const tile = w.find('.fam:not(.single) .tile[data-tile]');
@@ -175,18 +208,35 @@ describe('Planner page — real WW data', () => {
     await settle();
     await tile.trigger('click');
     await settle();
-    document.querySelector(`.pl-editor .ed-own[data-own="${id}"]`).click();
+    const need = () => document.querySelector('.pl-editor .ed-need.live')?.textContent.trim();
+    totalOf(id).focus();
+    await typeInto(totalOf(id), '35');
+    expect(need()).toBe('40 → 35 (-5)');
+    boxOf(id).focus();
+    expect(boxOf(id).value).toBe('');
+    await typeInto(boxOf(id), '7');
+    expect([need(), totalOf(id).value]).toEqual(['40 → 47', '47']);
+    await typeInto(boxOf(id), ''); // a slip in the wrong box
+    expect([need(), totalOf(id).value]).toEqual(['40 → 35 (-5)', '35']);
+    // blank keeps the count, 0 clears it; "=N" in the received box is a total too
+    totalOf(id).focus();
+    await typeInto(totalOf(id), '');
+    expect(need()).toBeUndefined();
+    await typeInto(totalOf(id), '0');
+    expect(need()).toBe('40 → 0 (-40)');
+    boxOf(id).focus();
+    await typeInto(boxOf(id), '=36');
+    boxOf(id).blur();
     await settle();
-    const box = boxOf(id);
-    expect(document.activeElement).toBe(box);
-    expect(box.value).toBe('=40');
-    await typeInto(box, '');
-    expect(box.value).toBe('=');
-    await typeInto(box, '=35');
-    expect(document.querySelector('.pl-editor .ed-need.live').textContent).toContain('Total becomes 35');
+    expect([boxOf(id).value, totalOf(id).value]).toEqual(['', '36']);
+    // a total that can't be saved is marked on its own box
+    totalOf(id).focus();
+    await typeInto(totalOf(id), '1.5');
+    expect([totalOf(id), boxOf(id)].map((b) => b.classList.contains('invalid'))).toEqual([true, false]);
+    await typeInto(totalOf(id), '36');
     saveBtn().click();
     await settle();
-    expect(inventory.inventory[id]).toBe(35);
+    expect(inventory.inventory[id]).toBe(36);
   });
 
   it('Esc puts back what the box held, then closes; what was typed stays for the next time', async () => {
@@ -250,7 +300,7 @@ describe('Planner page — real WW data', () => {
     await settle();
     expect(document.activeElement).toBe(box); // stays
     expect(box.classList.contains('invalid')).toBe(true);
-    expect(box.closest('.ed-row').textContent).toContain('To lower it, write the total after =');
+    expect(box.closest('.ed-row').textContent).toContain('To lower it, use the total box');
     boxOf(next).focus();
     await typeInto(boxOf(next), '4');
     expect(saveBtn().textContent.trim()).toBe('Fix');
@@ -264,34 +314,27 @@ describe('Planner page — real WW data', () => {
     expect(inventory.inventory).toEqual({ [id]: 3, [next]: 4 });
   });
 
-  it('Tab goes through the received boxes in order and stays in the editor', async () => {
+  it('Tab goes down one column, then Cancel, Save, close, then the other column; it stays in the editor', async () => {
     seed(1);
     const w = await open();
     const fam = w.findAll('.fam:not(.single)')[0];
     await fam.find('.tile').trigger('click');
     await settle();
-    const boxes = [...document.querySelectorAll('.pl-editor input.ed-add')];
-    expect(boxes.length).toBeGreaterThan(2);
-    // the stock buttons are skipped by Tab: only boxes and the close button take focus
-    expect([...document.querySelectorAll('.pl-editor .ed-own')].every((b) => b.tabIndex === -1)).toBe(true);
-    // what Tab can reach inside the editor, in order: the close button, then box 1, 2, 3… (Cancel and
-    // Save after them once something is typed)
-    const reach = () => [...document.querySelectorAll('.pl-editor button, .pl-editor input')].filter((el) => el.tabIndex !== -1 && !el.disabled);
-    const focusables = reach();
-    expect(focusables).toEqual([document.querySelector('.pl-editor .ed-close'), ...boxes]);
-    await typeInto(boxes[0], '1');
-    expect(reach().slice(-2).map((b) => b.textContent.trim())).toEqual(['Cancel', 'Save 1']);
-    await typeInto(boxes[0], '');
-    // after the last box Tab wraps round instead of leaving the editor, and Shift+Tab back
-    boxes.at(-1).focus();
-    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    boxes.at(-1).dispatchEvent(tab);
-    expect(tab.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(focusables[0]);
-    const back = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
-    focusables[0].dispatchEvent(back);
-    expect(back.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(boxes.at(-1));
+    const received = [...document.querySelectorAll('.pl-editor input.ed-add')];
+    const totals = [...document.querySelectorAll('.pl-editor input.ed-set')];
+    expect(received.length).toBeGreaterThan(2);
+    expect(totals.length).toBe(received.length);
+    await typeInto(received[0], '1');
+    const tab = (mods) => {
+      const e = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, ...mods });
+      document.activeElement.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(true);
+      return document.activeElement;
+    };
+    const foot = [document.querySelector('.pl-editor .ss-cancel'), saveBtn(), document.querySelector('.pl-editor .ed-close')];
+    received[0].focus();
+    [...received.slice(1), ...foot, ...totals, ...foot, received[0]].forEach((el, i) => expect(tab(), `Tab ${i + 1}`).toBe(el));
+    [...foot].reverse().concat([...received].reverse()).forEach((el, i) => expect(tab({ shiftKey: true }), `Shift+Tab ${i + 1}`).toBe(el));
   });
 
   it('clicking a goal shows only its materials; Complete offers deduct or mark-only', async () => {

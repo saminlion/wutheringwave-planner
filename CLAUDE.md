@@ -805,25 +805,33 @@ Planner and Inventory heading by heading (it fails on the merged version); `test
 ### The editor (one card)
 
 Opens over the cards with the clicked tile's row level with it, cursor in that row's box:
-- the box is **what was just received**, added to the stock — `20`. `=339` sets the total (the stock
-  button with ✎ writes `=` + the count into the box, digits selected, and keeps the `=` while they are
-  replaced). There is **no mode toggle**.
+- every row has **two boxes, both always there**: *Total* (`.ed-set`, filled with the owned count, typed
+  over) and *Received* (`.ed-add`, added to it). There is **no mode toggle**, and no button to press before
+  a total can be typed (it was a ✎ per row until 2026-12-24: correcting many counts meant a click each).
+  They are one number seen from two sides (one draft per material): the last one typed counts, the total
+  shows in gold what a received amount comes to, and a box emptied again gives way to what the other
+  held. `=339` in the Received box is still a total.
+- the editor opens on the column used last (`ui.editCol`, kept in the tab; first time: Received), or where
+  that row's unsaved number was typed.
 - **Typing never changes the stock; Save does** (next section).
 - `parseAdd` / `parseTotal`: commas and spaces ignored; blank = nothing to do (never 0); a received
   amount is a whole number from 1, a total from 0. Anything else (`0`, `-3`, `1.5`, `abc`) is
   refused on its own row with the reason.
-- Enter goes to the next box (last box → next card; last card → Save); Tab goes box 1 → 2 → 3 → … →
-  Cancel → Save → close and wraps (the stock buttons are `tabindex=-1`); Esc puts back what the box held
-  when it was entered, with nothing typed since it closes.
-- With a number typed, the row shows what Save would do (`+20 → 70`, and the shortage before → after
-  everything typed, for the whole plan or the focused goal).
+- Enter goes down **the same column** (last box → the next card's, same column; last card → Save). Tab too:
+  box 1 → 2 → 3 → … → Cancel → Save → close → the other column (`trapTab`); it never zigzags between the two
+  boxes of a row. Esc puts back what the box held when it was entered, with nothing typed since it closes.
+- With a number typed, the row shows what Save would do (`50 → 70`, a drop in red, and the shortage before →
+  after everything typed, for the whole plan or the focused goal).
+- The Total column is as wide as the longest saved count (`.set-size`, a hidden copy; the input itself is
+  `width: 0; min-width: 100%`, or a browser's 20-letter default widens it). On a phone the boxes have a
+  `scroll-margin`, so the one typed in stands clear of the sticky Save row.
 
 ### Entering stock: typed everywhere, saved once (`useStockDrafts`)
 
 The user's rule (2026-12-23): fill in everything, then one **Save**; undo is the last resort. (Each
 Enter used to save on its own, and a slip meant working out how far back to undo.)
-- One text per material in the planner's syntax, shared by the Planner and the Inventory (whose box
-  writes `=70`), per game, in `gameplanner_stock_drafts` (a `DEVICE_KEYS` entry): leaving the page,
+- One text per material (`20` = received, `=70` = the total), shared by the Planner and the Inventory
+  (whose box writes `=70`, like the Planner's Total box), per game, in `gameplanner_stock_drafts` (a `DEVICE_KEYS` entry): leaving the page,
   switching games or reloading neither loses nor applies it.
 - `save()` applies all of it as **one** change — one log entry ("Saved 4 materials", every difference
   in `deltas`), one undo — and closes the editor. All or nothing: with a wrong number the button is

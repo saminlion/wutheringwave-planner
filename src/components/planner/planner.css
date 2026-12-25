@@ -367,7 +367,7 @@
 /* rows share one set of columns (icon · stock · received · name): one long stock widens them all */
 /* the first column holds the icon and the row's own left edge (6px padding + 1px line), so the gaps
    icon–box and box–name are the same 10px */
-.pl .ed-rows { display: grid; grid-template-columns: 63px minmax(116px, auto) 116px minmax(0, 1fr); gap: 6px 10px; min-width: 0; align-content: start; }
+.pl .ed-rows { display: grid; grid-template-columns: 63px minmax(140px, auto) 116px minmax(0, 1fr); gap: 6px 10px; min-width: 0; align-content: start; }
 .pl .ed-rows > .ed-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .pl .ed-rows > .exp-line { grid-column: 1 / -1; }
 .pl .ed-row { position: relative; display: grid; grid-template-columns: 56px auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; }
@@ -383,12 +383,11 @@
 .pl .drop { color: var(--ui-bad); }
 .pl .ed-qty { position: relative; display: grid; grid-column: span 2; grid-template-columns: subgrid; }
 .pl .add-slot { position: relative; display: grid; }
-.pl .ed-own { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px 0 10px; background: var(--ui-band); border: 1px solid transparent; border-radius: 8px; color: var(--ui-text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pl .ed-own .own-k { font-weight: 400; font-size: 12px; color: var(--ui-muted); }
-.pl .own-txt { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.pl .ed-own .pen { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--ui-panel); color: var(--ui-text-2); }
-.pl .ed-own:hover { border-color: var(--ui-line-2); }
-.pl .ed-own:hover .pen { color: var(--ui-accent); }
+/* the total: its name on the left, the count on the right; a hidden copy of the count sets the width,
+   so a long one is never cut and typing moves nothing */
+.pl .set-slot { position: relative; display: grid; min-width: 0; }
+.pl .set-k { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--ui-muted); pointer-events: none; }
+.pl .set-size { grid-area: 1 / 1; height: 0; padding: 0 13px 0 50px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; visibility: hidden; white-space: nowrap; }
 .pl .ed-row input { width: 100%; min-width: 0; height: 40px; padding: 0 6px; background: var(--ui-input); border: 1px solid var(--ui-input-line); color: var(--ui-text); border-radius: 8px; text-align: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; transition: border-color .4s; }
 .pl .ed-row input::placeholder { color: var(--ui-muted); font-weight: 400; font-size: 14px; opacity: 1; }
 .pl .ed-row input:hover { border-color: var(--ui-text-2); }
@@ -396,9 +395,10 @@
 .pl .ed-row input.invalid { border-color: var(--ui-bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-bad) 25%, transparent); }
 .pl .add-mark { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ui-accent); pointer-events: none; }
 .pl .ed-row input.ed-add { padding-left: 32px; text-align: left; }
-.pl .ed-row input.ed-add.total { padding-left: 12px; }
-/* typed, not saved yet */
-.pl .ed-row.drafted input:not(.invalid) { border-color: var(--ui-accent); }
+.pl .ed-row input.ed-set { grid-area: 1 / 1; width: 0; min-width: 100%; padding: 0 12px 0 44px; text-align: right; } /* (an input's own 20-letter width must not widen the column) */
+/* typed, not saved yet: the box it was typed in, and the total it comes to */
+.pl .ed-row input.typed:not(.invalid) { border-color: var(--ui-accent); }
+.pl .ed-row input.ed-set.result { color: var(--ui-accent); }
 /* the Inventory's editor: icon · the owned count · name, all on one line; a long list scrolls inside */
 .pl .pl-editor.plain { max-height: min(520px, calc(100vh - 200px)); }
 /* its scrollbar stands in the dialog's own padding: the rows end where the close button ends */
@@ -409,7 +409,7 @@
 .pl .plain .ed-rows { grid-template-columns: 55px 132px minmax(0, 1fr); }
 .pl .plain .art.sm { width: 48px; height: 48px; }
 .pl .ed-qty.set { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
-.pl .ed-row input.ed-add.ed-set { padding: 0 12px; text-align: right; }
+.pl .plain .ed-row input.ed-set { padding: 0 12px; }
 .pl .plain .ed-name { display: flex; align-items: center; gap: 12px; }
 .pl .plain .ed-need { margin: 0; flex: none; }
 .pl .users { display: flex; flex-direction: column; gap: 4px; }
@@ -513,8 +513,8 @@
   .pl .ed-row, .pl .ed-rows > .ed-row { grid-template-columns: 48px minmax(0, 1fr); }
   .pl .ed-name { grid-column: 2; grid-row: 1; }
   .pl .art.sm { width: 48px; height: 48px; }
-  .pl .ed-qty { grid-column: 1 / 3; grid-row: 2; grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.25fr); gap: 6px; } /* "Owned 1,018,331 ✎" never runs into the box */
-  .pl .ed-own, .pl .ed-row input { height: 44px; }
+  .pl .ed-qty { grid-column: 1 / 3; grid-row: 2; grid-template-columns: minmax(max-content, 1.1fr) minmax(0, 1fr); gap: 6px; } /* a long total is never cut */
+  .pl .ed-row input { height: 44px; scroll-margin: 90px 0 124px; } /* the box typed in stands clear of the sticky Save row, its name above it */
   .pl .ed-close { width: 44px; height: 44px; }
   /* in the thumb's reach and above the keyboard, while the rows scroll under it */
   .pl .ed-foot { position: sticky; bottom: 0; z-index: 2; flex-wrap: wrap; margin: 4px -14px 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--ui-raise); }
@@ -526,10 +526,11 @@
   /* the Inventory's row stays one line: icon · name · count */
   .pl .pl-editor.plain { max-height: calc(var(--vvh, 100dvh) * .85); }
   .pl .ed-body.plain { overflow: visible; margin-right: 0; scrollbar-gutter: auto; }
-  .pl .plain .ed-rows > .ed-row { grid-template-columns: 48px minmax(0, 1fr) 112px; }
+  .pl .plain .ed-rows > .ed-row { grid-template-columns: 48px minmax(0, 1fr) 132px; }
   .pl .plain .ed-qty.set { grid-column: 3; grid-row: 1; }
   .pl .plain .ed-name { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
   .pl .plain .ed-need:empty { display: none; }
+  .pl .plain .ed-label { -webkit-line-clamp: 3; } /* EXP books that differ only in their last word */
   .pl .ed-body, .pl .ed-body.stack { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .pl .ed-body > .ed-sub.left { grid-area: 1 / 1; }
   .pl .ed-body > .ed-rows { grid-area: 2 / 1; }

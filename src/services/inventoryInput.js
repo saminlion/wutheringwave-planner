@@ -1,8 +1,9 @@
 /**
- * What the planner's stock boxes accept. One box per material, two actions, no mode:
+ * What the stock boxes accept, as one text per material (useStockDrafts). Two actions, no mode:
  *
- * - `20`  → the amount just received, added to the stock (the common case after a run);
- * - `=339` → the stock overwritten with a total (correcting a count, or clearing it with `=0`).
+ * - `20`  → the amount just received, added to the stock (the Received box);
+ * - `=339` → the stock overwritten with a total, `=0` clears it (what the Total box and the
+ *   Inventory's box write for a typed `339`; typed with its `=` in the Received box it works too).
  *
  * Commas and spaces are ignored (`35,000`). A blank box is "nothing to do", never 0. A received
  * amount must be a whole number from 1; a total a whole number from 0. Anything else is refused
