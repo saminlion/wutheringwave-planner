@@ -13,8 +13,8 @@
     <!-- what every box below takes: one or the other, for all of them -->
     <div v-if="!plain" class="ed-mode ui">
       <span class="ui-seg" role="group" :aria-label="tUI('planner.editor.mode')">
-        <button type="button" data-col="add" :aria-pressed="col === 'add'" @click="setCol('add')"><Icon name="plus" :size="14" :stroke="2.5" />{{ tUI('planner.editor.received') }}</button>
         <button type="button" data-col="set" :aria-pressed="col === 'set'" @click="setCol('set')"><Icon name="pencil" :size="14" />{{ tUI('planner.editor.total') }}</button>
+        <button type="button" data-col="add" :aria-pressed="col === 'add'" @click="setCol('add')"><Icon name="plus" :size="14" :stroke="2.5" />{{ tUI('planner.editor.received') }}</button>
       </span>
       <span id="pl-ed-hint" class="ed-hint">{{ tUI(col === 'set' ? 'planner.editor.hint_set' : 'planner.editor.hint_add') }}</span>
     </div>
@@ -108,8 +108,8 @@ const users = computed(() => m.usersOf(props.fam));
 const est = computed(() => (props.plain ? null : s.estimateOf(props.fam)));
 
 // ── the boxes: what is typed goes to the shared drafts (useStockDrafts) and nowhere else until Save.
-//    One box a row, and one switch for all of them (`col`): `add` = what was received (draft `20`), `set`
-//    = the total, the count itself typed over (draft `=339`). A number keeps the meaning it was typed
+//    One box a row, and one switch for all of them (`col`): `set` = the total, the count itself typed
+//    over (draft `=339`), `add` = what was received (draft `20`). A number keeps the meaning it was typed
 //    with: after a switch, the total shows what a received amount comes to, and a box for received
 //    amounts names the total typed before ──
 const col = computed(() => (props.plain || ui.editCol === 'set' ? 'set' : 'add'));

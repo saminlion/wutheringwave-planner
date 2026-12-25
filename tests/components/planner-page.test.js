@@ -168,7 +168,7 @@ describe('Planner page — real WW data', () => {
     expect(inventory.inventory).toEqual({});
   });
 
-  it('switched to Total, every row takes the total: Enter goes down the rows and on to the next card, one Save', async () => {
+  it('every card opened starts on Received; switched to Total, Enter goes down the rows and on to the next card, one Save', async () => {
     seed(2);
     const w = await open();
     const fams = w.findAll('.fam:not(.single)').filter((f) => f.findAll('.tile[data-tile]').length > 2);
@@ -177,14 +177,17 @@ describe('Planner page — real WW data', () => {
     await settle();
     await fams[0].findAll('.tile')[1].trigger('click');
     await settle();
-    // at first: what was received, and one box a row (the stock beside it can't be typed in)
+    const sides = () => [...document.querySelectorAll('.pl-editor .ed-mode button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]);
+    const onReceived = [['Total', 'false'], ['Received', 'true']];
+    expect(sides()).toEqual(onReceived);
+    // one box a row, all of one kind (the stock beside it can't be typed in); the switch keeps the row
     expect(document.activeElement).toBe(boxOf(ids[1]));
     expect(document.querySelectorAll('.pl-editor .ed-row input')).toHaveLength(ids.length);
     expect(document.querySelectorAll('.pl-editor input.ed-set')).toHaveLength(0);
     await switchTo('set');
+    expect(document.activeElement).toBe(totalOf(ids[1]));
     expect(document.querySelectorAll('.pl-editor .ed-row input')).toHaveLength(ids.length);
     expect(document.querySelectorAll('.pl-editor input.ed-add')).toHaveLength(0);
-    expect(document.activeElement).toBe(totalOf(ids[1])); // still the same row
     expect(ids.map((id) => totalOf(id).value)).toEqual(ids.map((_, i) => (1040 + i).toLocaleString('en-US')));
     totalOf(ids[0]).focus();
     for (const [i, id] of ids.entries()) {
@@ -193,13 +196,21 @@ describe('Planner page — real WW data', () => {
       key(document.activeElement, 'Enter');
       await settle();
     }
-    // the switch stays: on the next card, and on one opened with a click
+    // Enter went on to the next card: the same entry, still totals
     expect(ids).not.toContain(document.activeElement.dataset.id);
     expect(document.activeElement.matches('input.ed-set')).toBe(true);
+    // a card clicked is a new one: Received again, also the same card after closing it
     await fams[1].find('.tile').trigger('click');
     await settle();
-    expect(document.activeElement.matches('input.ed-set')).toBe(true);
-    expect(document.querySelector('.pl-editor .ed-mode [aria-pressed="true"]').textContent).toBe('Total');
+    expect(sides()).toEqual(onReceived);
+    expect(document.activeElement.matches('input.ed-add')).toBe(true);
+    await switchTo('set');
+    key(document.activeElement, 'Escape');
+    await settle();
+    expect(document.querySelector('.pl-editor')).toBeNull();
+    await fams[1].find('.tile').trigger('click');
+    await settle();
+    expect(sides()).toEqual(onReceived);
     expect(inventory.inventory[ids[0]]).toBe(1040); // nothing saved yet
     saveBtn().click();
     await settle();

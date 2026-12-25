@@ -279,7 +279,7 @@
     "planner.legend.enough": "enough",
     "planner.legend.goal_short": "goal short",
     "planner.legend.goal_enough": "enough",
-    "planner.legend.edit": "Click a card to enter what you got or the total",
+    "planner.legend.edit": "Click a card to enter the total or what you got",
     "planner.plan.steps": "{n} {n:step|steps}",
     "planner.plan.auto": "done for you on Complete",
     "planner.board.no_match": "No material matches the search",

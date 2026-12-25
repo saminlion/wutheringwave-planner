@@ -806,10 +806,12 @@ Planner and Inventory heading by heading (it fails on the merged version); `test
 
 Opens over the cards with the clicked tile's row level with it, cursor in that row's box:
 - **one switch over the rows, one box a row** (user's decision 2026-12-25: only one side can be typed in, so
-  there is no wrong box to hit): *Received* (`.ed-add`, `+`, added to the stock) or *Total* (`.ed-set`, filled
-  with the count, typed over), with what it does in words beside it. The stock is plain text on the left.
-  It was a ✎ per row, then for a day two boxes a row. The switch is `ui.editCol` (kept in the tab, first time
-  Received): it holds for every card, and the cursor stays on its row. Switching moves nothing.
+  there is no wrong box to hit): *Total* (`.ed-set`, on the left: filled with the count, typed
+  over) or *Received* (`.ed-add`, `+`, added to the stock), with what it does in words beside it. The stock
+  is plain text on the left.
+  It was a ✎ per row, then for a day two boxes a row. **Every card opened starts on Received** (`ui.editCol`,
+  reset by `openEditor`, not kept anywhere); only going on to the next card with Enter keeps the side, as it
+  is the same entry. Switching moves nothing and the cursor stays on its row.
 - **a number keeps the meaning it was typed with**: after a switch, 20 received over 40 reads 60 as a total, and
   a total of 35 is the placeholder of the Received box ("Total 35"). One draft per material: the last one
   typed counts, a box emptied again gives back the one typed before it.

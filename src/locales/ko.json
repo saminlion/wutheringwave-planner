@@ -279,7 +279,7 @@
     "planner.legend.enough": "충분",
     "planner.legend.goal_short": "부족한 목표",
     "planner.legend.goal_enough": "충분",
-    "planner.legend.edit": "카드를 눌러 받은 양·총량 입력",
+    "planner.legend.edit": "카드를 눌러 총량·받은 양 입력",
     "planner.plan.steps": "{n}단계",
     "planner.plan.auto": "완료할 때 자동으로 적용",
     "planner.board.no_match": "검색과 맞는 재료가 없습니다",

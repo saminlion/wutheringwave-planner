@@ -312,7 +312,10 @@ const placeEditor = (key, id) => {
   Object.assign(editorPos, editorSpan(key, id));
   editorPos.ready = true;
 };
-const openEditor = (fam, id) => {
+// A card opened starts on Received, whatever the last one was switched to; `step` = the entry goes on
+// from the card before (Enter), on the side it was switched to
+const openEditor = (fam, id, step = false) => {
+  if (!step) ui.editCol = 'add';
   if (!frozen.value) frozen.value = new Set(allFams.value.map((f) => f.key));
   // final width before the first measure: a narrower panel wraps names, is taller and gets clamped
   Object.assign(editorPos, editorSpan(fam.key, id));
@@ -338,7 +341,7 @@ const stepFamily = (d) => {
   const fams = allFams.value;
   const k = fams.findIndex((f) => f.key === editor.value?.fam.key);
   const nf = fams[k + d];
-  if (nf) openEditor(nf, (d > 0 ? nf.items[0] : nf.items[nf.items.length - 1]).id);
+  if (nf) openEditor(nf, (d > 0 ? nf.items[0] : nf.items[nf.items.length - 1]).id, true);
   else if (d > 0) matsEl.value?.querySelector('.pl-editor .ss-save')?.focus();
 };
 const openFirst = () => { const f = allFams.value[0]; if (f) openEditor(f, f.items[0].id); };
