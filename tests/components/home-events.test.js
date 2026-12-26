@@ -42,7 +42,11 @@ vi.mock('@/store/inventory', () => ({ useInventoryStore: store }));
 vi.mock('@/store/game', () => ({ useGameStore: store }));
 vi.mock('@/store/userProfile', () => ({ useUserProfileStore: store }));
 
-beforeEach(() => sessionStorage.clear()); // an opened list stays open in the tab
+beforeEach(() => {
+  sessionStorage.clear(); // an opened list stays open in the tab
+  ongoing.value = [];
+  upcoming.value = [];
+});
 
 const mountHome = () => mount(HomeView, { global: { stubs: { RouterLink: RouterLinkStub } } });
 

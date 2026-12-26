@@ -1450,6 +1450,14 @@ when shown (`useLocale` `t()`, every section but `ui`, whose texts carry spaces 
 master moved while the sync ran. `sync-data.yml` now rebases onto it before pushing (3 tries) and
 queues overlapping runs (`concurrency: sync-data`), so this should not recur; if it does, re-run.
 
+### Sync run is red, but the data arrived
+The run commits the data first and then runs **the whole test suite**, so a red run is a failing test, not
+always a sheet problem: read which test failed (`gh run view <id> --log-failed`). 2026-12-24 to 12-26 it was
+`timeline.test.js`: the chart's zoom is kept in localStorage since 826b9a1, and one test left it zoomed out for
+the next. It passed here because Node 25 has a localStorage of its own that doesn't work without a file and
+hides happy-dom's; `vitest.config.js` turns it off, so a test sees the same storage here as in the sync
+(Node 24). A test file whose components use `useViewState` clears both storages in `beforeEach`.
+
 ### Materials not calculating
 1. Check SUPPORTED_KEYS includes your material key
 2. Check processMaterial returns true for handled keys

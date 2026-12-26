@@ -27,7 +27,11 @@ const makeEvent = (overrides = {}) => ({
   ...overrides,
 });
 
-beforeEach(() => sessionStorage.clear()); // an opened list stays open in the tab
+// what the user set stays set: an opened list in the tab, the chart's zoom on the device
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+});
 
 describe('EventCover', () => {
   it('renders an image when a src is provided', () => {
@@ -304,6 +308,18 @@ describe('EventGantt', () => {
 
       await reset.trigger('click');
       expect(dayWidth(wrapper)).toBe(before);
+    });
+
+    it('the chart opens at the zoom it was left at', async () => {
+      const first = mount(EventGantt, { props: { events: [event], now: NOW } });
+      const before = dayWidth(first);
+      await first.findAll('.zoom-btn')[0].trigger('click');
+      const left = dayWidth(first);
+      expect(left).toBeLessThan(before);
+      first.unmount();
+
+      const again = mount(EventGantt, { props: { events: [event], now: NOW } });
+      expect(dayWidth(again)).toBe(left);
     });
 
     // Gating it on "zoom differs from the default" left a button that looked
