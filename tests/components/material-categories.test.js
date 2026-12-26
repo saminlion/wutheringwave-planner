@@ -177,6 +177,25 @@ describe.each(supportedGames.map((g) => g.id))('headings over the materials — 
     }
   });
 
+  it('Inventory: only the currency and the EXP kinds share a row; every other category stands alone, in order', async () => {
+    await open(InventoryView);
+    const m = wrapper.vm.$.setupState.m;
+    const money = (key) => key === 'credit' || m.isExp(key);
+    const rows = wrapper.findAll('.mats .sec-row').map((r) => r.findAll('h3.sec').map((h) => h.attributes('data-sec')));
+    // the room beside the EXP used to be filled with whatever came next (boss, gathering, special)
+    rows.filter((r) => r.length > 1).forEach((r) => expect(r.filter((key) => !money(key)), r.join(' | ')).toEqual([]));
+    expect(rows[0].length, rows[0].join(' | ')).toBeGreaterThan(1);
+    const order = Object.keys(current.game.getData('materials')).filter((key) => !money(key));
+    expect(rows.flat().filter((key) => !money(key))).toEqual(order);
+    // a line of tiers fits in a group's columns; a group alone in its row doesn't break
+    const perGroup = Number(wrapper.find('.mats').element.style.getPropertyValue('--n'));
+    expect(perGroup).toBe(gameId === 'mongilstardive' ? 5 : 4);
+    wrapper.findAll('.mats .sec-row:not(.strip) .cards').forEach((cards) => {
+      const fams = cards.findAll('.fam');
+      if (fams.length === 1) expect(fams[0].classes('wide'), fams[0].attributes('data-fam')).toBe(fams[0].findAll('.tile').length > perGroup);
+    });
+  });
+
   it('no name comes from another game', () => {
     const { tUI } = useLocale();
     const own = gameKo[`/src/games/${gameId}/locales/ko.json`]?.ui || {};

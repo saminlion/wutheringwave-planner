@@ -489,16 +489,21 @@ When a sheet renames a type, update the config value to match.
   Blank keeps the count, `0` clears it, anything but a whole number from 0 is refused
   (`parseTotal`). While typing the row shows `50 → 0`. It opens two card columns wide from the
   clicked tile's column line, its row level with the tile; a long group scrolls inside.
-- **One set of tile columns for the whole page** (`.mats.plain .cards`, in fours; `subgrid` down to the
-  tiles): names and first tiles start on a column line, the last tile ends on the page's right edge,
-  and there are no boxes around cards or version folds (their padding pushed tiles and names onto
-  different lines). A card takes 4 columns, 5–8 materials 8 (`two`), a bigger group all (`wide`); a
-  single material is headed like the others, and a section's only card doesn't repeat its name.
+- **Columns of equal groups** (`.mats.plain .cards`, `--cols`): a group's tiles stand 8px apart and 32px from
+  the next group's (both were 12px, so four groups read as one line of 16; 2026-12-25). Every group has the
+  same `--n` tile columns — 4, or 5 in a game most of whose lines have five tiers (`perGroup`, from the
+  data) — so names, first tiles and all tiles stand on the same lines down the page and the last ends on its
+  right edge. More tiles go on under the group, never into the next column; a group with the row to itself
+  (`isLine`, or more than 8 — `WIDE_GROUP`) runs along it evenly (`.wide`). No boxes around cards or version
+  folds: their padding pushed tiles and names onto different lines. A section's only card doesn't repeat
+  its name.
+- **The top row is the currency and the EXP kinds; every other category has a row of its own**, in the data's
+  order, however small (`sharesRow`, user's decision 2026-12-25: filling the room beside the EXP put the
+  ascension or special materials there).
   Cards come from `inventorySections()`: a tiered SubCategory = one
   card, an EXP category = one card (never split by version: it counts as its total value), the other
-  materials of a SubCategory = one card of all of them (`group`, the whole row when it holds more
-  than 8 — `WIDE_GROUP`), one material = a single card. Every category has its own heading; small
-  ones stand side by side as on the Planner (an EXP kind's owned total is beside its name).
+  materials of a SubCategory = one card of all of them (`group`), one material = a single card. Every
+  category has its own heading (an EXP kind's owned total is beside its name).
 - It folds by **version inside a category**: the Materials tab's optional `Version`
   column (`Verison` typo accepted) syncs to `material.version`, a display-only field — characters
   pick materials through their own sheet columns, never through it. `groupInventory()`
@@ -795,7 +800,7 @@ less than a whole row stands **side by side** with others (`.sec-row.strip`, fir
 on the board's card-column lines; `cols` is measured with the same sums as the CSS auto-fill. A card
 column is two tracks: several single materials go two to a column (`narrow`), any other card takes a
 whole one (`full`). The name is over the tiles in every card; a card named like its heading (coins, EXP)
-says what is needed there instead. Search results that no goal
+says what is needed there instead. (The Inventory packs only the currency and EXP this way.) Search results that no goal
 needs stand under their own category too (not under one joined "not needed" heading), and the currency has
 one name (`coinName`: the material's translation, else `category.credit`).
 `tests/components/material-categories.test.js` reads every game's
@@ -810,8 +815,7 @@ Opens over the cards with the clicked tile's row level with it, cursor in that r
   over) or *Received* (`.ed-add`, `+`, added to the stock), with what it does in words beside it. The stock
   is plain text on the left.
   It was a ✎ per row, then for a day two boxes a row. **Every card opened starts on Received** (`ui.editCol`,
-  reset by `openEditor`, not kept anywhere); only going on to the next card with Enter keeps the side, as it
-  is the same entry. Switching moves nothing and the cursor stays on its row.
+  reset by `openEditor`, not kept anywhere). Switching moves nothing and the cursor stays on its row.
 - **a number keeps the meaning it was typed with**: after a switch, 20 received over 40 reads 60 as a total, and
   a total of 35 is the placeholder of the Received box ("Total 35"). One draft per material: the last one
   typed counts, a box emptied again gives back the one typed before it.
@@ -821,8 +825,9 @@ Opens over the cards with the clicked tile's row level with it, cursor in that r
 - `parseAdd` / `parseTotal`: commas and spaces ignored; blank = nothing to do (never 0); a received
   amount is a whole number from 1, a total from 0. Anything else (`0`, `-3`, `1.5`, `abc`) is
   refused on its own row with the reason.
-- Enter goes to the next box (last box → next card; last card → Save); Tab goes box 1 → 2 → 3 → … →
-  Cancel → Save → close → the switch and wraps. Esc puts back what the box held when it was entered, with
+- Enter goes to the next box; **in the last one the typing just ends** (user's decision 2026-12-25): the cursor
+  leaves the box (the focus rests on `.ed-foot`), not to another card and not to the Save button. Tab goes
+  box 1 → 2 → 3 → … → Cancel → Save → close → the switch and wraps. Esc puts back what the box held when it was entered, with
   nothing typed since it closes.
 - With a number typed, the row shows what Save would do (`50 → 70`, a drop in red, and the shortage before →
   after everything typed, for the whole plan or the focused goal).

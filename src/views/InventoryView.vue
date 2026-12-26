@@ -1,7 +1,7 @@
 <template>
   <!-- Every material of the game as tiles with what is owned — nothing about the plan (that is the
        Planner's). A click opens the editor, whose boxes hold the owned counts: type over one, Enter
-       saves and goes on to the next. Every change is undoable and in the change log. -->
+       goes on to the next; Save applies them all. Every change is undoable and in the change log. -->
   <div class="pl inventory" :style="headStyle">
     <section ref="headEl" class="pl-head">
       <h1>{{ tUI('inventory.title') }}</h1>

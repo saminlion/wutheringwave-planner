@@ -28,7 +28,7 @@
           <div class="ed-qty" :class="{ set: plain }">
             <span v-if="!plain" class="ed-own"><span class="own-k">{{ tUI('planner.owned') }}</span><b class="own-n">{{ fmt(m.inventory[it.id] || 0) }}</b></span>
             <span class="box-slot"><template v-if="!plain"><span v-if="col === 'set'" class="set-k" aria-hidden="true">{{ tUI('planner.editor.total') }}</span><Icon v-else name="plus" :size="16" :stroke="2.5" class="add-mark" /><span class="box-size" aria-hidden="true">{{ fmt(m.inventory[it.id] || 0) }}</span></template>
-              <input :key="col" :class="[col === 'set' ? 'ed-set' : 'ed-add', { invalid: !!previews[it.id]?.err, typed: !!drafts.byId[it.id], result: col === 'set' && isResult(it.id) }]" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off"
+              <input :key="col" :class="[col === 'set' ? 'ed-set' : 'ed-add', { invalid: !!previews[it.id]?.err, typed: !!drafts.byId[it.id], result: col === 'set' && isResult(it.id) }]" type="text" inputmode="numeric" :enterkeyhint="i === fam.items.length - 1 ? 'done' : 'next'" autocomplete="off"
                      :placeholder="holderOf(it.id)" :aria-label="labelOf(it)" aria-describedby="pl-ed-hint" :data-id="it.id"
                      :value="boxText(it.id)" @input="onType(it.id, $event)" @focus="onBoxFocus" @mouseup="onBoxMouseUp"
                      @keydown.enter="onEnter(it.id, $event)" @blur="leaveBox(it.id)" @keydown.esc.stop="escBox(it.id)" /></span>
@@ -64,7 +64,7 @@
       </ul>
     </div>
     <!-- nothing above changes the stock: Save does, for every card typed into so far -->
-    <div class="ed-foot">
+    <div class="ed-foot" tabindex="-1">
       <div v-if="plain" id="pl-ed-hint" class="ed-hint">{{ tUI('inventory.editor.hint') }}<template v-if="!coarse"> · {{ tUI('planner.editor.hint_keys') }}</template></div>
       <div v-else-if="!coarse" class="ed-hint">{{ tUI('planner.editor.hint_keys') }}</div>
       <StockSave><span v-if="elsewhere" class="ed-elsewhere">{{ m.fill('planner.save.elsewhere', { n: elsewhere }) }}</span></StockSave>
@@ -83,7 +83,7 @@ import { attrValue } from '@/utils/attrValue';
 
 // plain: the Inventory's editor — the stock and what Save does to it, nothing about the plan
 const props = defineProps({ fam: { type: Object, required: true }, startId: { type: String, default: '' }, pos: { type: Object, default: () => ({}) }, plain: { type: Boolean, default: false } });
-const emit = defineEmits(['close', 'step', 'focused']);
+const emit = defineEmits(['close', 'focused']);
 
 const m = inject('planner');
 const { ui, focusGoal } = inject('plannerUi');
@@ -214,16 +214,19 @@ const onBoxFocus = (e) => {
   setTimeout(() => el.setSelectionRange(0, el.value.length), 0);
 };
 const onBoxMouseUp = (e) => { if (e.target._justFocused) { e.preventDefault(); e.target._justFocused = false; } };
-/** Enter: on to the next box (⌘/Ctrl+Enter is Save, handled for the whole app). */
+/**
+ * Enter: on to the next box; in the last one the typing ends there. The cursor leaves the box and
+ * nothing else happens: not Save, not another card. The focus rests on the foot, so Tab goes on to
+ * Cancel and Save, and a phone puts its keyboard away. (⌘/Ctrl+Enter is Save, for the whole app.)
+ */
 const onEnter = (id, e) => {
   if (e.metaKey || e.ctrlKey) return;
   e.preventDefault();
   if (previews.value[id]?.err) return; // stay: the reason is on the same row
   const all = [...document.querySelectorAll('.pl-editor input')];
   const i = all.indexOf(e.target);
-  const d = e.shiftKey ? -1 : 1;
-  if (all[i + d]) all[i + d].focus();
-  else emit('step', d);
+  if (e.shiftKey) all[i - 1]?.focus();
+  else (all[i + 1] || box('.ed-foot'))?.focus({ preventScroll: i === all.length - 1 });
 };
 /** Esc: the box goes back to what it held when it was entered; with nothing typed since, close. */
 const escBox = (id) => {
@@ -239,7 +242,10 @@ const escBox = (id) => {
 const trapTab = (e) => {
   const f = [...document.querySelectorAll('.pl-editor input, .pl-editor .ed-close, .pl-editor .ed-mode button, .pl-editor .stock-save button:not(:disabled)')];
   const i = f.indexOf(document.activeElement);
-  if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  if (i < 0) { // on the foot, the typing ended there: on to Cancel (nothing typed: round again), or back
+    e.preventDefault();
+    (e.shiftKey ? f.filter((el) => el.matches('input')).at(-1) : box('.stock-save button:not(:disabled)') || f[0]).focus();
+  } else if (e.shiftKey && i === 0) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 };
 
 // ── phone: bottom sheet, lifted above the keyboard, swipe down to close ──

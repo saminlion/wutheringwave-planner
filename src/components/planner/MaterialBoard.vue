@@ -1,5 +1,5 @@
 <template>
-  <section ref="matsEl" class="mats" :class="{ plain }" :aria-label="tUI('planner.board.label')">
+  <section ref="matsEl" class="mats" :class="{ plain, one: plain && cols === 1 }" :style="plain ? { '--cols': cols, '--n': perGroup, '--line': cols * perGroup } : null" :aria-label="tUI('planner.board.label')">
     <div v-if="focusGoal" class="focus-bar">
       <!-- first, on the rail's side: the cursor comes from there -->
       <button class="fb-all" @click="ui.focusKey = null"><Icon name="arrowLeft" :size="15" /> {{ tUI('planner.focus.show_all') }}</button>
@@ -74,7 +74,7 @@
         <b class="fold-name">{{ block.fold.label }}</b><span class="fold-count">{{ block.fold.count }}</span><Icon name="chevronRight" :size="16" class="fold-caret" />
       </button>
       <div v-else class="cards" :data-in="block.foldKey || null">
-        <article v-for="fam in block.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, full: !narrow(sec), group: fam.group, wide: isWide(fam), two: isTwo(fam), unused: !plain && fam.unused, editing: editor && editor.fam.key === fam.key }"
+        <article v-for="fam in block.families" :key="fam.key" class="fam" :data-fam="fam.key" :class="{ single: fam.single, full: !narrow(sec), group: fam.group, wide: isWide(fam) || isLine(fam, block, row), unused: !plain && fam.unused, editing: editor && editor.fam.key === fam.key }"
                  @click="openEditor(fam, fam.items[0].id)">
           <!-- the name over the tiles in every card, on a row of its own: the tiles of a row of cards
                start level. A card named like its heading says what is needed there instead -->
@@ -129,7 +129,7 @@
 
     <div v-if="editor" class="ed-scrim" @click="closeEditor()"></div>
     <MaterialEditor v-if="editor" ref="editorRef" :key="editor.fam.key" :fam="editor.fam" :start-id="editor.startId" :pos="editorStyle" :plain="plain"
-                    @close="closeEditor" @step="stepFamily" @focused="(id) => { editor.lastId = id; }" />
+                    @close="closeEditor" @focused="(id) => { editor.lastId = id; }" />
   </section>
 </template>
 
@@ -234,16 +234,26 @@ const withUnused = (list) => {
   }).filter((sec) => sec.families.length);
 };
 // ── the rows ──
-// Card columns the board has room for: the same sums as the grids' auto-fill in planner.css (a card
-// column is two 147px tracks in the Planner, four 64px tile tracks in the Inventory, 12px gaps)
+// Card columns the board has room for. Planner: the same sums as the grids' auto-fill in planner.css (a
+// card column is two 147px tracks, 12px gaps). Inventory: a column is one group of materials, `perGroup`
+// tiles of at least 64px with 8px between them, 32px to the next group (`--cols` and `--n` in the CSS)
 const matsEl = ref(null);
 const cols = ref(3);
-const trackSet = computed(() => (plain.value ? 4 : 2));
+const trackSet = computed(() => (plain.value ? 1 : 2));
+// tiles side by side in a group: four, or five in a game most of whose lines have five tiers
+const perGroup = computed(() => {
+  if (!plain.value) return 0;
+  const sizes = (props.sections || []).flatMap((sec) => [...sec.families, ...(sec.folds || []).flatMap((f) => f.families)]).map((fam) => fam.items.length);
+  return sizes.filter((n) => n === 5).length > sizes.filter((n) => n === 3 || n === 4).length ? 5 : 4;
+});
 const isPhone = () => window.innerWidth <= 700;
 const measure = () => {
   const width = matsEl.value?.clientWidth;
-  if (width) cols.value = !plain.value && isPhone() ? 1 : Math.max(1, Math.floor((width + 12) / (plain.value ? 304 : 318)));
+  if (!width) return;
+  if (plain.value) cols.value = Math.max(1, Math.floor((width + 32) / (perGroup.value * 72 - 8 + 32)));
+  else cols.value = isPhone() ? 1 : Math.max(1, Math.floor((width + 12) / 318));
 };
+watch(perGroup, measure); // another game
 let resize = null;
 onMounted(() => {
   measure();
@@ -251,14 +261,17 @@ onMounted(() => {
 });
 onBeforeUnmount(() => resize?.disconnect());
 
-const isTwo = (fam) => fam.items.length > 4 && !isWide(fam);
 // several single materials and nothing wider: two to a card column
 const narrow = (sec) => !plain.value && sec.families.length > 1 && sec.families.every((f) => f.single);
+// The Inventory's top row is the currency and the EXP kinds; every other category has a row of its own,
+// in the data's order, however small it is (user's decision 2026-12-25)
+const sharesRow = (sec) => sec.key === 'credit' || (sec.families.length > 0 && sec.families.every((f) => f.exp));
 const columnsOf = (sec) => {
-  if (sec.folds?.length || sec.families.some(isWide)) return Infinity;
-  if (narrow(sec)) return Math.ceil(sec.families.length / 2);
-  return sec.families.reduce((n, f) => n + (plain.value && isTwo(f) ? 2 : 1), 0);
+  if (plain.value && !sharesRow(sec)) return Infinity;
+  return narrow(sec) ? Math.ceil(sec.families.length / 2) : sec.families.length;
 };
+// a group with the row to itself goes on along it instead of breaking after `perGroup` tiles
+const isLine = (fam, block, row) => plain.value && !row.strip && block.families.length === 1 && fam.items.length > perGroup.value;
 const rows = computed(() => {
   return boardRows(withUnused(visibleSections.value).map(withBlocks), cols.value, columnsOf);
 });
@@ -284,8 +297,8 @@ const editorSpan = (key, id) => {
   const grid = card.closest('.sec-row.strip') || card.parentElement; // (a strip's cards have no tracks of their own)
   const style = getComputedStyle(grid);
   const tracks = style.gridTemplateColumns.split(' ').map(parseFloat);
-  const pitch = 4 * (tracks[0] + parseFloat(style.columnGap));
-  const columns = Math.floor(tracks.length / 4);
+  const pitch = tracks[0] + parseFloat(style.columnGap);
+  const columns = tracks.length;
   if (!(pitch > 0) || columns < 3) return full;
   const at = Math.floor((tile.getBoundingClientRect().left - grid.getBoundingClientRect().left + 1) / pitch);
   return { left: Math.min(at, columns - 2) * pitch, width: 2 * pitch - parseFloat(style.columnGap) };
@@ -312,10 +325,9 @@ const placeEditor = (key, id) => {
   Object.assign(editorPos, editorSpan(key, id));
   editorPos.ready = true;
 };
-// A card opened starts on Received, whatever the last one was switched to; `step` = the entry goes on
-// from the card before (Enter), on the side it was switched to
-const openEditor = (fam, id, step = false) => {
-  if (!step) ui.editCol = 'add';
+// A card opened starts on Received, whatever the last one was switched to
+const openEditor = (fam, id) => {
+  ui.editCol = 'add';
   if (!frozen.value) frozen.value = new Set(allFams.value.map((f) => f.key));
   // final width before the first measure: a narrower panel wraps names, is taller and gets clamped
   Object.assign(editorPos, editorSpan(fam.key, id));
@@ -334,15 +346,6 @@ const closeEditor = (lastId) => {
   frozen.value = null;
   const id = lastId || ed.lastId;
   nextTick(() => (matsEl.value?.querySelector(`.tile[data-tile="${attrValue(id)}"]`) || matsEl.value?.querySelector(`[data-fam="${attrValue(ed.fam.key)}"] .tile`))?.focus({ preventScroll: true }));
-};
-// Enter on the last box goes on to the next family (after the last one: to Save), Shift+Enter on the
-// first back to the previous
-const stepFamily = (d) => {
-  const fams = allFams.value;
-  const k = fams.findIndex((f) => f.key === editor.value?.fam.key);
-  const nf = fams[k + d];
-  if (nf) openEditor(nf, (d > 0 ? nf.items[0] : nf.items[nf.items.length - 1]).id, true);
-  else if (d > 0) matsEl.value?.querySelector('.pl-editor .ss-save')?.focus();
 };
 const openFirst = () => { const f = allFams.value[0]; if (f) openEditor(f, f.items[0].id); };
 

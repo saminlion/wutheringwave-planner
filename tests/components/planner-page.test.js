@@ -168,7 +168,7 @@ describe('Planner page — real WW data', () => {
     expect(inventory.inventory).toEqual({});
   });
 
-  it('every card opened starts on Received; switched to Total, Enter goes down the rows and on to the next card, one Save', async () => {
+  it('every card opened starts on Received; switched to Total, Enter goes down the rows and ends in the last one, never on to another card', async () => {
     seed(2);
     const w = await open();
     const fams = w.findAll('.fam:not(.single)').filter((f) => f.findAll('.tile[data-tile]').length > 2);
@@ -196,9 +196,9 @@ describe('Planner page — real WW data', () => {
       key(document.activeElement, 'Enter');
       await settle();
     }
-    // Enter went on to the next card: the same entry, still totals
-    expect(ids).not.toContain(document.activeElement.dataset.id);
-    expect(document.activeElement.matches('input.ed-set')).toBe(true);
+    // Enter in the last box ends the typing: the same card, no box and no button has the focus
+    expect(document.activeElement.className).toBe('ed-foot');
+    expect(totalOf(ids[0])).not.toBeNull();
     // a card clicked is a new one: Received again, also the same card after closing it
     await fams[1].find('.tile').trigger('click');
     await settle();
@@ -216,6 +216,31 @@ describe('Planner page — real WW data', () => {
     await settle();
     expect(ids.map((id) => inventory.inventory[id])).toEqual(ids.map((_, i) => 10 + i));
     expect(w.vm.$.setupState.m.history.log().length).toBe(1);
+  });
+
+  it('Enter in the last box ends the typing there: no other card, no Save, however often it is pressed', async () => {
+    seed(2);
+    const w = await open();
+    const fam = w.findAll('.fam:not(.single)')[1]; // cards before and after it
+    const ids = fam.findAll('.tile[data-tile]').map((t) => t.attributes('data-tile'));
+    await fam.find('.tile').trigger('click');
+    await settle();
+    key(document.activeElement, 'Enter', { shiftKey: true }); // the first box: nothing above it
+    await settle();
+    expect(document.activeElement).toBe(boxOf(ids[0]));
+    for (const text of ['', '3']) { // with nothing typed as well
+      boxOf(ids.at(-1)).focus();
+      if (text) await typeInto(boxOf(ids.at(-1)), text);
+      for (let k = 0; k < 3; k++) { key(document.activeElement, 'Enter'); await settle(); }
+      expect(document.activeElement.className).toBe('ed-foot');
+      expect(boxOf(ids[0])).not.toBeNull();
+    }
+    expect(boxOf(ids.at(-1)).value).toBe('3');
+    expect(saveBtn().textContent.trim()).toBe('Save 1');
+    expect(inventory.inventory).toEqual({});
+    key(document.activeElement, 'Escape'); // the keys still work from there
+    await settle();
+    expect(document.querySelector('.pl-editor')).toBeNull();
   });
 
   it('a switch never changes what a typed number means; an emptied box gives back what was typed before it', async () => {

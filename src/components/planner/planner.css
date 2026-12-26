@@ -314,18 +314,25 @@
 .pl .ub-count.ok { color: var(--ui-ok); font-weight: 600; }
 
 /* ── the Inventory (.mats.plain) ──
-   One set of tile columns for the whole page, in fours: a material's name and its first tile start on
-   a column line, every tile of every section stands on the same lines, and the last one ends on the
-   page's right edge. No boxes around the cards: their padding pushed the tiles off each other's lines. */
-.pl .mats.plain .cards { gap: 20px 12px; margin-bottom: 0; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr) minmax(64px, 1fr) minmax(64px, 1fr) minmax(64px, 1fr)); }
-.pl .mats.plain .fam { grid-column: span 4; grid-row: auto; margin-bottom: 0; grid-template-columns: subgrid; grid-template-rows: none; align-content: start; padding: 0; background: none; border: 0; border-radius: 0; }
+   Columns of equal groups: a group's tiles stand close together (8px) and well clear of the next group's
+   (32px), so what belongs together is seen without boxes (their padding pushed tiles and names onto
+   different lines). Every group has the same columns, so the names, the first tiles and every tile under
+   them stand on the same lines down the whole page, and the last one ends on its right edge. A group
+   with more than a line of tiles goes on under itself, never beside itself. */
+.pl .mats.plain { --gutter: 32px; --tile-gap: 8px; }
+.pl .mats.plain .cards { gap: 24px var(--gutter); margin-bottom: 0; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.pl .mats.plain .fam { grid-column: span 1; grid-row: auto; margin-bottom: 0; grid-template-rows: none; align-content: start; padding: 0; background: none; border: 0; border-radius: 0; }
 .pl .mats.plain .fam.wide { grid-column: 1 / -1; }
-.pl .mats.plain .fam-top, .pl .mats.plain .fam-body, .pl .mats.plain .tiles { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.pl .mats.plain .tiles { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--tile-gap); }
+/* a group with the row to itself: tiles of the same size, evenly from edge to edge (wider gaps every four
+   would cut one group into several) */
+.pl .mats.plain .wide .tiles { grid-template-columns: repeat(var(--line), calc(((100% - (var(--cols) - 1) * var(--gutter)) / var(--cols) - (var(--n) - 1) * var(--tile-gap)) / var(--n))); justify-content: space-between; gap: 12px 0; }
+.pl .mats.plain.one .tiles { max-width: calc(var(--n) * 104px - 8px); } /* one column on a tablet: tiles stop at 96px */
+.pl .mats.plain .sec-row.strip { column-gap: var(--gutter); }
 .pl .mats.plain .strip .sec-box { grid-row: span 3; }
 .pl .mats.plain .strip .cards { grid-row: span 2; grid-template: subgrid / subgrid; }
 .pl .mats.plain .strip .fam { grid-row: span 2; grid-template-rows: subgrid; }
-.pl .mats.plain .tiles { gap: 12px; }
-.pl .mats.plain .fam-head { grid-column: 1 / -1; justify-content: flex-start; padding-bottom: 8px; line-height: 20px; }
+.pl .mats.plain .fam-head { justify-content: flex-start; padding-bottom: 8px; line-height: 20px; }
 .pl .fam-exp { font-size: 13px; color: var(--ui-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl .mats.plain .tile { width: auto; min-width: 0; }
 .pl .mats.plain .tile .art { width: 100%; height: auto; aspect-ratio: 1; }
@@ -341,7 +348,6 @@
 .pl .fold-count { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 .pl .fold[aria-expanded="true"] { margin-bottom: 4px; }
 .pl .cards + .fold { margin-top: 16px; }
-@media (min-width: 701px) { .pl .mats.plain .fam.two { grid-column: span 8; } }
 
 /* ── the editor for one family: covers the cards, cursor already in the clicked tier ── */
 .pl .ed-scrim { position: fixed; inset: 0; z-index: 25; background: var(--ui-scrim); pointer-events: none; }
@@ -434,7 +440,7 @@
 .pl .ed-mode .ed-hint { font-size: 13px; color: var(--ui-text-2); }
 .pl .ed-hint b { color: var(--ui-text-2); }
 /* Cancel and Save, always in the same corner: the entry ends there */
-.pl .ed-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--ui-line); }
+.pl .ed-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--ui-line); outline: none; }
 .pl .ed-foot .ed-hint { min-width: 0; }
 .pl .ed-foot .stock-save { flex: none; }
 .pl .ed-elsewhere { font-size: 13px; color: var(--ui-text-2); }
