@@ -1727,5 +1727,437 @@
         }
       }
     }
+  },
+  "wafarin": {
+    "game_id": 5260200037,
+    "display_name": "Wafarin",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "sword",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-1.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "namtch": {
+    "game_id": 5260200038,
+    "display_name": "Namtch",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "polearm",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-2.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "unknown": {
+    "game_id": 5260200039,
+    "display_name": "Unknown",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "unknown",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-3.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "unknown_5260200040": {
+    "game_id": 5260200040,
+    "display_name": "Unknown",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "unknown",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-4.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "unknown_5260200041": {
+    "game_id": 5260200041,
+    "display_name": "Unknown",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "unknown",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-5.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "unknown_5260200042": {
+    "game_id": 5260200042,
+    "display_name": "Unknown",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "unknown",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-6.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "unknown_5260200043": {
+    "game_id": 5260200043,
+    "display_name": "Unknown",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "unknown",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-7.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "unknown_5260200044": {
+    "game_id": 5260200044,
+    "display_name": "Unknown",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "unknown",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-8.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "unknown_5260200045": {
+    "game_id": 5260200045,
+    "display_name": "Unknown",
+    "rarity": 6,
+    "element": "heat",
+    "weapon": "unknown",
+    "icon": "https://endfieldtools.dev/assets/images/news/endfield-1-7/teaser-2-0-face-9.webp",
+    "bolete": 5110010007,
+    "odendra": 5110020013,
+    "mastery_basic_attack": "⚠",
+    "mastery_battle_skill": "⚠",
+    "mastery_combo_skill": "⚠",
+    "mastery_ultimate": "⚠",
+    "talent_costs": {
+      "talent1": {
+        "1": {
+          "credit": 2400,
+          "proto_skill": [
+            12,
+            2
+          ]
+        },
+        "2": {
+          "credit": 86000,
+          "proto_skill": [
+            40,
+            2
+          ]
+        }
+      },
+      "talent2": {
+        "1": {
+          "credit": 10000,
+          "proto_skill": [
+            48,
+            2
+          ]
+        },
+        "2": {
+          "credit": 24000,
+          "proto_skill": [
+            28,
+            3
+          ]
+        }
+      }
+    }
   }
 }
