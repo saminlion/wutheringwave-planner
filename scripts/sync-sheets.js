@@ -410,8 +410,11 @@ function transformCharacters(rows, materialIdByLabel) {
     // truth — resolve them against the Materials tab and keep the id column only as
     // a fallback for sheets that don't carry the name column.
     for (const [field, nameColumn, idColumn] of MASTERY_COLUMNS) {
-      const id = pickMaterialId(row, nameColumn, idColumn, materialIdByLabel, character.display_name, field);
-      if (id != null) character[field] = id;
+      if (!Object.hasOwn(row, nameColumn) && !Object.hasOwn(row, idColumn)) continue;
+      // An unreleased skill can have a blank name and a formula pointing at another skill.
+      character[field] = Object.hasOwn(row, nameColumn) && !row[nameColumn]?.trim()
+        ? null
+        : pickMaterialId(row, nameColumn, idColumn, materialIdByLabel, character.display_name, field);
     }
 
     // WutheringWaves specific fields

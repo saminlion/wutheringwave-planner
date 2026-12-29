@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { buildMaterialLabelIndex, pickDirectMaterialId } from '../../scripts/lib/materialRefs.js';
+import { buildMaterialLabelIndex, pickDirectMaterialId, pickMaterialId } from '../../scripts/lib/materialRefs.js';
 import wwMaterials from '@/games/wutheringwave/data/materials.json';
 
 afterEach(() => vi.restoreAllMocks());
@@ -43,6 +43,23 @@ describe('pickDirectMaterialId', () => {
 
   it('does not invent a value the sheet has no column for (DNA boss_name without boss)', () => {
     expect(pickDirectMaterialId({ boss_name: 'Mysterious Code' }, ['boss'], labels, 'x', 'boss')).toBeNull();
+  });
+
+  // Endfield 2026-12-28: unreleased operators have their mastery names set to `null`, and the id formulas
+  // beside them answer "⚠". It was stored as a material id, so a goal could never be completed.
+  it('the sheet\'s error mark is no id: a name not known yet leaves the material out', () => {
+    const log = quietLog();
+    const cols = ['mastery_ultimate_special_name', 'mastery_ultimate_id'];
+    const row = { mastery_ultimate_special_name: null, mastery_ultimate_id: '⚠' };
+    expect(pickMaterialId(row, ...cols, labels, 'Wafarin', 'mastery_ultimate')).toBeNull();
+    expect(pickDirectMaterialId({ boss: '⚠' }, ['boss'], labels, 'x', 'boss')).toBeNull();
+    expect(log).not.toHaveBeenCalled(); // left open on purpose: nothing to report
+    // a typed name still wins over the mark; a typo is reported
+    expect(pickMaterialId({ ...row, mastery_ultimate_special_name: 'Iris' }, ...cols, labels, 'x', 'm')).toBe(4130010001);
+    log.mockClear();
+    expect(pickMaterialId({ ...row, mastery_ultimate_special_name: 'Irsi' }, ...cols, labels, 'x', 'm')).toBeNull();
+    expect(log.mock.calls.join('\n')).toMatch(/"Irsi" matches no Materials label; left empty/);
+    expect(index([{ label: 'New', game_id: '⚠' }]).has('new')).toBe(false);
   });
 
   it('finds the weekly boss under each header spelling, with its own name column', () => {

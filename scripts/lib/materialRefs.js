@@ -19,6 +19,15 @@ export function parseNumberOrString(value) {
   return str;
 }
 
+/** What the sheet's IFERROR wrappers put in a cell the formula could not compute: no value. */
+export const FORMULA_ERROR = '⚠';
+
+/** An id cell: null when it is blank or holds the sheet's error mark, which was once stored as an id. */
+function readId(cell) {
+  const id = parseNumberOrString(cell);
+  return id == null || id === '' || id === FORMULA_ERROR ? null : id;
+}
+
 /**
  * Build a material label -> game_id index from Materials tab rows.
  * Labels that appear more than once are dropped: an ambiguous name must not
@@ -30,12 +39,13 @@ export function buildMaterialLabelIndex(rows) {
 
   for (const row of rows) {
     const label = String(row?.label ?? '').trim().toLowerCase();
-    if (!label || row.game_id == null || row.game_id === '') continue;
+    const id = readId(row.game_id);
+    if (!label || id == null) continue;
     if (index.has(label)) {
       ambiguous.add(label);
       continue;
     }
-    index.set(label, parseNumberOrString(row.game_id));
+    index.set(label, id);
   }
 
   for (const label of ambiguous) {
@@ -62,16 +72,15 @@ export function resolveMaterialIdByName(name, materialIdByLabel) {
  * editing a name never changed the synced id. The name therefore wins whenever it
  * resolves; the id is only a fallback. Both disagreements and names that match no
  * Materials label are logged, because either one means the sheet edit did not land
- * the way the person who made it expects.
+ * the way the person who made it expects. A typed name that leaves the row without a
+ * material is a warning on the run; a name set to `null` (not known yet) is not.
  *
  * @returns {number|string|null}
  */
 export function pickMaterialId(row, nameColumn, idColumn, materialIdByLabel, who, field) {
   const name = String(row[nameColumn] ?? '').trim();
   const byName = resolveMaterialIdByName(name, materialIdByLabel);
-  const byId = row[idColumn] != null && row[idColumn] !== ''
-    ? parseNumberOrString(row[idColumn])
-    : null;
+  const byId = readId(row[idColumn]);
 
   if (byName != null) {
     if (byId != null && String(byName) !== String(byId)) {
@@ -80,7 +89,8 @@ export function pickMaterialId(row, nameColumn, idColumn, materialIdByLabel, who
     return byName;
   }
   if (name && materialIdByLabel) {
-    console.log(`    ${who}: ${field} — "${name}" matches no Materials label; `
+    const prefix = byId == null && process.env.GITHUB_ACTIONS ? '::warning::' : '    ';
+    console.log(`${prefix}${who}: ${field} — "${name}" matches no Materials label; `
       + (byId != null ? `falling back to ${idColumn} ${byId}` : 'left empty'));
   }
   return byId;
@@ -108,6 +118,5 @@ export function pickDirectMaterialId(row, columns, materialIdByLabel, who, field
   if (Object.hasOwn(row, nameColumn)) {
     return pickMaterialId(row, nameColumn, idColumn, materialIdByLabel, who, field);
   }
-  const value = row[idColumn];
-  return value != null && value !== '' ? parseNumberOrString(value) : null;
+  return readId(row[idColumn]);
 }
