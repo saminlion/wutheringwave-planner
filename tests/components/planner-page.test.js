@@ -442,6 +442,10 @@ describe('Planner page — real WW data', () => {
     expect(Object.keys(inventory.inventory).length).toBe(0); // exactly what it needed, all used
     expect(vm.hiddenGoals.map((g) => g.key)).toEqual([g0.key]);
     expect(w.find('.hidden-toggle').text()).toContain('Hidden goals 1');
+    await w.get('.hidden-toggle').trigger('click');
+    expect(w.find('.rail.expanded .hidden-list').exists()).toBe(true);
+    await w.get('.hidden-toggle').trigger('click');
+    expect(w.find('.rail.expanded').exists()).toBe(false);
   });
 
   // selecting a row ignores its buttons for a moment (the second click of a double click)

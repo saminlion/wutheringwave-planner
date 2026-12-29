@@ -1,5 +1,5 @@
 <template>
-  <aside class="rail" :class="{ sheet: ui.sheet, asking: !!done }" @pointerleave="onLeave">
+  <aside class="rail" :class="{ sheet: ui.sheet, asking: !!done, expanded }" @pointerleave="onLeave">
     <div class="rail-head">
       <b>{{ m.fill('planner.rail.title', { n: m.goals.length }) }}</b><span class="muted"> · {{ tUI('planner.rail.by_priority') }}</span>
       <label class="check small"><input v-model="ui.compact" type="checkbox" /> {{ tUI('planner.rail.compact') }}</label>
@@ -59,7 +59,7 @@
       </div>
       <!-- completed / hidden goals: out of the plan, out of the priority order -->
       <div v-if="m.hiddenGoals.length" class="hidden-block">
-        <button class="hidden-toggle" :aria-expanded="ui.hiddenOpen" @click="ui.hiddenOpen = !ui.hiddenOpen">
+        <button class="hidden-toggle" :aria-expanded="ui.hiddenOpen" @click="toggleHidden">
           <Icon name="eyeOff" :size="15" /> {{ m.fill('planner.rail.hidden', { n: m.hiddenGoals.length }) }}
           <Icon :name="ui.hiddenOpen ? 'chevronUp' : 'chevronDown'" :size="14" class="caret" />
         </button>
@@ -121,12 +121,35 @@ const focusList = () => listbox.value?.focus();
 
 const act = (g, key) => m.fill('planner.rail.act_label', { name: g.name, action: tUI(key) });
 
+const expanded = computed(() => ui.hiddenOpen && m.hiddenGoals.length > 0);
+const pageScroll = () => expanded.value && window.innerWidth > 700;
+const headerBottom = () => document.querySelector('.pl .pl-head')?.getBoundingClientRect().bottom || 0;
+
+const toggleHidden = async (event) => {
+  const button = event.currentTarget;
+  const top = button.getBoundingClientRect().top;
+  settle();
+  ui.hiddenOpen = !ui.hiddenOpen;
+  await nextTick();
+  if (pageScroll()) {
+    // Switching from a sticky panel to normal flow can move the toggle off screen.
+    const target = Math.max(headerBottom() + 8, Math.min(top, window.innerHeight - 120));
+    window.scrollBy(0, button.getBoundingClientRect().top - target);
+  }
+};
+
 const rowOf = (key) => document.getElementById(`goal-${key}`);
 /** Scroll the list so the whole row — its buttons too — is inside it. */
 const showRow = (key) => nextTick(() => {
   const list = railScroll.value?.getBoundingClientRect();
   const row = rowOf(key)?.getBoundingClientRect();
   if (!list || !row) return;
+  if (pageScroll()) {
+    const top = headerBottom() + 6;
+    if (row.top < top) window.scrollBy(0, row.top - top);
+    else if (row.bottom > window.innerHeight - 6) window.scrollBy(0, row.bottom - window.innerHeight + 6);
+    return;
+  }
   if (row.bottom > list.bottom - 6) railScroll.value.scrollTop += Math.min(row.bottom - list.bottom + 6, row.top - list.top - 6);
   else if (row.top < list.top + 6) railScroll.value.scrollTop -= list.top + 6 - row.top;
 });
@@ -139,7 +162,7 @@ const pick = (key) => {
   settle();
   ui.focusKey = ui.focusKey === key ? null : key;
   pickedAt = performance.now();
-  if (window.innerWidth > 700) window.scrollTo(0, 0);
+  if (window.innerWidth > 700 && !pageScroll()) window.scrollTo(0, 0);
   if (ui.focusKey) showRow(key);
 };
 
@@ -278,6 +301,11 @@ const startDrag = (e, gi) => {
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp, { once: true });
   timer = setInterval(() => {
+    if (pageScroll()) {
+      if (lastY < headerBottom() + 50) window.scrollBy(0, -12);
+      else if (lastY > window.innerHeight - 50) window.scrollBy(0, 12);
+      return;
+    }
     const r = railScroll.value.getBoundingClientRect();
     if (lastY < r.top + 50) railScroll.value.scrollBy(0, -12);
     else if (lastY > r.bottom - 50) railScroll.value.scrollBy(0, 12);
@@ -286,3 +314,20 @@ const startDrag = (e, gi) => {
 
 onBeforeUnmount(() => { clearInterval(timer); clearTimeout(heldTimer); });
 </script>
+
+<style scoped>
+@media (min-width: 701px) {
+  .rail.expanded {
+    position: relative;
+    top: auto;
+    max-height: none;
+    overflow: clip;
+  }
+  .rail.expanded .rail-list {
+    flex: none;
+    overflow: visible;
+    scrollbar-gutter: auto;
+    padding-right: 12px;
+  }
+}
+</style>
