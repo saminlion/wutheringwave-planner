@@ -13,5 +13,12 @@
     "id": "boss",
     "name": "주간 보스",
     "type": "weekly"
+  },
+  {
+    "id": "brainstorming",
+    "name": "가상 실험",
+    "type": "periodic",
+    "nextReset": "2027-01-11",
+    "interval": null
   }
 ]
