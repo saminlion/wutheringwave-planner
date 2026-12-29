@@ -306,6 +306,8 @@
     "planner.flow.broken_in": "{tier} 분해로 {n}개",
     "planner.flow.broken_out": "{n}개를 {tier}로 분해",
     "planner.editor.label": "{name} 편집",
+    "planner.editor.erase": "한 자리 지우기",
+    "planner.editor.advance": "다음 재료 또는 입력 완료",
     "planner.editor.close": "닫기 (Esc)",
     "planner.editor.rows": "재료",
     "planner.editor.rows_tiered": "등급 — 낮은 등급은 위로 합성됩니다",

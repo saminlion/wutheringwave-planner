@@ -161,6 +161,34 @@ describe('Inventory — real WW data', () => {
     }
   });
 
+  it('uses two rows of keys on touch phones and moves to the next material without saving', async () => {
+    vi.stubGlobal('innerWidth', 360);
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    try {
+      const w = await open();
+      const tile = w.find('.cards .fam:not(.single) .tile');
+      const id = tile.attributes('data-tile');
+      const inventory = useInventoryStore();
+      inventory.inventory = { [id]: 1234 };
+      await settle();
+      await tile.trigger('click');
+      await settle();
+      const field = document.activeElement;
+      expect(field.getAttribute('inputmode')).toBe('none');
+      const keys = [...document.querySelectorAll('.ed-pad button')];
+      expect(keys).toHaveLength(12);
+      for (const key of ['5','0','⌫','8','↵']) {
+        keys.find(b => b.textContent === key).click();
+        await nextTick();
+      }
+      expect(field.value).toBe('58');
+      expect(document.activeElement).toBe(document.querySelectorAll('.ed-row input')[1]);
+      expect(inventory.inventory[id]).toBe(1234);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('a tile opens the editor on its owned count; typing over it + Save sets the count, ⌘Z takes it back', async () => {
     const inventory = useInventoryStore();
     const w = await open();

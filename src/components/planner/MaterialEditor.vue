@@ -28,7 +28,7 @@
           <div class="ed-qty" :class="{ set: plain }">
             <span v-if="!plain" class="ed-own"><span class="own-k">{{ tUI('planner.owned') }}</span><b class="own-n">{{ fmt(m.inventory[it.id] || 0) }}</b></span>
             <span class="box-slot"><template v-if="!plain"><span v-if="col === 'set'" class="set-k" aria-hidden="true">{{ tUI('planner.editor.total') }}</span><Icon v-else name="plus" :size="16" :stroke="2.5" class="add-mark" /><span class="box-size" aria-hidden="true">{{ fmt(m.inventory[it.id] || 0) }}</span></template>
-              <input :key="col" :class="[col === 'set' ? 'ed-set' : 'ed-add', { invalid: !!previews[it.id]?.err, typed: !!drafts.byId[it.id], result: col === 'set' && isResult(it.id) }]" type="text" inputmode="numeric" :enterkeyhint="i === fam.items.length - 1 ? 'done' : 'next'" autocomplete="off"
+              <input :key="col" :class="[col === 'set' ? 'ed-set' : 'ed-add', { invalid: !!previews[it.id]?.err, typed: !!drafts.byId[it.id], result: col === 'set' && isResult(it.id) }]" type="text" :inputmode="mini ? 'none' : 'numeric'" :enterkeyhint="i === fam.items.length - 1 ? 'done' : 'next'" autocomplete="off"
                      :placeholder="holderOf(it.id)" :aria-label="labelOf(it)" aria-describedby="pl-ed-hint" :data-id="it.id"
                      :value="boxText(it.id)" @input="onType(it.id, $event)" @focus="onBoxFocus" @mouseup="onBoxMouseUp"
                      @keydown.enter="onEnter(it.id, $event)" @blur="leaveBox(it.id)" @keydown.esc.stop="escBox(it.id)" /></span>
@@ -64,9 +64,14 @@
       </ul>
     </div>
     <!-- nothing above changes the stock: Save does, for every card typed into so far -->
-    <div class="ed-foot" tabindex="-1">
+    <div class="ed-foot" tabindex="-1" @mousedown="mini && $event.target.closest('button') && $event.preventDefault()">
       <div v-if="plain" id="pl-ed-hint" class="ed-hint">{{ tUI('inventory.editor.hint') }}<template v-if="!coarse"> · {{ tUI('planner.editor.hint_keys') }}</template></div>
       <div v-else-if="!coarse" class="ed-hint">{{ tUI('planner.editor.hint_keys') }}</div>
+      <div v-if="mini && live" class="ed-pad" @pointerdown.prevent>
+        <button v-for="key in ['1','2','3','4','5','⌫','6','7','8','9','0','↵']" :key="key"
+                type="button" tabindex="-1" :aria-label="key === '⌫' ? tUI('planner.editor.erase') : key === '↵' ? tUI('planner.editor.advance') : key"
+                @click="pressKey(key)">{{ key }}</button>
+      </div>
       <StockSave><span v-if="elsewhere" class="ed-elsewhere">{{ m.fill('planner.save.elsewhere', { n: elsewhere }) }}</span></StockSave>
     </div>
   </div>
@@ -203,15 +208,48 @@ const setCol = (to) => {
 // A click after focus would drop the select-all and put the caret mid-number ("340" + "62" → 34,620),
 // so the mouseup that follows the focusing click keeps the selection
 const isPhone = () => window.innerWidth <= 700;
+const mini = ref(coarse && isPhone());
+const resizePad = () => {
+  mini.value = coarse && isPhone();
+  if (mini.value && live.value) nextTick(revealRow);
+};
+onMounted(() => window.addEventListener('resize', resizePad));
+onBeforeUnmount(() => window.removeEventListener('resize', resizePad));
+
+function revealRow() {
+  const input = box('input:focus');
+  if (!input) return;
+  const sheet = input.closest('.pl-editor');
+  const top = sheet.getBoundingClientRect().top + 6;
+  const bottom = sheet.querySelector('.ed-foot').getBoundingClientRect().top - 6;
+  const row = input.closest('.ed-row').getBoundingClientRect();
+  const rect = row.height <= bottom - top ? row : input.getBoundingClientRect();
+  if (rect.bottom > bottom) sheet.scrollTop += rect.bottom - bottom;
+  else if (rect.top < top) sheet.scrollTop += rect.top - top;
+}
+
+function pressKey(key) {
+  if (!live.value) return;
+  const input = box(boxSel(live.value.id));
+  if (key === '↵') return advance(input, live.value.id, false);
+  const erase = key === '⌫';
+  const start = erase && input.selectionStart === input.selectionEnd
+    ? Math.max(0, input.selectionStart - 1) : input.selectionStart;
+  input.setRangeText(erase ? '' : key, start, input.selectionEnd, 'end');
+  onType(live.value.id, { target: input });
+  nextTick(revealRow);
+}
+
 const onBoxFocus = (e) => {
   const el = e.target;
   enterBox(el.dataset.id);
   lastId = el.dataset.id;
   emit('focused', el.dataset.id);
-  if (isPhone()) setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 50);
+  if (mini.value) nextTick(revealRow);
+  else if (isPhone()) setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 50);
   el.select();
   el._justFocused = true;
-  setTimeout(() => el.setSelectionRange(0, el.value.length), 0);
+  if (!mini.value) setTimeout(() => el.setSelectionRange(0, el.value.length), 0);
 };
 const onBoxMouseUp = (e) => { if (e.target._justFocused) { e.preventDefault(); e.target._justFocused = false; } };
 /**
@@ -222,10 +260,13 @@ const onBoxMouseUp = (e) => { if (e.target._justFocused) { e.preventDefault(); e
 const onEnter = (id, e) => {
   if (e.metaKey || e.ctrlKey) return;
   e.preventDefault();
+  advance(e.target, id, e.shiftKey);
+};
+const advance = (input, id, backwards) => {
   if (previews.value[id]?.err) return; // stay: the reason is on the same row
   const all = [...document.querySelectorAll('.pl-editor input')];
-  const i = all.indexOf(e.target);
-  if (e.shiftKey) all[i - 1]?.focus();
+  const i = all.indexOf(input);
+  if (backwards) all[i - 1]?.focus();
   else (all[i + 1] || box('.ed-foot'))?.focus({ preventScroll: i === all.length - 1 });
 };
 /** Esc: the box goes back to what it held when it was entered; with nothing typed since, close. */
@@ -271,3 +312,28 @@ const focusRow = (id) => {
 };
 defineExpose({ focusRow });
 </script>
+
+<style scoped>
+.ed-pad {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.ed-pad button {
+  background: var(--ui-panel);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line-2);
+  border-radius: 8px;
+  min-height: 44px;
+  font-size: 19px;
+  touch-action: manipulation;
+  user-select: none;
+}
+.ed-pad button:last-child, .ed-pad button:active {
+  background: var(--ui-accent-fill);
+  color: var(--ui-bg);
+}
+.pl-editor:has(.ed-pad) > * { flex-shrink: 0; }
+.ed-foot:has(.ed-pad) .ed-hint { display: none; }
+</style>

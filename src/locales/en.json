@@ -306,6 +306,8 @@
     "planner.flow.broken_in": "{n} from breaking down {tier}",
     "planner.flow.broken_out": "{n} broken down into {tier}",
     "planner.editor.label": "Edit {name}",
+    "planner.editor.erase": "Backspace",
+    "planner.editor.advance": "Next material or finish typing",
     "planner.editor.close": "Close (Esc)",
     "planner.editor.rows": "Materials",
     "planner.editor.rows_tiered": "Tiers — lower tiers craft up",
