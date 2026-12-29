@@ -16,6 +16,7 @@
       <label class="check"><input v-model="ui.shortOnly" type="checkbox" /> {{ tUI('planner.short_only') }}</label>
       <button class="log-btn" @click="ui.showLog = !ui.showLog"><Icon name="history" :size="15" /> {{ tUI('planner.log.title_short') }}<span v-if="logCount" class="muted"> {{ logCount }}</span></button>
     </section>
+    <TaskChecklist v-if="tasks?.length" :key="gameStore.currentGameId" :game-id="gameStore.currentGameId" :tasks="tasks" />
     <EstimatePanel v-show="ui.breakdown" />
 
     <!-- phone: the goal list opens as a sheet; the focused goal stays visible next to it -->
@@ -81,6 +82,7 @@ import { getWeaponField } from '@/services/weaponHelper';
 import Icon from '@/components/common/Icon.vue';
 import GoalRail from '@/components/planner/GoalRail.vue';
 import MaterialBoard from '@/components/planner/MaterialBoard.vue';
+import TaskChecklist from '@/components/planner/TaskChecklist.vue';
 import EstimatePanel from '@/components/planner/EstimatePanel.vue';
 import UndoToast from '@/components/planner/UndoToast.vue';
 import { usePlannerPage } from '@/composables/usePlannerPage';
@@ -90,6 +92,7 @@ import { searchHint } from '@/utils/searchHint';
 
 const plannerStore = usePlannerStore();
 const gameStore = useGameStore();
+const tasks = computed(() => gameStore.getData('tasks'));
 const userProfileStore = useUserProfileStore();
 const { tUI } = useLocale();
 

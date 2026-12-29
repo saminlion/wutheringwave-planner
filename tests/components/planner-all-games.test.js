@@ -53,6 +53,24 @@ beforeEach(() => {
 afterEach(() => { wrapper?.unmount(); wrapper = null; document.body.innerHTML = ''; });
 
 describe.each(supportedGames.map((g) => g.id))('Planner page — %s', (gameId) => {
+  it('places the shared checklist directly under the header only for games with Task sheets', async () => {
+    current.game = getGame(gameId);
+    usePlannerStore().currentGameId = gameId;
+    useInventoryStore().currentGameId = gameId;
+    wrapper = mount(PlannerView, { global: { stubs: { RouterLink: RouterLinkStub } } });
+    await flushPromises();
+    const enabled = ['wutheringwave', 'endfield', 'nte', 'silverpalace'].includes(gameId);
+    expect(wrapper.findAll('.tasks')).toHaveLength(enabled ? 1 : 0);
+    if (!enabled) return;
+
+    const bar = wrapper.get('.pl-head + .tasks');
+    const tasks = current.game.getData('tasks');
+    expect(bar.findAll('label > span').map(el => el.text())).toEqual(tasks.map(t => t.name));
+    expect(bar.findAll('input[type="checkbox"]')).toHaveLength(tasks.length);
+    await bar.get('input').setValue(true);
+    expect(JSON.parse(localStorage.getItem('gameplanner_tasks_' + gameId))).toHaveProperty(tasks[0].id);
+  });
+
   it('renders the real data: every goal, every needed material once', async () => {
     const game = getGame(gameId);
     current.game = game;

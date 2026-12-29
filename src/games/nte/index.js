@@ -1,6 +1,7 @@
 /**
  * NTE (Neverness To Everness) Game Plugin Entry Point
  */
+import tasks from './data/tasks.json';
 import config, { nteConfig } from './config.js';
 import {
   characters,
@@ -17,6 +18,7 @@ import CharacterDialog from './components/CharacterDialog.vue';
 import * as materialProcessor from './materialProcessor.js';
 
 const dataCache = {
+  tasks,
   characters,
   weapons,
   materials,

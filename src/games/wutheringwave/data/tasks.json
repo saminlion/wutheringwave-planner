@@ -1,0 +1,38 @@
+[
+  {
+    "id": "daily",
+    "name": "일일 임무",
+    "type": "daily"
+  },
+  {
+    "id": "weekly",
+    "name": "주간 임무",
+    "type": "weekly"
+  },
+  {
+    "id": "boss",
+    "name": "주간 보스",
+    "type": "weekly"
+  },
+  {
+    "id": "tower",
+    "name": "역경의 탑",
+    "type": "periodic",
+    "nextReset": "2027-01-04",
+    "interval": null
+  },
+  {
+    "id": "sea",
+    "name": "폐허",
+    "type": "periodic",
+    "nextReset": "2027-01-18",
+    "interval": null
+  },
+  {
+    "id": "matrix",
+    "name": "메트릭스",
+    "type": "periodic",
+    "nextReset": "2027-02-02",
+    "interval": null
+  }
+]

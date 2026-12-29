@@ -130,6 +130,19 @@ describe('EventList View all / View less (timeline page)', () => {
   const groupsShown = (wrapper) => wrapper.findAll('.event-group')
     .map((g) => [g.find('.group-title').text().split(' ')[0], g.findAll('.event-card').length]);
 
+  it('separates always-on events from timed runs in both views', async () => {
+    const events = [
+      makeEvent({ id: 'always', end: null, daysLeft: null, recurrence: { days: 0 } }),
+      ongoing('timed'), upcomingIn('future', 12),
+    ];
+    const wrapper = mount(EventList, { props: { events, collapsible: true } });
+    expect(groupsShown(wrapper)).toEqual([['timeline.ongoing', 1], ['timeline.always', 1]]);
+    await wrapper.get('.group-toggle').trigger('click');
+    expect(groupsShown(wrapper)).toEqual([
+      ['timeline.ongoing', 1], ['timeline.upcoming', 1], ['timeline.always', 1],
+    ]);
+  });
+
   it('View less keeps every ongoing event and upcoming ones within 7 days', () => {
     const wrapper = mount(EventList, { props: { events: events(), collapsible: true } });
     expect(groupsShown(wrapper)).toEqual([['timeline.ongoing', 4], ['timeline.upcoming', 2]]);

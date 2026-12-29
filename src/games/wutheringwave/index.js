@@ -1,3 +1,4 @@
+import tasks from './data/tasks.json';
 import config, { wutheringWaveConfig } from './config';
 import {
   characters as characterData,
@@ -22,6 +23,7 @@ const dataCache = {
   materials: inventoryMaterials,
   costs: costData,
   events: eventData,
+  tasks,
   boxes: boxData,
   tiers: tieredMaterials,
 };

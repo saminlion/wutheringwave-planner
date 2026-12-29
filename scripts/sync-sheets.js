@@ -13,6 +13,7 @@
  *   SHEET_ID_ENDFIELD=your_sheet_id_here
  */
 
+import { transformTasks } from './lib/tasks.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -96,6 +97,7 @@ const GAMES = {
       materials: 'Materials',
       weapons: 'Weapons',
       events: 'Events',
+      tasks: 'Task',
       boxes: 'Boxes',
     },
     i18nTabs: {
@@ -114,6 +116,7 @@ const GAMES = {
       characters: 'Characters',
       materials: 'Materials',
       weapons: 'Weapons',
+      tasks: 'Task',
       events: 'Events',
       boxes: 'Boxes',
     },
@@ -153,6 +156,7 @@ const GAMES = {
       materials: 'Materials',
       weapons: 'Weapons',
       farmingRates: 'FarmingRates',
+      tasks: 'Task',
       events: 'Events',
       boxes: 'Boxes',
     },
@@ -213,6 +217,7 @@ const GAMES = {
       materials: 'Materials',
       weapons: 'Weapons',
       farmingRates: 'FarmingRates',
+      tasks: 'Task',
       events: 'Events',
       boxes: 'Boxes',
     },
@@ -834,6 +839,9 @@ async function syncGame(gameId, config) {
             break;
           case 'events':
             transformed = transformEvents(rows);
+            break;
+          case 'tasks':
+            transformed = transformTasks(rows);
             break;
           case 'boxes':
             transformed = transformBoxes(rows, (row, nameColumn, idColumn, who, field) =>

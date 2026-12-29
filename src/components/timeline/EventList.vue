@@ -94,6 +94,7 @@
 
 <script setup>
 import { computed, toRef } from 'vue';
+import { eventGroup } from './eventGroup';
 import EventCover from './EventCover.vue';
 import Icon from '@/components/common/Icon.vue';
 import { customColor } from './eventColor';
@@ -145,17 +146,16 @@ const hiddenCount = computed(() =>
 const showToggle = computed(() => props.collapsible && hiddenCount.value > 0);
 
 const groups = computed(() => {
-  const byStatus = { ongoing: [], upcoming: [], tba: [], ended: [] };
-  const totals = { ongoing: 0, upcoming: 0, tba: 0, ended: 0 };
+  const byStatus = { ongoing: [], always: [], upcoming: [], tba: [], ended: [] };
+  const totals = { ongoing: 0, always: 0, upcoming: 0, tba: 0, ended: 0 };
   for (const event of props.events) {
-    totals[event.status] += 1;
+    const key = eventGroup(event);
+    totals[key] += 1;
     if (simplifying.value && isSimplifiedAway(event)) continue;
-    byStatus[event.status]?.push(event);
+    byStatus[key]?.push(event);
   }
 
-  // Ongoing: soonest deadline first — open-ended ones have no deadline, so last.
-  const deadline = (e) => (e.end === null ? Number.MAX_SAFE_INTEGER : e.end);
-  byStatus.ongoing.sort((a, b) => deadline(a) - deadline(b));
+  byStatus.ongoing.sort((a, b) => a.end - b.end);
   byStatus.upcoming.sort((a, b) => a.start - b.start);
   byStatus.ended.sort((a, b) => b.end - a.end);
 
@@ -165,7 +165,7 @@ const groups = computed(() => {
   // (the home page said "Ongoing 3" with 21 running)
   const group = (key) => ({ key, label: tUI(`timeline.${key}`), items: applyLimit(byStatus[key]), total: totals[key] });
   return [
-    ...['ongoing', 'upcoming', 'tba'].map(group),
+    ...['ongoing', 'upcoming', 'always', 'tba'].map(group),
     ...(showEnded ? [group('ended')] : []),
   ].filter((group) => group.items.length > 0);
 });

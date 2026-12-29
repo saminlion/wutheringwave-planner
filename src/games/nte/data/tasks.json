@@ -1,0 +1,24 @@
+[
+  {
+    "id": "daily",
+    "name": "일일 임무",
+    "type": "daily"
+  },
+  {
+    "id": "weekly",
+    "name": "주간 임무",
+    "type": "weekly"
+  },
+  {
+    "id": "boss",
+    "name": "주간 보스",
+    "type": "weekly"
+  },
+  {
+    "id": "rail",
+    "name": "궤도 넘어",
+    "type": "periodic",
+    "nextReset": "2026-12-31",
+    "interval": 14
+  }
+]

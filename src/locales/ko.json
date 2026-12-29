@@ -21,6 +21,8 @@
     "home.welcome": "플래너에 오신 것을 환영합니다",
     "home.selectGame": "게임 선택",
     "home.currentGame": "현재 게임",
+    "planner.tasks": "할 일",
+    "planner.tasks_refresh": "일정 갱신 필요",
     "planner.title": "플래너",
     "planner.goals": "목표",
     "planner.add_goal": "목표 추가",

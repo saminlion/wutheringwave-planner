@@ -1,6 +1,7 @@
 /**
  * Endfield Game Plugin Entry Point
  */
+import tasks from './data/tasks.json';
 import config from './config.js';
 import {
   characters,
@@ -22,6 +23,7 @@ import * as materialProcessor from './materialProcessor.js';
 
 // Data cache (same interface as WW plugin)
 const dataCache = {
+  tasks,
   characters,
   weapons,
   materials,

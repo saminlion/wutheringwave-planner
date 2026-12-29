@@ -67,6 +67,7 @@ import EventGantt from '@/components/timeline/EventGantt.vue';
 import EventList from '@/components/timeline/EventList.vue';
 import PageHead from '@/components/common/PageHead.vue';
 import Icon from '@/components/common/Icon.vue';
+import { eventGroup } from '@/components/timeline/eventGroup';
 import { useEvents } from '@/composables/useEvents';
 import { useGameStore } from '@/store/game';
 import { useLocale } from '@/composables/useLocale';
@@ -119,8 +120,15 @@ const visibleEvents = computed(() => {
 
 /** The head's at-a-glance line: running and coming, counted over what the page shows. */
 const summary = computed(() => {
-  const count = (status) => visibleEvents.value.filter((e) => e.status === status).length;
-  return `${tUI('timeline.ongoing')} ${count('ongoing')} · ${tUI('timeline.upcoming')} ${count('upcoming')}`;
+  const counts = { ongoing: 0, upcoming: 0, always: 0 };
+  for (const event of visibleEvents.value) {
+    const key = eventGroup(event);
+    if (key in counts) counts[key]++;
+  }
+  return Object.entries(counts)
+    .filter(([key, count]) => key !== 'always' || count > 0)
+    .map(([key, count]) => `${tUI('timeline.' + key)} ${count}`)
+    .join(' · ');
 });
 
 const onToggleComplete = (event) => toggleComplete(event.id);

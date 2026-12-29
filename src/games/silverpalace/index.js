@@ -1,6 +1,7 @@
 /**
  * Silver Palace Game Plugin Entry Point
  */
+import tasks from './data/tasks.json';
 import config from './config.js';
 import {
   characters,
@@ -17,6 +18,7 @@ import CharacterDialog from './components/CharacterDialog.vue';
 import * as materialProcessor from './materialProcessor.js';
 
 const dataCache = {
+  tasks,
   characters,
   weapons,
   materials,
