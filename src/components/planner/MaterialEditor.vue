@@ -28,7 +28,7 @@
           <div class="ed-qty" :class="{ set: plain }">
             <span v-if="!plain" class="ed-own"><span class="own-k">{{ tUI('planner.owned') }}</span><b class="own-n">{{ fmt(m.inventory[it.id] || 0) }}</b></span>
             <span class="box-slot"><template v-if="!plain"><span v-if="col === 'set'" class="set-k" aria-hidden="true">{{ tUI('planner.editor.total') }}</span><Icon v-else name="plus" :size="16" :stroke="2.5" class="add-mark" /><span class="box-size" aria-hidden="true">{{ fmt(m.inventory[it.id] || 0) }}</span></template>
-              <input :key="col" :class="[col === 'set' ? 'ed-set' : 'ed-add', { invalid: !!previews[it.id]?.err, typed: !!drafts.byId[it.id], result: col === 'set' && isResult(it.id) }]" type="text" :inputmode="mini ? 'none' : 'numeric'" :enterkeyhint="i === fam.items.length - 1 ? 'done' : 'next'" autocomplete="off"
+              <input :key="col" :class="[col === 'set' ? 'ed-set' : 'ed-add', { invalid: !!previews[it.id]?.err, typed: !!drafts.byId[it.id], result: col === 'set' && isResult(it.id) }]" type="text" :readonly="mini" :inputmode="mini ? 'none' : 'numeric'" :enterkeyhint="i === fam.items.length - 1 ? 'done' : 'next'" autocomplete="off"
                      :placeholder="holderOf(it.id)" :aria-label="labelOf(it)" aria-describedby="pl-ed-hint" :data-id="it.id"
                      :value="boxText(it.id)" @input="onType(it.id, $event)" @focus="onBoxFocus" @mouseup="onBoxMouseUp"
                      @keydown.enter="onEnter(it.id, $event)" @blur="leaveBox(it.id)" @keydown.esc.stop="escBox(it.id)" /></span>
@@ -208,9 +208,12 @@ const setCol = (to) => {
 // A click after focus would drop the select-all and put the caret mid-number ("340" + "62" → 34,620),
 // so the mouseup that follows the focusing click keeps the selection
 const isPhone = () => window.innerWidth <= 700;
-const mini = ref(coarse && isPhone());
+// A pen or mouse can be the primary pointer on a touch phone.
+// Keep the field focusable but read-only so only the pad edits it.
+const usePad = () => isPhone() && (coarse || navigator.maxTouchPoints > 0);
+const mini = ref(usePad());
 const resizePad = () => {
-  mini.value = coarse && isPhone();
+  mini.value = usePad();
   if (mini.value && live.value) nextTick(revealRow);
 };
 onMounted(() => window.addEventListener('resize', resizePad));

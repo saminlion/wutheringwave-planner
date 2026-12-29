@@ -161,9 +161,10 @@ describe('Inventory — real WW data', () => {
     }
   });
 
-  it('uses two rows of keys on touch phones and moves to the next material without saving', async () => {
+  it.each([true, false])('uses the pad without opening an editable field on touch phones (coarse=%s)', async (coarse) => {
     vi.stubGlobal('innerWidth', 360);
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal('navigator', { maxTouchPoints: 5, platform: navigator.platform, userAgent: navigator.userAgent });
+    vi.stubGlobal('matchMedia', () => ({ matches: coarse, addEventListener() {}, removeEventListener() {} }));
     try {
       const w = await open();
       const tile = w.find('.cards .fam:not(.single) .tile');
@@ -174,6 +175,7 @@ describe('Inventory — real WW data', () => {
       await tile.trigger('click');
       await settle();
       const field = document.activeElement;
+      expect(field.readOnly).toBe(true);
       expect(field.getAttribute('inputmode')).toBe('none');
       const keys = [...document.querySelectorAll('.ed-pad button')];
       expect(keys).toHaveLength(12);
@@ -199,6 +201,7 @@ describe('Inventory — real WW data', () => {
     await tile.trigger('click');
     await settle();
     const box = document.activeElement;
+    expect(box.readOnly).toBe(false);
     expect(box.matches('.pl-editor input.ed-set')).toBe(true);
     expect(box.dataset.id).toBe(id);
     expect(box.value).toBe('1,234');
