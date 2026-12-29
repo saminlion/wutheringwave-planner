@@ -1,5 +1,5 @@
 <template>
-  <div class="pl-editor" :class="{ plain }" :style="{ ...pos, '--kb': `${vv.kb}px`, '--vvh': `${vv.h}px`, '--dy': `${sheetDy}px` }" role="dialog"
+  <div class="pl-editor" :class="{ plain, sideways }" :style="{ ...pos, '--kb': `${vv.kb}px`, '--vvh': `${vv.h}px`, '--dy': `${sheetDy}px` }" role="dialog"
        :aria-label="m.fill('planner.editor.label', { name: fam.label })" @keydown.tab="trapTab">
     <div class="ed-grab" aria-hidden="true" @pointerdown="startSheetDrag"></div>
     <div class="ed-head" @pointerdown="startSheetDrag">
@@ -18,7 +18,7 @@
       </span>
       <span id="pl-ed-hint" class="ed-hint">{{ tUI(col === 'set' ? 'planner.editor.hint_set' : 'planner.editor.hint_add') }}</span>
     </div>
-    <div class="ed-body" :class="{ stack: fam.items.length < 3, plain }">
+    <div class="ed-body" :class="{ stack: sideways || fam.items.length < 3, plain }">
       <div v-if="!plain" class="ed-sub left">{{ fam.tiered ? tUI('planner.editor.rows_tiered') : fam.exp ? tUI('planner.editor.rows_exp') : tUI('planner.editor.rows') }}</div>
       <div v-if="!plain" class="ed-sub right">{{ m.fill('planner.editor.users', { n: users.length }) }} <span class="muted">· {{ tUI('planner.rail.by_priority') }}</span></div>
       <div class="ed-rows">
@@ -67,8 +67,8 @@
     <div class="ed-foot" tabindex="-1" @mousedown="mini && $event.target.closest('button') && $event.preventDefault()">
       <div v-if="plain" id="pl-ed-hint" class="ed-hint">{{ tUI('inventory.editor.hint') }}<template v-if="!coarse"> · {{ tUI('planner.editor.hint_keys') }}</template></div>
       <div v-else-if="!coarse" class="ed-hint">{{ tUI('planner.editor.hint_keys') }}</div>
-      <div v-if="mini && live" class="ed-pad" @pointerdown.prevent>
-        <button v-for="key in ['1','2','3','4','5','⌫','6','7','8','9','0','↵']" :key="key"
+      <div v-if="sideways || (mini && live)" class="ed-pad" @pointerdown.prevent>
+        <button v-for="key in padKeys" :disabled="!live" :key="key"
                 type="button" tabindex="-1" :aria-label="key === '⌫' ? tUI('planner.editor.erase') : key === '↵' ? tUI('planner.editor.advance') : key"
                 @click="pressKey(key)">{{ key }}</button>
       </div>
@@ -210,10 +210,18 @@ const setCol = (to) => {
 const isPhone = () => window.innerWidth <= 700;
 // A pen or mouse can be the primary pointer on a touch phone.
 // Keep the field focusable but read-only so only the pad edits it.
-const usePad = () => isPhone() && (coarse || navigator.maxTouchPoints > 0);
-const mini = ref(usePad());
+const touch = navigator.maxTouchPoints > 0;
+const tablet = coarse || (touch && /Android|iPad|Macintosh/i.test(navigator.userAgent));
+const width = ref(window.innerWidth);
+const height = ref(window.innerHeight);
+const sideways = computed(() => tablet && width.value > 700 && width.value > height.value);
+const mini = computed(() => sideways.value || (width.value <= 700 && (coarse || touch)));
+const padKeys = computed(() => sideways.value
+  ? ['7','8','9','4','5','6','1','2','3','⌫','0','↵']
+  : ['1','2','3','4','5','⌫','6','7','8','9','0','↵']);
 const resizePad = () => {
-  mini.value = usePad();
+  width.value = window.innerWidth;
+  height.value = window.innerHeight;
   if (mini.value && live.value) nextTick(revealRow);
 };
 onMounted(() => window.addEventListener('resize', resizePad));
@@ -223,6 +231,14 @@ function revealRow() {
   const input = box('input:focus');
   if (!input) return;
   const sheet = input.closest('.pl-editor');
+  if (sideways.value) {
+    const list = input.closest('.ed-body');
+    const bounds = list.getBoundingClientRect();
+    const row = input.closest('.ed-row').getBoundingClientRect();
+    if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+    else if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
+    return;
+  }
   const top = sheet.getBoundingClientRect().top + 6;
   const bottom = sheet.querySelector('.ed-foot').getBoundingClientRect().top - 6;
   const row = input.closest('.ed-row').getBoundingClientRect();
@@ -339,4 +355,44 @@ defineExpose({ focusRow });
 }
 .pl-editor:has(.ed-pad) > * { flex-shrink: 0; }
 .ed-foot:has(.ed-pad) .ed-hint { display: none; }
+.pl .pl-editor.sideways {
+  position: fixed;
+  z-index: 620;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%);
+  width: min(1000px, 97vw) !important;
+  max-height: 94dvh;
+  height: min(620px, 94dvh);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(204px, 24vw, 260px);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: 14px;
+}
+.sideways .ed-head { grid-column: 1 / -1; }
+.sideways .ed-mode { grid-area: 2 / 1; flex-wrap: wrap; }
+.pl .sideways .ed-body {
+  grid-area: 3 / 1;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+.pl .sideways .ed-foot {
+  grid-area: 2 / 2 / 4;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow-y: auto;
+  border-top: none;
+  padding: 0;
+  margin: 0;
+}
+.sideways .ed-pad { flex: none; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: auto; }
+.sideways .ed-pad button { min-height: clamp(44px, 8dvh, 68px); font-size: 22px; }
+.sideways .ed-pad button:disabled { opacity: .45; }
+.sideways .stock-save { flex-wrap: wrap; margin-bottom: auto; }
+.sideways .stock-save :deep(button) { flex: 1; min-height: 44px; }
+.sideways .stock-save :deep(.ss-note), .sideways .ed-elsewhere { flex-basis: 100%; }
 </style>

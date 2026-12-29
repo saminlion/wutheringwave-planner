@@ -161,9 +161,10 @@ describe('Inventory — real WW data', () => {
     }
   });
 
-  it.each([true, false])('uses the pad without opening an editable field on touch phones (coarse=%s)', async (coarse) => {
-    vi.stubGlobal('innerWidth', 360);
-    vi.stubGlobal('navigator', { maxTouchPoints: 5, platform: navigator.platform, userAgent: navigator.userAgent });
+  it.each([[360, true], [360, false], [1280, true], [1280, false]])('uses the touch pad at width %i (coarse=%s)', async (width, coarse) => {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', 800);
+    vi.stubGlobal('navigator', { maxTouchPoints: 5, platform: navigator.platform, userAgent: 'Android' });
     vi.stubGlobal('matchMedia', () => ({ matches: coarse, addEventListener() {}, removeEventListener() {} }));
     try {
       const w = await open();
@@ -179,11 +180,22 @@ describe('Inventory — real WW data', () => {
       expect(field.getAttribute('inputmode')).toBe('none');
       const keys = [...document.querySelectorAll('.ed-pad button')];
       expect(keys).toHaveLength(12);
+      expect(!!field.closest('.sideways')).toBe(width > 700);
+      expect(keys.map(b => b.textContent).join('')).toBe(width > 700 ? '789456123⌫0↵' : '12345⌫67890↵');
       for (const key of ['5','0','⌫','8','↵']) {
         keys.find(b => b.textContent === key).click();
         await nextTick();
       }
       expect(field.value).toBe('58');
+      if (width > 700) {
+        for (const w of [640, width]) {
+          vi.stubGlobal('innerWidth', w);
+          window.dispatchEvent(new Event('resize'));
+          await nextTick();
+          expect(!!field.closest('.sideways')).toBe(w > 700);
+          expect(field.value).toBe('58');
+        }
+      }
       expect(document.activeElement).toBe(document.querySelectorAll('.ed-row input')[1]);
       expect(inventory.inventory[id]).toBe(1234);
     } finally {
