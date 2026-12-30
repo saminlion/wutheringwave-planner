@@ -736,5 +736,41 @@
     "icon": "https://static.warfarin.wiki/v5/itemicon/wpn_lance_0018.webp",
     "onyx": 5110030019,
     "special": 5130010039
+  },
+  "sanguine_meridian": {
+    "game_id": 5360100083,
+    "display_name": "Sanguine Meridian",
+    "rarity": 6,
+    "type": "sword",
+    "icon": "https://img.game8.co/wusyfirg67hcuaylyjvkohusydfy",
+    "onyx": 5110030019,
+    "special": 5130010039
+  },
+  "shocking_arc": {
+    "game_id": 5360500084,
+    "display_name": "Shocking Arc",
+    "rarity": 6,
+    "type": "pistol",
+    "icon": "https://img.game8.co/xs1rgi5csl29iob3gu0sdp702xky",
+    "onyx": 5110030019,
+    "special": 5130010039
+  },
+  "candle_light": {
+    "game_id": 5350100085,
+    "display_name": "Candle Light",
+    "rarity": 5,
+    "type": "sword",
+    "icon": "https://img.game8.co/xs1rgi5csl29iob3gu0sdp702xky",
+    "onyx": 5110030019,
+    "special": 5130010039
+  },
+  "radiant_light": {
+    "game_id": 5350500086,
+    "display_name": "Radiant Light",
+    "rarity": 5,
+    "type": "pistol",
+    "icon": "d",
+    "onyx": 5110030019,
+    "special": 5130010039
   }
 }
