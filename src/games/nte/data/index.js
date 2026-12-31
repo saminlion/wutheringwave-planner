@@ -3,17 +3,18 @@ import rawMaterials from './materials.json';
 export { default as characters } from './character.json';
 export { default as weapons } from './weapon.json';
 // NTE EXP tiers start at green. Keep the original tier for calculations.
-const expRarity = { 1: 2, 2: 3, 3: 4 };
-function expItems(items) {
+const expRarity = item => ({ 1: 2, 2: 3, 3: 4 })[item.tier];
+function withRarity(items, fallback) {
   return Object.fromEntries(Object.entries(items).map(([key, item]) => [
-    key, { ...item, rarity: item.rarity ?? expRarity[item.tier] },
+    key, { ...item, rarity: item.rarity ?? fallback(item) },
   ]));
 }
 
 export const materials = {
   ...rawMaterials,
-  player_exp: expItems(rawMaterials.player_exp),
-  weapon_exp: expItems(rawMaterials.weapon_exp),
+  player_exp: withRarity(rawMaterials.player_exp, expRarity),
+  weapon_exp: withRarity(rawMaterials.weapon_exp, expRarity),
+  weeklyBoss: withRarity(rawMaterials.weeklyBoss, () => 5),
 };
 
 export { default as costs } from './costs.json';
