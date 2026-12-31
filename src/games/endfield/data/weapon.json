@@ -752,8 +752,8 @@
     "rarity": 6,
     "type": "pistol",
     "icon": "https://img.game8.co/xs1rgi5csl29iob3gu0sdp702xky",
-    "onyx": 5110030019,
-    "special": 5130010039
+    "onyx": 5110030017,
+    "special": 5130010034
   },
   "candle_light": {
     "game_id": 5350100085,
@@ -769,7 +769,7 @@
     "display_name": "Radiant Light",
     "rarity": 5,
     "type": "pistol",
-    "icon": "d",
+    "icon": "https://img.game8.co/xs1rgi5csl29iob3gu0sdp702xky",
     "onyx": 5110030019,
     "special": 5130010039
   }
