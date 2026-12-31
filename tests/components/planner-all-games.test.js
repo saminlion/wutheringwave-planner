@@ -97,13 +97,15 @@ describe.each(supportedGames.map((g) => g.id))('Planner page — %s', (gameId) =
 
     expect(wrapper.findAll('.rail .goal').length).toBe(chars.length + weaps.length);
     if (gameId === 'nte') {
-      const { weeklyBoss, boss, common } = game.getData('materials');
-      for (const item of Object.values(weeklyBoss)) {
-        expect(item.rarity).toBe(5);
-        expect(item.tier).toBe(4);
+      const materials = game.getData('materials');
+      expect(new Set(Object.values(materials.forgery).map(item => item.tier))).toEqual(new Set([1, 2, 3]));
+      for (const category of Object.values(materials)) {
+        for (const item of Object.values(category)) {
+          expect(item.rarity, item.label).toBe(item.tier + 1);
+          const art = wrapper.find(`[data-tile="${item.game_id}"] .art`);
+          if (art.exists()) expect(art.classes()).toContain('r' + item.rarity);
+        }
       }
-      for (const item of Object.values(boss)) expect(item.rarity).toBe(4);
-      for (const item of Object.values(common)) expect(item.rarity).toBe(item.tier + 1);
       for (const category of ['player_exp', 'weapon_exp']) {
         const items = Object.values(game.getData('materials')[category]).sort((a, b) => a.value - b.value);
         expect(items.map(item => item.tier)).toEqual([1, 2, 3]);

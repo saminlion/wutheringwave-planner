@@ -2,22 +2,18 @@ import rawMaterials from './materials.json';
 
 export { default as characters } from './character.json';
 export { default as weapons } from './weapon.json';
-// NTE EXP and common material tiers start at green. Keep the original tier for calculations.
-const tierRarity = item => ({ 1: 2, 2: 3, 3: 4 })[item.tier];
-function withRarity(items, fallback) {
+
+// NTE tier 1 starts at green in every category. Preserve tier for crafting.
+const rarityByTier = { 1: 2, 2: 3, 3: 4, 4: 5 };
+function withRarity(items) {
   return Object.fromEntries(Object.entries(items).map(([key, item]) => [
-    key, { ...item, rarity: item.rarity ?? fallback(item) },
+    key, { ...item, rarity: item.rarity ?? rarityByTier[item.tier] },
   ]));
 }
 
-export const materials = {
-  ...rawMaterials,
-  player_exp: withRarity(rawMaterials.player_exp, tierRarity),
-  weapon_exp: withRarity(rawMaterials.weapon_exp, tierRarity),
-  common: withRarity(rawMaterials.common, tierRarity),
-  boss: withRarity(rawMaterials.boss, () => 4),
-  weeklyBoss: withRarity(rawMaterials.weeklyBoss, () => 5),
-};
+export const materials = Object.fromEntries(
+  Object.entries(rawMaterials).map(([category, items]) => [category, withRarity(items)]),
+);
 
 export { default as costs } from './costs.json';
 export { default as events } from './events.json';
